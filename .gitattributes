@@ -1,0 +1,7 @@
+* text=auto
+*.py linguist-detectable=true
+docs/** linguist-documentation
+docs/perf/** linguist-generated=true
+translations/** linguist-generated=true
+*.png binary
+*.mo binary

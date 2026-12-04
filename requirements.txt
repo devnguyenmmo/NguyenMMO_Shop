@@ -1,0 +1,33 @@
+# Flask core
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+Flask-Migrate==4.0.5
+Flask-Babel==4.0.0
+gunicorn==27.0.0; sys_platform != "win32"
+waitress==3.0.2; sys_platform == "win32"
+
+# Database
+SQLAlchemy==2.0.23
+pg8000==1.31.6
+Werkzeug==3.0.1
+
+# Forms
+WTForms==3.1.1
+email-validator==2.1.0
+
+# Utils
+python-dotenv==1.0.0
+requests==2.31.0
+segno==1.6.1
+zstandard==0.23.0
+
+# API Documentation
+flasgger==0.9.7.1
+
+# Facebook Login
+pycryptodome==3.19.0
+pyotp==2.9.0
+
+aiohttp>=3.9,<4

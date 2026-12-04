@@ -1,0 +1,58 @@
+# Environment & local secrets (keep .env.example versioned)
+.env
+.env.*
+!.env.example
+.neon
+key_ai.txt
+config_cmt.json
+8000 hotmail trust.txt
+/cloudflare/cert.pem
+/cloudflare/*.json
+/cloudflare/config.yml
+!cloudflare/config.example.yml
+
+# Virtual environments & local runtimes
+.venv/
+.venv-local/
+venv/
+test_venv/
+env/
+
+# Databases, dumps, backups, and runtime uploads
+instance/
+backups/
+uploads/
+logs/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.db.backup
+*.dump
+*.sql
+*.log
+*.har
+*.exe
+
+# Python bytecode & test/tool caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local AI/editor tooling & scratch outputs
+.agents/
+.claude/
+.codex/
+.vscode/
+.idea/
+_tmp_*
+_extract_js.py
+_js_check.js
+load_test_results_*.csv
+*.bak
+*.backup
+start_app_autostart.bat
+autostart.log
