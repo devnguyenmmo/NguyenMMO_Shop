@@ -1,0 +1,25 @@
+tunnel: <YOUR_CLOUDFLARE_TUNNEL_ID>
+credentials-file: ./cloudflare/<YOUR_CLOUDFLARE_TUNNEL_ID>.json
+protocol: http2
+edge-ip-version: "4"
+no-autoupdate: true
+retries: 10
+dns-resolver-addrs:
+  - 1.1.1.1:53
+  - 1.0.0.1:53
+  - 8.8.8.8:53
+  - 8.8.4.4:53
+
+originRequest:
+  connectTimeout: 30s
+  tcpKeepAlive: 30s
+  noHappyEyeballs: true
+  keepAliveConnections: 100
+  keepAliveTimeout: 90s
+
+ingress:
+  - hostname: shop.example.invalid
+    service: http://127.0.0.1:5000
+  - hostname: www.shop.example.invalid
+    service: http://127.0.0.1:5000
+  - service: http_status:404
