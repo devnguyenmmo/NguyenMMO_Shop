@@ -1,0 +1,112 @@
+{
+  "title": "WEB http://127.0.0.1:5100 c=1 n=200/endpoint",
+  "time": "2026-11-19T04:35:07+0700",
+  "args": {
+    "cmd": "web",
+    "base_url": "http://127.0.0.1:5100",
+    "concurrency": 1,
+    "requests": 200,
+    "warmup": 20,
+    "json_out": "docs/perf/web_c1_after.json",
+    "max_p95": null,
+    "paths": [
+      "/",
+      "/products/2",
+      "/policy",
+      "/auth/login",
+      "/api-docs/"
+    ]
+  },
+  "results": [
+    {
+      "name": "GET /",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 95.4,
+      "p50": 10.94,
+      "p95": 13.27,
+      "p99": 13.98,
+      "mean": 10.44,
+      "max": 31.99,
+      "srv_p50": 7.7,
+      "srv_p95": 9.7,
+      "srv_p99": 10.3
+    },
+    {
+      "name": "GET /products/2",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 43.4,
+      "p50": 21.78,
+      "p95": 30.44,
+      "p99": 32.08,
+      "mean": 22.98,
+      "max": 39.81,
+      "srv_p50": 17.7,
+      "srv_p95": 25.8,
+      "srv_p99": 27.0
+    },
+    {
+      "name": "GET /policy",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 141.5,
+      "p50": 7.62,
+      "p95": 8.82,
+      "p99": 9.43,
+      "mean": 7.02,
+      "max": 23.86,
+      "srv_p50": 4.4,
+      "srv_p95": 4.8,
+      "srv_p99": 5.0
+    },
+    {
+      "name": "GET /auth/login",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 110.0,
+      "p50": 9.97,
+      "p95": 11.38,
+      "p99": 12.16,
+      "mean": 9.04,
+      "max": 33.99,
+      "srv_p50": 6.6,
+      "srv_p95": 7.6,
+      "srv_p99": 8.0
+    },
+    {
+      "name": "GET /api-docs/",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 142.2,
+      "p50": 7.47,
+      "p95": 8.61,
+      "p99": 9.7,
+      "mean": 6.98,
+      "max": 27.31,
+      "srv_p50": 4.2,
+      "srv_p95": 4.6,
+      "srv_p99": 4.8
+    }
+  ]
+}

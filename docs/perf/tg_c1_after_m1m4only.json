@@ -1,0 +1,163 @@
+{
+  "title": "TELEGRAM webhook http://127.0.0.1:5100 c=1 n=200/flow",
+  "time": "2026-11-19T04:35:37+0700",
+  "args": {
+    "cmd": "telegram",
+    "base_url": "http://127.0.0.1:5100",
+    "concurrency": 1,
+    "requests": 200,
+    "warmup": 10,
+    "json_out": "docs/perf/tg_c1_after.json",
+    "max_p95": null,
+    "secret": "bench-webhook-secret-0123456789abcdef",
+    "uid_base": 990000001,
+    "category_id": 2,
+    "product_id": 2
+  },
+  "results": [
+    {
+      "name": "cmd /start",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 60.8,
+      "p50": 16.01,
+      "p95": 20.92,
+      "p99": 21.94,
+      "mean": 16.39,
+      "max": 22.2,
+      "srv_p50": 13.2,
+      "srv_p95": 17.8,
+      "srv_p99": 19.0
+    },
+    {
+      "name": "cmd /menu",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 143.7,
+      "p50": 7.21,
+      "p95": 8.42,
+      "p99": 8.85,
+      "mean": 6.91,
+      "max": 27.06,
+      "srv_p50": 4.7,
+      "srv_p95": 5.5,
+      "srv_p99": 5.8
+    },
+    {
+      "name": "cb nav:catalog",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 143.5,
+      "p50": 7.14,
+      "p95": 8.44,
+      "p99": 9.05,
+      "mean": 6.92,
+      "max": 33.4,
+      "srv_p50": 4.7,
+      "srv_p95": 5.5,
+      "srv_p99": 5.7
+    },
+    {
+      "name": "cb wal (wallet)",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 148.1,
+      "p50": 6.78,
+      "p95": 8.13,
+      "p99": 8.68,
+      "mean": 6.71,
+      "max": 36.15,
+      "srv_p50": 4.3,
+      "srv_p95": 5.4,
+      "srv_p99": 5.7
+    },
+    {
+      "name": "cb ord:0 (orders)",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 84.0,
+      "p50": 12.25,
+      "p95": 14.71,
+      "p99": 15.92,
+      "mean": 11.85,
+      "max": 39.27,
+      "srv_p50": 9.8,
+      "srv_p95": 11.7,
+      "srv_p99": 12.2
+    },
+    {
+      "name": "msg free text",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 136.0,
+      "p50": 6.82,
+      "p95": 8.62,
+      "p99": 9.62,
+      "mean": 7.31,
+      "max": 109.76,
+      "srv_p50": 4.2,
+      "srv_p95": 5.4,
+      "srv_p99": 5.8
+    },
+    {
+      "name": "cb cat:2",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 148.1,
+      "p50": 6.93,
+      "p95": 8.49,
+      "p99": 8.83,
+      "mean": 6.71,
+      "max": 11.39,
+      "srv_p50": 4.3,
+      "srv_p95": 5.4,
+      "srv_p99": 5.8
+    },
+    {
+      "name": "cb prod:2",
+      "n": 200,
+      "ok": 200,
+      "errors": 0,
+      "statuses": {
+        "200": 200
+      },
+      "rps": 145.3,
+      "p50": 6.39,
+      "p95": 8.37,
+      "p99": 8.6,
+      "mean": 6.84,
+      "max": 65.41,
+      "srv_p50": 4.0,
+      "srv_p95": 5.5,
+      "srv_p99": 5.7
+    }
+  ]
+}
