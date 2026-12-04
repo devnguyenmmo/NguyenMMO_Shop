@@ -1,0 +1,4846 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Comment</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+        // Auto-login for Telegram WebApp users
+        (function() {
+            if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe) {
+                const tgUser = window.Telegram.WebApp.initDataUnsafe.user;
+                if (tgUser && tgUser.id) {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    if (!urlParams.has('tg_id')) {
+                        // Redirect with tg_id for auto-login
+                        window.location.href = window.location.pathname + '?tg_id=' + tgUser.id;
+                    }
+                }
+            }
+        })();
+    </script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ── Layout ── */
+        body {
+            font-family: "Optimistic Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f1f4f7;
+            color: #1c2b33;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: 240px;
+            min-height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid #dee3e9;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 20px 18px 16px;
+            border-bottom: 1px solid #f1f4f7;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #0064e0 0%, #0056cb 100%);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1c2b33;
+            letter-spacing: -0.2px;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 12px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .nav-section-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #aab5c4;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 10px 8px 6px;
+            margin-top: 4px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #5d6c7b;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            text-decoration: none;
+        }
+
+        .nav-item i {
+            font-size: 16px;
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .nav-item:hover {
+            background: #f1f4f7;
+            color: #1c2b33;
+        }
+
+        .nav-item.active {
+            background: rgba(0, 100, 224, 0.10);
+            color: #0064e0;
+        }
+
+        .nav-item.active i {
+            color: #0064e0;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(0, 100, 224, 0.12);
+            color: #0064e0;
+        }
+
+        /* ── Sidebar Footer ── */
+        .sidebar-footer {
+            padding: 12px 10px;
+            border-top: 1px solid #f1f4f7;
+        }
+
+        .user-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #f8fbff;
+            border: 1px solid #dee3e9;
+            margin-bottom: 8px;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0064e0, #0056cb);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .user-info-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1c2b33;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .role-badge.admin {
+            background: rgba(0, 100, 224, 0.12);
+            color: #0064e0;
+        }
+
+        .role-badge.user {
+            background: #f1f4f7;
+            color: #5d6c7b;
+        }
+
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #c80a28;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            text-decoration: none;
+        }
+
+        .logout-btn:hover {
+            background: #fff4f6;
+        }
+
+        .logout-btn i {
+            font-size: 16px;
+            width: 20px;
+            text-align: center;
+        }
+
+        /* ── Main Content ── */
+        .main-content {
+            flex: 1;
+            padding: 24px 28px;
+            overflow-y: auto;
+            min-width: 0;
+        }
+
+        .page-header {
+            margin-bottom: 20px;
+        }
+
+        .page-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1c2b33;
+            letter-spacing: -0.3px;
+            margin-bottom: 2px;
+        }
+
+        .page-subtitle {
+            font-size: 13px;
+            color: #5d6c7b;
+        }
+
+        /* ── Tab content ── */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ── Check Comment styles (moved from .container) ── */
+        .input-card-pro {
+            background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+            border: 1px solid #dee3e9;
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 10px 24px rgba(17, 24, 39, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            margin-bottom: 14px;
+        }
+
+        .input-card-pro-head {
+            margin-bottom: 10px;
+        }
+
+        .input-card-pro-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1c2b33;
+            margin-bottom: 4px;
+        }
+
+        .input-card-pro-sub {
+            font-size: 12px;
+            color: #5d6c7b;
+            line-height: 1.45;
+        }
+
+        .input-card-pro-sub code {
+            background: #eff4fa;
+            border: 1px solid #d7e0ec;
+            border-radius: 6px;
+            padding: 1px 6px;
+            color: #344054;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 0;
+        }
+
+        #urlInput {
+            width: 100%;
+            min-height: 168px;
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid #ced0d4;
+            background: #f9fbfd;
+            color: #1c2b33;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: vertical;
+            transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+        }
+
+        #urlInput::placeholder {
+            color: #8595a4;
+        }
+
+        #urlInput:focus {
+            border-color: #0064e0;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(0, 100, 224, 0.15);
+            outline: none;
+        }
+
+        .input-helper-line {
+            font-size: 12px;
+            color: #5d6c7b;
+            margin-top: -2px;
+            transition: color 0.2s ease;
+        }
+
+        .input-helper-line.locked {
+            color: #be123c;
+            font-weight: 600;
+        }
+
+        #checkBtn {
+            height: 48px;
+            width: 100%;
+            border-radius: 14px;
+            border: 1px solid transparent;
+            background: linear-gradient(135deg, #0064e0 0%, #0143b5 55%, #0056cb 100%);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            box-shadow: 0 10px 22px rgba(0, 100, 224, 0.28);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #checkBtn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -35%;
+            width: 28%;
+            height: 100%;
+            background: linear-gradient(120deg, rgba(255,255,255,0), rgba(255,255,255,0.35), rgba(255,255,255,0));
+            transform: skewX(-20deg);
+            transition: left 0.45s ease;
+        }
+
+        #checkBtn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(0, 100, 224, 0.34);
+            filter: brightness(1.03);
+        }
+
+        #checkBtn:hover:not(:disabled)::before {
+            left: 120%;
+        }
+
+        #checkBtn:active:not(:disabled) {
+            transform: scale(0.985);
+            box-shadow: 0 8px 18px rgba(0, 100, 224, 0.26);
+        }
+
+        #checkBtn:disabled {
+            background: linear-gradient(135deg, #d6deea 0%, #cdd7e5 100%);
+            color: #667085;
+            border-color: #c5cfdd;
+            box-shadow: 0 6px 14px rgba(148, 163, 184, 0.18);
+            cursor: not-allowed;
+            opacity: 1;
+        }
+
+        #checkBtn.is-stop {
+            background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+            box-shadow: 0 10px 22px rgba(225, 29, 72, 0.28);
+        }
+
+        #checkBtn.is-stop:hover {
+            box-shadow: 0 14px 28px rgba(225, 29, 72, 0.34);
+        }
+
+        /* Result table */
+        .result {
+            margin-top: 0;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .table-scroll-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            position: relative;
+        }
+
+        .table-scroll-wrapper::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .table-scroll-wrapper::-webkit-scrollbar-track {
+            background: #f0f0f0;
+            border-radius: 4px;
+        }
+
+        .table-scroll-wrapper::-webkit-scrollbar-thumb {
+            background: #4a90d9;
+            border-radius: 4px;
+        }
+
+        .table-scroll-wrapper::-webkit-scrollbar-thumb:hover {
+            background: #357abd;
+        }
+
+        /* Scroll hint indicator */
+        .scroll-hint {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #e8f4fd 0%, #d4e8f7 100%);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #4a90d9;
+            animation: pulse-hint 2s ease-in-out infinite;
+        }
+
+        .scroll-hint i {
+            font-size: 14px;
+        }
+
+        @keyframes pulse-hint {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        /* Scroll buttons */
+        .scroll-controls {
+            display: none;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .scroll-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 50%;
+            background: #4a90d9;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(74, 144, 217, 0.3);
+        }
+
+        .scroll-btn:hover {
+            background: #357abd;
+            transform: scale(1.1);
+        }
+
+        .scroll-btn:active {
+            transform: scale(0.95);
+        }
+
+        .scroll-btn i {
+            font-size: 16px;
+        }
+
+        @media (max-width: 768px) {
+            .scroll-hint {
+                display: flex;
+            }
+            .scroll-controls {
+                display: flex;
+            }
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 4px;
+            table-layout: fixed;
+        }
+
+        .result-table th {
+            text-align: left;
+            padding: 10px 12px;
+            font-size: 11px;
+            color: #5d6c7b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #dee3e9;
+            white-space: nowrap;
+            background: #fafbfd;
+        }
+
+        .result-table th:nth-child(1) { width: 40px; } /* # */
+        .result-table th:nth-child(2) { width: 35%; } /* Link */
+        .result-table th:nth-child(3) { width: 60px; } /* Nội dung */
+        .result-table th:nth-child(4) { width: 80px; } /* Ngôn ngữ */
+        .result-table th:nth-child(5) { width: 100px; } /* Thời gian bài */
+        .result-table th:nth-child(6) { width: 100px; } /* Thời gian bình luận */
+        .result-table th:nth-child(7) { width: 100px; } /* Tổng điểm */
+        .result-table th:nth-child(8) { width: 80px; } /* Trạng thái */
+
+        .result-table td {
+            padding: 10px 12px;
+            font-size: 13px;
+            color: #1c2b33;
+            border-bottom: 1px solid #eef1f4;
+            vertical-align: middle;
+            word-break: break-word;
+        }
+
+        .result-table td.href-cell {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .result-table td.href-cell:hover {
+            background: #eef4ff;
+        }
+
+        .result-table td.href-cell:hover::after {
+            content: "Sao chép";
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 10px;
+            color: #888;
+            pointer-events: none;
+            background: #2a2a2a;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .result-table td.content-cell {
+            text-align: center;
+        }
+
+        .result-table td.status-cell {
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .result-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .result-table td .val {
+            color: #1c2b33;
+            word-break: break-all;
+        }
+
+        .result-table td .val.ok {
+            color: #007d1e;
+        }
+
+        .result-table td .val.error {
+            color: #c80a28;
+        }
+
+        .score-value {
+            font-weight: 600;
+            color: #1c2b33;
+        }
+
+        /* Mobile responsive - horizontal scroll instead of hiding columns */
+        @media (max-width: 768px) {
+            .result-table {
+                table-layout: auto;
+                min-width: 700px;
+            }
+            .result-table th, .result-table td {
+                padding: 8px 6px;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+            .result-table td.href-cell {
+                max-width: 180px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .result-table {
+                min-width: 600px;
+            }
+            .result-table td.href-cell {
+                max-width: 150px;
+            }
+        }
+
+        .status-tag {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-tag.hien {
+            background: rgba(36, 228, 0, 0.15);
+            color: #007d1e;
+        }
+
+        .status-tag.an {
+            background: rgba(255, 123, 145, 0.15);
+            color: #c80a28;
+        }
+
+        .copy-tooltip {
+            position: fixed;
+            background: #333;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* ── Result Stats Bar ── */
+        .rs-bar {
+            --rs-primary: #0064e0;
+            --rs-primary-light: rgba(0, 100, 224, 0.10);
+            --rs-primary-dark: #004bb0;
+            --rs-success: #16a34a;
+            --rs-success-bg: rgba(22, 163, 74, 0.12);
+            --rs-success-icon: rgba(22, 163, 74, 0.15);
+            --rs-danger: #dc2626;
+            --rs-danger-bg: rgba(220, 38, 38, 0.12);
+            --rs-danger-icon: rgba(220, 38, 38, 0.15);
+            --rs-warning: #7c3aed;
+            --rs-warning-bg: rgba(124, 58, 237, 0.12);
+            --rs-warning-icon: rgba(124, 58, 237, 0.15);
+            --rs-bg: #ffffff;
+            --rs-bg-subtle: #f8fafc;
+            --rs-border: #dee2e8;
+            --rs-border-strong: #c8cfd8;
+            --rs-text: #1c2b33;
+            --rs-muted: #5d6c7b;
+            --rs-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            --rs-radius-lg: 16px;
+            --rs-radius-md: 10px;
+            --rs-radius-pill: 999px;
+
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: var(--rs-bg);
+            border: 1px solid var(--rs-border);
+            border-radius: var(--rs-radius-lg);
+            box-shadow: var(--rs-shadow);
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            margin-bottom: 14px;
+            scrollbar-width: none;
+        }
+
+        .rs-bar::-webkit-scrollbar { display: none; }
+
+        .rs-section { display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap; }
+        .rs-section + .rs-section { padding-left: 12px; border-left: 1px solid var(--rs-border); }
+        .rs-sep { flex-shrink: 0; width: 1px; height: 32px; background: var(--rs-border); margin: 0 2px; }
+
+        .rs-stat-card {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 13px;
+            border-radius: var(--rs-radius-md);
+            border: 1px solid transparent;
+            transition: box-shadow 0.2s, transform 0.2s;
+            cursor: default;
+            user-select: none;
+        }
+
+        .rs-stat-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .rs-stat-card--hien .rs-stat-icon { background: var(--rs-success-icon); color: var(--rs-success); }
+        .rs-stat-card--an   .rs-stat-icon { background: var(--rs-danger-icon);  color: var(--rs-danger);  }
+        .rs-stat-card--tong .rs-stat-icon { background: var(--rs-warning-icon); color: var(--rs-warning); }
+
+        .rs-stat-body { display: flex; flex-direction: column; line-height: 1.25; }
+        .rs-stat-value { font-size: 16px; font-weight: 700; color: var(--rs-text); line-height: 1.2; }
+        .rs-stat-label { font-size: 11px; color: var(--rs-muted); font-weight: 500; }
+
+        .rs-filter-group { display: flex; align-items: center; gap: 5px; }
+        .rs-filter-label { font-size: 12px; font-weight: 600; color: var(--rs-muted); white-space: nowrap; cursor: default; }
+
+        .rs-filter-select, .rs-filter-input {
+            height: 32px;
+            padding: 0 10px;
+            border: 1px solid var(--rs-border);
+            border-radius: var(--rs-radius-md);
+            background: var(--rs-bg);
+            color: var(--rs-text);
+            font-size: 12px;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        .rs-filter-select {
+            padding-right: 28px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235d6c7b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 9px center;
+            cursor: pointer;
+            min-width: 100px;
+        }
+
+        .rs-filter-select:focus, .rs-filter-input:focus {
+            border-color: var(--rs-primary);
+            box-shadow: 0 0 0 3px var(--rs-primary-light);
+        }
+
+        .rs-input-group { position: relative; display: flex; align-items: center; }
+        .rs-input-group .rs-filter-input { padding-right: 44px; width: 100px; text-align: center; }
+        .rs-input-suffix { position: absolute; right: 9px; font-size: 11px; color: var(--rs-muted); pointer-events: none; font-weight: 500; }
+
+        .rs-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 32px;
+            padding: 0 13px;
+            border: 1px solid transparent;
+            border-radius: var(--rs-radius-md);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.1s, color 0.2s;
+            line-height: 1;
+        }
+
+        .rs-btn:active { transform: scale(0.97); }
+
+        .rs-btn--primary { background: var(--rs-primary); color: #fff; border-color: var(--rs-primary); box-shadow: 0 3px 8px rgba(0, 100, 224, 0.25); }
+        .rs-btn--primary:hover { background: var(--rs-primary-dark); border-color: var(--rs-primary-dark); box-shadow: 0 5px 12px rgba(0, 100, 224, 0.30); transform: translateY(-1px); }
+        .rs-btn--secondary { background: var(--rs-bg-subtle); color: var(--rs-muted); border-color: var(--rs-border); }
+        .rs-btn--secondary:hover { background: #f0f2f5; border-color: var(--rs-border-strong); color: var(--rs-text); transform: translateY(-1px); }
+        .rs-btn--export { background: var(--rs-success-bg); border: 1px solid rgba(22, 163, 74, 0.25); color: var(--rs-success); }
+        .rs-btn--export:hover { background: rgba(22, 163, 74, 0.20); border-color: rgba(22, 163, 74, 0.40); box-shadow: 0 3px 8px rgba(22, 163, 74, 0.18); transform: translateY(-1px); }
+
+        /* Status filter segmented control */
+        .status-filter-switch {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            background: #f1f4f7;
+            border: 1px solid var(--rs-border);
+            border-radius: var(--rs-radius-pill);
+            padding: 4px;
+            gap: 0;
+            height: 40px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+
+        .status-filter-switch::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            border-radius: calc(var(--rs-radius-pill) - 2px);
+            background: linear-gradient(135deg, var(--rs-primary) 0%, #0077ed 100%);
+            box-shadow: 0 2px 8px rgba(0, 100, 224, 0.35), 0 1px 2px rgba(0, 100, 224, 0.2);
+            transition: left 0.28s cubic-bezier(.4, 0, .2, 1), width 0.28s cubic-bezier(.4, 0, .2, 1);
+            z-index: 0;
+            left: 4px;
+            width: calc((100% - 8px) / 4);
+        }
+
+        .status-filter-btn {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--rs-muted);
+            border-radius: calc(var(--rs-radius-pill) - 3px);
+            padding: 0 12px;
+            height: 32px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: color 0.22s cubic-bezier(.4, 0, .2, 1);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .status-filter-btn:hover:not(.active) { color: var(--rs-text); }
+        .status-filter-btn.active { color: #fff; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 60, 160, 0.25); }
+
+        /* Pagination */
+        .pagination-wrapper {
+            margin-top: 18px;
+            padding: 14px 16px;
+            border: 1px solid #dee3e9;
+            border-radius: 16px;
+            background: #ffffff;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        .ant-pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .ant-pagination-summary { flex: 0 0 auto; }
+
+        .ant-pagination-total-text {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: #f1f4f7;
+            border: 1px solid #dee3e9;
+            color: #5d6c7b;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .ant-pagination-main { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1; flex-wrap: wrap; }
+
+        .ant-pagination-prev, .ant-pagination-next, .ant-pagination-item, .ant-pagination-jump-next, .ant-select-selector {
+            height: 36px;
+            border: 1px solid #ced0d4;
+            border-radius: 12px;
+            background: #fff;
+            color: #1c2b33;
+            transition: all 0.2s ease;
+        }
+
+        .ant-pagination-prev, .ant-pagination-next {
+            padding: 0 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .ant-pagination-item, .ant-pagination-jump-next {
+            min-width: 36px;
+            padding: 0 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ant-pagination-prev:hover, .ant-pagination-next:hover, .ant-pagination-item:hover, .ant-pagination-jump-next:hover {
+            border-color: #0064e0;
+            background: #f7fbff;
+            box-shadow: 0 0 0 3px rgba(0, 100, 224, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .ant-pagination-item-active, .ant-pagination-item-active:hover {
+            background: #0064e0;
+            border-color: #0064e0;
+            color: #fff;
+            box-shadow: 0 8px 18px rgba(0, 100, 224, 0.25);
+        }
+
+        .ant-pagination-prev:disabled, .ant-pagination-next:disabled {
+            background: #f1f4f7;
+            color: #aab5c4;
+            border-color: #dee3e9;
+            box-shadow: none;
+            transform: none;
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .pagination-icon { font-size: 16px; line-height: 1; color: #5d6c7b; }
+        .pagination-label { white-space: nowrap; }
+        .ant-pagination-list { display: flex; align-items: center; gap: 8px; list-style: none; margin: 0; padding: 0; }
+        .ant-pagination-list li { margin: 0; padding: 0; }
+        .ant-pagination-options { display: flex; align-items: center; }
+
+        .ant-select { position: relative; }
+        .ant-select::after { content: "▾"; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #9eabc7; pointer-events: none; }
+        .ant-select-selector { min-width: 112px; padding: 0 32px 0 10px; font-size: 13px; font-weight: 600; cursor: pointer; appearance: none; border: 1px solid #ced0d4; border-radius: 12px; background: #fff; height: 36px; display: flex; align-items: center; }
+
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+
+        /* Content modal */
+        .content-modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s, visibility 0.2s;
+        }
+        .content-modal-overlay.show { opacity: 1; visibility: visible; }
+        .content-modal {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transform: scale(0.9);
+            transition: transform 0.2s;
+        }
+        .content-modal-overlay.show .content-modal { transform: scale(1); }
+        .content-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+        .content-modal-title { font-size: 16px; font-weight: 700; color: #1c2b33; }
+        .content-modal-close {
+            background: #f1f4f7;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            color: #5d6c7b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        .content-modal-close:hover { background: #e0e5eb; }
+        .content-modal-body { font-size: 14px; line-height: 1.6; color: #1c2b33; white-space: pre-wrap; word-break: break-word; }
+
+        .view-more-btn {
+            background: none;
+            border: none;
+            color: #0064e0;
+            font-size: 11px;
+            cursor: pointer;
+            padding: 2px 6px;
+            margin-left: 4px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+        .view-more-btn:hover { background: rgba(0, 100, 224, 0.1); }
+        .content-preview { display: inline; }
+
+        .error-box {
+            background: #fff4f6;
+            border: 1px solid #f2c7cf;
+            border-radius: 12px;
+            padding: 16px;
+            color: #c80a28;
+            text-align: center;
+        }
+
+        .loading { display: none; text-align: center; margin-top: 20px; color: #0064e0; }
+        .loading.show { display: block; }
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #dbe5f3;
+            border-top: 2px solid #0064e0;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Admin Panel Styles ── */
+        /* ── Admin Page Header ── */
+        .admin-page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #ffffff;
+            border: 1px solid #dee3e9;
+            border-radius: 20px;
+            padding: 18px 22px;
+            margin-bottom: 18px;
+            box-shadow: 0 10px 24px rgba(17, 24, 39, 0.07);
+            gap: 16px;
+            animation: adminFadeUp 0.22s ease;
+        }
+
+        @keyframes adminFadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .admin-page-header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .admin-page-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: rgba(0, 100, 224, 0.10);
+            border: 1px solid rgba(0, 100, 224, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .admin-page-icon i { font-size: 20px; color: #0064e0; }
+
+        .admin-page-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: #1c2b33;
+            margin: 0 0 3px;
+            line-height: 1.3;
+        }
+
+        .admin-page-desc {
+            font-size: 12px;
+            color: #5d6c7b;
+            margin: 0;
+        }
+
+        .admin-page-stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(0, 100, 224, 0.08) 0%, rgba(0, 100, 224, 0.04) 100%);
+            border: 1px solid rgba(0, 100, 224, 0.18);
+            border-radius: 14px;
+            padding: 10px 20px;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .admin-stat-num {
+            font-size: 22px;
+            font-weight: 900;
+            color: #0064e0;
+            line-height: 1;
+        }
+
+        .admin-stat-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #5d6c7b;
+        }
+
+        /* ── Admin Grid ── */
+        .admin-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .admin-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ── Admin Panel ── */
+        .admin-panel {
+            background: #ffffff;
+            border: 1px solid #dee3e9;
+            border-radius: 20px;
+            padding: 20px 22px;
+            box-shadow: 0 10px 24px rgba(17, 24, 39, 0.07);
+            transition: box-shadow 0.2s ease;
+        }
+
+        .admin-panel:hover {
+            box-shadow: 0 14px 30px rgba(17, 24, 39, 0.10);
+        }
+
+        .admin-panel-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 18px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #eef1f4;
+        }
+
+        .admin-panel-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(0, 100, 224, 0.10);
+            border: 1px solid rgba(0, 100, 224, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .admin-panel-icon i { font-size: 17px; color: #0064e0; }
+
+        .admin-panel-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #1c2b33;
+            margin: 0 0 3px;
+            line-height: 1.3;
+        }
+
+        .admin-panel-sub {
+            font-size: 11.5px;
+            color: #5d6c7b;
+            margin: 0;
+        }
+
+        /* ── Form Inputs ── */
+        .form-group { margin-bottom: 14px; }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #344054;
+            margin-bottom: 6px;
+            letter-spacing: 0.01em;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            height: 46px;
+            padding: 0 14px;
+            border: 1.5px solid #ced0d4;
+            border-radius: 14px;
+            background: #f9fbfd;
+            color: #1c2b33;
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.22s, box-shadow 0.22s, background 0.22s;
+        }
+
+        .form-input::placeholder { color: #aab5c4; }
+        .form-input:focus, .form-select:focus {
+            border-color: #0064e0;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(0, 100, 224, 0.12);
+        }
+
+        .form-select {
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235d6c7b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 34px;
+            cursor: pointer;
+        }
+
+        .input-eye-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-eye-wrap .form-input {
+            padding-right: 44px;
+        }
+
+        .input-eye-btn {
+            position: absolute;
+            right: 8px;
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: none;
+            color: #aab5c4;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: color 0.18s;
+            font-size: 15px;
+        }
+
+        .input-eye-btn:hover { color: #5d6c7b; }
+
+        /* ── Create Button ── */
+        .create-btn {
+            width: 100%;
+            height: 46px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #0064e0 0%, #0143b5 55%, #0056cb 100%);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 8px 18px rgba(0, 100, 224, 0.28);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .create-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 24px rgba(0, 100, 224, 0.32); filter: brightness(1.04); }
+        .create-btn:active { transform: scale(0.98); }
+
+        /* ── Alerts ── */
+        .alert {
+            padding: 11px 13px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            animation: adminFadeUp 0.22s ease;
+        }
+        .alert.show { display: flex; }
+        .alert-success { background: #ecfdf3; border: 1px solid #bbf7d0; color: #007d1e; }
+        .alert-error { background: #fff4f6; border: 1px solid #f2c7cf; color: #c80a28; }
+
+        /* ── User Mini (avatar + name) ── */
+        .user-mini {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .user-avatar.admin {
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.15), rgba(79, 70, 229, 0.08));
+            color: #4f46e5;
+            border: 1px solid rgba(79, 70, 229, 0.25);
+        }
+
+        .user-avatar.user {
+            background: rgba(0, 100, 224, 0.10);
+            color: #0064e0;
+            border: 1px solid rgba(0, 100, 224, 0.18);
+        }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1c2b33;
+            line-height: 1.3;
+        }
+
+        .user-meta {
+            font-size: 11px;
+            color: #aab5c4;
+            font-weight: 500;
+        }
+
+        /* ── Password Cell ── */
+        .password-cell { min-width: 160px; }
+
+        .password-view-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            max-width: 220px;
+            padding: 5px 8px;
+            border: 1px solid #d8e6ff;
+            border-radius: 12px;
+            background: #f8fbff;
+        }
+
+        .password-text {
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            color: #1c2b33;
+            max-width: 145px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .copy-password-btn {
+            width: 28px;
+            height: 28px;
+            border: none;
+            border-radius: 8px;
+            background: #0064e0;
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+            flex-shrink: 0;
+        }
+
+        .copy-password-btn:hover {
+            background: #0143b5;
+            box-shadow: 0 4px 10px rgba(0, 100, 224, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .copy-password-btn:active { transform: scale(0.93); }
+
+        /* ── Role Badge ── */
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+
+        .role-badge.admin {
+            background: rgba(79, 70, 229, 0.10);
+            color: #4f46e5;
+            border: 1px solid rgba(79, 70, 229, 0.22);
+        }
+
+        .role-badge.user {
+            background: rgba(0, 100, 224, 0.08);
+            color: #0064e0;
+            border: 1px solid rgba(0, 100, 224, 0.18);
+        }
+
+        .role-badge i { font-size: 11px; }
+
+        /* ── Status Badge ── */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-badge.active {
+            background: rgba(22, 163, 74, 0.10);
+            color: #15803d;
+        }
+
+        .status-badge.inactive {
+            background: rgba(220, 38, 38, 0.08);
+            color: #b91c1c;
+        }
+
+        .status-badge i { font-size: 12px; }
+
+        /* ── Action Group ── */
+        .action-group {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: nowrap;
+            white-space: nowrap;
+        }
+
+        /* ── Toggle Button ── */
+        .toggle-btn {
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid #dee3e9;
+            background: #ffffff;
+            color: #5d6c7b;
+            cursor: pointer;
+            transition: all 0.18s;
+            white-space: nowrap;
+        }
+
+        .toggle-btn:hover {
+            background: #fff7ed;
+            border-color: #fed7aa;
+            color: #c2410c;
+        }
+
+        .toggle-btn.is-active {
+            background: rgba(220, 38, 38, 0.06);
+            border-color: rgba(220, 38, 38, 0.25);
+            color: #dc2626;
+        }
+
+        .toggle-btn.is-active:hover {
+            background: rgba(220, 38, 38, 0.12);
+            border-color: #dc2626;
+        }
+
+        /* ── Reset Password Button ── */
+        .reset-password-btn {
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid #bfdbfe;
+            background: #eef4ff;
+            color: #0064e0;
+            cursor: pointer;
+            transition: all 0.18s;
+            white-space: nowrap;
+        }
+
+        .reset-password-btn:hover {
+            background: rgba(0, 100, 224, 0.12);
+            border-color: #0064e0;
+            box-shadow: 0 3px 8px rgba(0, 100, 224, 0.18);
+            transform: translateY(-1px);
+        }
+
+        .reset-password-btn:active { transform: scale(0.97); }
+
+        .delete-user-btn {
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+            color: #dc2626;
+            cursor: pointer;
+            transition: all 0.18s;
+            white-space: nowrap;
+        }
+
+        .delete-user-btn:hover {
+            background: rgba(220, 38, 38, 0.12);
+            border-color: #dc2626;
+            box-shadow: 0 3px 8px rgba(220, 38, 38, 0.18);
+            transform: translateY(-1px);
+        }
+
+        .delete-user-btn:active { transform: scale(0.97); }
+
+        /* ── Default User Label ── */
+        .default-user-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #f1f4f7;
+            border: 1px solid #dee3e9;
+            color: #5d6c7b;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .default-user-label i { font-size: 11px; }
+
+        /* ── Result Table ── */
+        .result-table-wrap {
+            border: 1px solid #dee3e9;
+            border-radius: 18px;
+            overflow: auto;
+            background: #fff;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+        }
+
+        .result-table-wrap::-webkit-scrollbar { height: 6px; }
+        .result-table-wrap::-webkit-scrollbar-track { background: transparent; }
+        .result-table-wrap::-webkit-scrollbar-thumb { background: #dee3e9; border-radius: 999px; }
+
+        .result-table-wrap table {
+            width: 100%;
+            min-width: 1100px;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .result-table-wrap th {
+            background: #f8fafc;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: #5d6c7b;
+            text-transform: uppercase;
+            padding: 12px 14px;
+            border-bottom: 1px solid #dee3e9;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .result-table-wrap td {
+            padding: 11px 14px;
+            border-bottom: 1px solid #eef1f4;
+            color: #1c2b33;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .result-table-wrap tr:last-child td { border-bottom: none; }
+        .result-table-wrap tbody tr:hover td { background: #f7fbff; transition: background 0.18s ease; }
+
+        /* ── Utility Cells ── */
+        .cell-center { text-align: center; }
+        .cell-muted { color: #5d6c7b !important; }
+        .cell-strong { font-weight: 700; }
+        .cell-nowrap { white-space: nowrap; }
+
+        /* ── Responsive ── */
+        @media (max-width: 640px) {
+            .admin-page-header { flex-direction: column; align-items: flex-start; padding: 16px; }
+            .admin-page-stat { flex-direction: row; align-items: center; gap: 8px; align-self: flex-start; }
+            .admin-stat-num { font-size: 18px; }
+            .admin-panel { padding: 16px; }
+            .action-group { gap: 6px; }
+            .cu-overlay { padding: 16px; }
+            .cu-modal { padding: 20px; border-radius: 18px; }
+            .cu-actions { flex-direction: column; }
+            .cu-btn-secondary, .cu-btn-primary { flex: unset; width: 100%; }
+        }
+
+        /* ── History & Stats Section ── */
+        .history-section, .stats-section {
+            background: #ffffff;
+            border: 1px solid #dee3e9;
+            border-radius: 20px;
+            padding: 20px 22px;
+            margin-top: 20px;
+            box-shadow: 0 10px 24px rgba(17, 24, 39, 0.07);
+        }
+
+        .history-header, .stats-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 18px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #eef1f4;
+        }
+
+        .history-title-wrap, .stats-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .history-title-wrap > i, .stats-title-wrap > i {
+            font-size: 24px;
+            color: #0064e0;
+        }
+
+        .history-title, .stats-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #1c2b33;
+            margin: 0;
+        }
+
+        .history-sub, .stats-sub {
+            font-size: 12px;
+            color: #5d6c7b;
+            margin: 2px 0 0;
+        }
+
+        .history-filters, .stats-filters {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .history-date-input {
+            height: 36px;
+            padding: 0 12px;
+            border: 1px solid #dee3e9;
+            border-radius: 10px;
+            font-size: 13px;
+            color: #1c2b33;
+            background: #f9fbfd;
+        }
+
+        .history-date-sep {
+            font-size: 13px;
+            color: #5d6c7b;
+        }
+
+        .history-filter-btn {
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid #0064e0;
+            background: #0064e0;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.18s;
+        }
+
+        .history-filter-btn:hover {
+            background: #0052b8;
+        }
+
+        .history-table-wrap, .stats-table-wrap {
+            border: 1px solid #dee3e9;
+            border-radius: 14px;
+            overflow: auto;
+            background: #fff;
+        }
+
+        .history-table, .stats-table {
+            width: 100%;
+            min-width: 600px;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .history-table th, .stats-table th {
+            background: #f8fafc;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: #5d6c7b;
+            text-transform: uppercase;
+            padding: 12px 14px;
+            border-bottom: 1px solid #dee3e9;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .history-table td, .stats-table td {
+            padding: 11px 14px;
+            border-bottom: 1px solid #eef1f4;
+            color: #1c2b33;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .history-table tr:last-child td, .stats-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .history-table tbody tr:hover td, .stats-table tbody tr:hover td {
+            background: #f7fbff;
+        }
+
+        .history-empty {
+            text-align: center;
+            padding: 40px 20px !important;
+            color: #9eabc7;
+        }
+
+        .history-empty i {
+            display: block;
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .history-url {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .history-result {
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 640px) {
+            .history-header, .stats-header { flex-direction: column; align-items: flex-start; }
+            .history-filters, .stats-filters { width: 100%; }
+        }
+
+        .view-details-btn {
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid #bfdbfe;
+            background: #eef4ff;
+            color: #0064e0;
+            cursor: pointer;
+            transition: all 0.18s;
+        }
+
+        .delete-session-btn {
+            height: 30px;
+            width: 30px;
+            padding: 0;
+            border-radius: 8px;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+            color: #dc2626;
+            cursor: pointer;
+            transition: all 0.18s;
+            margin-left: 6px;
+        }
+
+        .delete-session-btn:hover {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: #fff;
+        }
+
+        .view-details-btn:hover {
+            background: #0064e0;
+            color: #fff;
+        }
+
+        .money-grand-total {
+            font-size: 18px;
+            color: #16a34a;
+            padding: 10px 16px;
+            background: #f0fdf4;
+            border-radius: 10px;
+            border: 1px solid #bbf7d0;
+        }
+
+        .money-grand-total strong {
+            font-size: 22px;
+        }
+
+        .price-setting {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .price-input {
+            width: 70px;
+            padding: 6px 10px;
+            border: 1px solid #dee3e9;
+            border-radius: 6px;
+            font-size: 13px;
+            text-align: right;
+        }
+
+        .price-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+        }
+
+        .price-save-btn {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border: 1px solid #bbf7d0;
+            background: #f0fdf4;
+            color: #16a34a;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .price-save-btn:hover {
+            background: #16a34a;
+            border-color: #16a34a;
+            color: #fff;
+        }
+
+        .details-row {
+            background: #f8fafc;
+        }
+
+        .details-cell {
+            padding: 16px !important;
+        }
+
+        .details-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #dee3e9;
+        }
+
+        .details-table th {
+            background: #f1f5f9;
+            font-size: 10px;
+            font-weight: 700;
+            color: #5d6c7b;
+            text-transform: uppercase;
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #dee3e9;
+        }
+
+        .details-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #eef1f4;
+            color: #1c2b33;
+        }
+
+        .details-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .details-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .copy-all-btn {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .copy-all-btn:hover {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            transform: translateY(-1px);
+        }
+
+        .details-pagination {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .details-page-btn {
+            background: #f1f5f9;
+            border: 1px solid #dee3e9;
+            color: #475569;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .details-page-btn:hover:not(:disabled) {
+            background: #e2e8f0;
+            border-color: #cbd5e1;
+        }
+
+        .details-page-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .details-page-info {
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 500;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .copy-url-btn {
+            background: transparent;
+            border: 1px solid #dee3e9;
+            color: #64748b;
+            width: 26px;
+            height: 26px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            padding: 0;
+        }
+
+        .copy-url-btn:hover {
+            background: #f1f5f9;
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+
+        /* ── Create User Modal ── */
+        .cu-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.48);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            padding: 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+        }
+
+        .cu-overlay.open { opacity: 1; visibility: visible; }
+
+        .cu-modal {
+            background: #ffffff;
+            border: 1px solid #dee3e9;
+            border-radius: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18), 0 8px 20px rgba(0, 0, 0, 0.10);
+            width: 100%;
+            max-width: 440px;
+            padding: 28px;
+            transform: scale(0.96);
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .cu-overlay.open .cu-modal { transform: scale(1); }
+
+        .cu-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .cu-icon-wrap {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(0, 100, 224, 0.10);
+            border: 1px solid rgba(0, 100, 224, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .cu-icon-wrap i { font-size: 20px; color: #0064e0; }
+
+        .cu-header-text { flex: 1; min-width: 0; }
+
+        .cu-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1c2b33;
+            margin: 0 0 2px;
+            line-height: 1.3;
+        }
+
+        .cu-subtitle { font-size: 12px; color: #5d6c7b; margin: 0; }
+
+        .cu-close {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid #dee3e9;
+            background: #f8fafc;
+            color: #5d6c7b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.18s, color 0.18s;
+        }
+
+        .cu-close:hover { background: #f1f4f7; color: #1c2b33; }
+        .cu-close i { font-size: 13px; }
+
+        .cu-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .cu-btn-secondary {
+            flex: 1;
+            height: 44px;
+            border: 1px solid #dee3e9;
+            border-radius: 12px;
+            background: #f1f4f7;
+            color: #5d6c7b;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background 0.18s, color 0.18s, transform 0.15s;
+        }
+
+        .cu-btn-secondary:hover { background: #e8ecf2; color: #344054; }
+        .cu-btn-secondary:active { transform: scale(0.98); }
+
+        .cu-btn-primary {
+            flex: 2;
+            height: 44px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #0064e0 0%, #0143b5 55%, #0056cb 100%);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 8px 18px rgba(0, 100, 224, 0.28);
+            transition: box-shadow 0.18s, filter 0.18s, transform 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .cu-btn-primary:hover {
+            filter: brightness(1.04);
+            box-shadow: 0 12px 24px rgba(0, 100, 224, 0.32);
+            transform: translateY(-1px);
+        }
+
+        .cu-btn-primary:active { transform: scale(0.98); }
+
+        /* ── Create User Trigger Panel ── */
+        .create-user-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .create-user-trigger {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border: 1.5px dashed #bfdbfe;
+            border-radius: 14px;
+            background: #f0f6ff;
+            cursor: pointer;
+            transition: background 0.18s, border-color 0.18s, transform 0.15s;
+            position: relative;
+            z-index: 10;
+        }
+
+        .create-user-trigger:hover {
+            background: #e8f0ff;
+            border-color: #93c5fd;
+            transform: translateY(-1px);
+        }
+
+        .create-user-trigger:active { transform: scale(0.99); }
+
+        .trigger-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(0, 100, 224, 0.12);
+            border: 1px solid rgba(0, 100, 224, 0.20);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .trigger-icon i { font-size: 16px; color: #0064e0; }
+
+        .trigger-title { font-size: 13px; font-weight: 700; color: #1c2b33; line-height: 1.3; }
+        .trigger-sub { font-size: 11px; color: #5d6c7b; margin-top: 1px; }
+
+        .empty-state { text-align: center; padding: 32px 16px; color: #aab5c4; font-size: 14px; }
+        .empty-state i { font-size: 36px; margin-bottom: 10px; display: block; color: #dee3e9; }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+
+            .sidebar {
+                width: 100%;
+                min-height: auto;
+                height: auto;
+                position: static;
+                border-right: none;
+                border-bottom: 1px solid #dee3e9;
+            }
+
+            .sidebar-nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+                padding: 8px;
+            }
+
+            .nav-section-label { display: none; }
+
+            .sidebar-brand { padding: 12px 16px; }
+
+            .sidebar-footer { padding: 8px 10px; }
+
+            .user-card { margin-bottom: 6px; }
+
+            .main-content { padding: 16px; }
+
+            .rs-bar { flex-wrap: wrap; gap: 10px; padding: 12px 14px; }
+            .rs-section { flex-wrap: wrap; }
+            .rs-section + .rs-section { padding-left: 0; border-left: none; padding-top: 10px; border-top: 1px dashed var(--rs-border); }
+        }
+
+        @media (max-width: 640px) {
+            .rs-bar {
+                flex-direction: column;
+                align-items: stretch;
+                overflow: visible;
+                padding: 12px;
+                gap: 12px;
+            }
+            .rs-section {
+                width: 100%;
+                justify-content: flex-start;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .rs-section--status {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .rs-section--filter {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .rs-section + .rs-section { border-top: none; padding-top: 0; }
+            .rs-sep { display: none; }
+
+            .rs-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+                flex-shrink: 0;
+                justify-content: center;
+            }
+            .rs-filter-group {
+                width: 100%;
+            }
+            .rs-filter-select {
+                width: 100%;
+            }
+            .rs-input-group {
+                width: 100%;
+            }
+            .rs-input-group .rs-filter-input {
+                width: 100%;
+                text-align: left;
+                padding-left: 10px;
+            }
+            .status-filter-switch {
+                width: 100%;
+                min-width: max-content;
+            }
+            .status-filter-btn {
+                padding: 0 8px;
+                font-size: 10px;
+            }
+        }
+
+        /* Pagination mobile styles */
+        @media (max-width: 640px) {
+            .pagination-wrapper {
+                padding: 12px;
+            }
+            .ant-pagination {
+                flex-direction: column;
+                gap: 12px;
+            }
+            .ant-pagination-summary {
+                order: 1;
+                width: 100%;
+                text-align: center;
+            }
+            .ant-pagination-main {
+                order: 2;
+                width: 100%;
+                justify-content: center;
+            }
+            .ant-pagination-options {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+            }
+            .ant-pagination-prev,
+            .ant-pagination-next {
+                padding: 6px 10px;
+            }
+            .pagination-label {
+                display: none;
+            }
+            .ant-pagination-item {
+                min-width: 32px;
+                height: 32px;
+            }
+        }
+
+        /* ── Reset Password Modal ── */
+        .password-cell {
+            min-width: 180px;
+        }
+
+        .password-view-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 220px;
+            padding: 5px 8px;
+            border: 1px solid #dee3e9;
+            border-radius: 12px;
+            background: #f8fbff;
+        }
+
+        .password-text {
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            color: #1c2b33;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .copy-password-btn {
+            width: 26px;
+            height: 26px;
+            border: none;
+            border-radius: 8px;
+            background: #0064e0;
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .copy-password-btn:hover {
+            background: #0143b5;
+            box-shadow: 0 4px 10px rgba(0, 100, 224, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .copy-password-btn:active {
+            transform: scale(0.93);
+        }
+
+        .rp-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.48);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            padding: 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+        }
+
+        .rp-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .rp-modal {
+            background: #ffffff;
+            border: 1px solid #dee3e9;
+            border-radius: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18), 0 8px 20px rgba(0, 0, 0, 0.10);
+            width: 100%;
+            max-width: 440px;
+            padding: 28px;
+            transform: scale(0.96);
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+
+        .rp-overlay.open .rp-modal {
+            transform: scale(1);
+        }
+
+        /* Header */
+        .rp-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .rp-icon-wrap {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(0, 100, 224, 0.10);
+            border: 1px solid rgba(0, 100, 224, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .rp-icon-wrap i {
+            font-size: 20px;
+            color: #0064e0;
+        }
+
+        .rp-header-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .rp-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1c2b33;
+            margin: 0 0 2px;
+            line-height: 1.3;
+        }
+
+        .rp-subtitle {
+            font-size: 12px;
+            color: #5d6c7b;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .rp-close {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid #dee3e9;
+            background: #f8fafc;
+            color: #5d6c7b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.18s, color 0.18s, border-color 0.18s;
+        }
+
+        .rp-close:hover {
+            background: #f1f4f7;
+            color: #1c2b33;
+            border-color: #c5cfdd;
+        }
+
+        .rp-close i { font-size: 13px; }
+
+        /* User pill */
+        .rp-user-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: #f0f4ff;
+            border: 1px solid rgba(0, 100, 224, 0.20);
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #0064e0;
+            margin-bottom: 20px;
+        }
+
+        .rp-user-pill i { font-size: 13px; }
+
+        /* Input wrap */
+        .rp-input-wrap { margin-bottom: 14px; }
+
+        .rp-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #344054;
+            margin-bottom: 7px;
+        }
+
+        .rp-input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .rp-input-icon {
+            position: absolute;
+            left: 14px;
+            color: #aab5c4;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 1;
+            display: flex;
+        }
+
+        .rp-input {
+            width: 100%;
+            height: 48px;
+            padding: 0 46px 0 40px;
+            border: 1.5px solid #ced0d4;
+            border-radius: 14px;
+            background: #f9fbfd;
+            color: #1c2b33;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.22s, box-shadow 0.22s, background 0.22s;
+        }
+
+        .rp-input::placeholder { color: #aab5c4; }
+
+        .rp-input:focus {
+            border-color: #0064e0;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(0, 100, 224, 0.12);
+        }
+
+        .rp-toggle-visibility {
+            position: absolute;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: none;
+            color: #aab5c4;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: color 0.18s;
+            font-size: 15px;
+        }
+
+        .rp-toggle-visibility:hover { color: #5d6c7b; }
+
+        .rp-hint {
+            font-size: 12px;
+            color: #5d6c7b;
+            margin: 7px 0 0;
+            line-height: 1.5;
+        }
+
+        /* Alerts */
+        .rp-alert {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            animation: rpFadeIn 0.22s ease;
+        }
+
+        .rp-alert.show { display: flex; }
+
+        @keyframes rpFadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .rp-alert i { font-size: 15px; flex-shrink: 0; }
+
+        .rp-alert--error {
+            background: #fff4f6;
+            border: 1px solid #f2c7cf;
+            color: #c80a28;
+        }
+
+        .rp-alert--success {
+            background: #f0fff4;
+            border: 1px solid #bbf7d0;
+            color: #007d1e;
+        }
+
+        /* Warning */
+        .rp-warning {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            padding: 10px 12px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #92400e;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .rp-warning i { font-size: 14px; margin-top: 1px; flex-shrink: 0; }
+
+        /* Action buttons */
+        .rp-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .reset-btn-secondary {
+            flex: 1;
+            height: 44px;
+            border: 1px solid #dee3e9;
+            border-radius: 12px;
+            background: #f1f4f7;
+            color: #5d6c7b;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.15s;
+        }
+
+        .reset-btn-secondary:hover {
+            background: #e8ecf2;
+            color: #344054;
+            border-color: #c5cfdd;
+        }
+
+        .reset-btn-secondary:active { transform: scale(0.98); }
+
+        .reset-btn-primary {
+            flex: 2;
+            height: 44px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #0064e0 0%, #0143b5 55%, #0056cb 100%);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 8px 18px rgba(0, 100, 224, 0.28);
+            transition: box-shadow 0.18s, filter 0.18s, transform 0.15s, opacity 0.18s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .reset-btn-primary:hover:not(:disabled) {
+            filter: brightness(1.04);
+            box-shadow: 0 12px 24px rgba(0, 100, 224, 0.32);
+            transform: translateY(-1px);
+        }
+
+        .reset-btn-primary:active:not(:disabled) { transform: scale(0.98); }
+
+        .reset-btn-primary:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            filter: none;
+            box-shadow: none;
+        }
+
+        .rp-spin {
+            animation: rpSpin 0.8s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes rpSpin { to { transform: rotate(360deg); } }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .rp-overlay { padding: 16px; }
+            .rp-modal { padding: 20px; border-radius: 18px; }
+            .rp-header { gap: 10px; }
+            .rp-icon-wrap { width: 38px; height: 38px; border-radius: 10px; }
+            .rp-icon-wrap i { font-size: 18px; }
+            .rp-title { font-size: 15px; }
+            .rp-actions { flex-direction: column; }
+            .reset-btn-secondary, .reset-btn-primary { flex: unset; width: 100%; }
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 52px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 28px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: #0064e0;
+        }
+
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+
+        /* Setting Panel Styles */
+        .setting-panel-body {
+            padding: 20px;
+        }
+
+        .setting-row {
+            margin-bottom: 16px;
+        }
+
+        .setting-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1c2b33;
+            font-size: 13px;
+        }
+
+        .setting-input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .setting-input {
+            flex: 1;
+            padding: 12px 14px;
+            border: 1px solid #dee3e9;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.2s;
+            background: #fff;
+        }
+
+        .setting-input:focus {
+            outline: none;
+            border-color: #0064e0;
+            box-shadow: 0 0 0 3px rgba(0, 100, 224, 0.1);
+        }
+
+        .setting-save-btn {
+            padding: 12px 20px;
+            background: #0064e0;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .setting-save-btn:hover {
+            background: #0056cb;
+        }
+
+        .setting-save-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .setting-hint {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #5d6c7b;
+        }
+
+        .setting-toggle-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            background: #f8fbff;
+            border-radius: 12px;
+            border: 1px solid #dee3e9;
+            gap: 20px;
+        }
+
+        .setting-toggle-info {
+            flex: 1;
+        }
+
+        .setting-toggle-title {
+            font-weight: 600;
+            color: #1c2b33;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .setting-toggle-desc {
+            font-size: 13px;
+            color: #5d6c7b;
+            line-height: 1.5;
+        }
+
+        .setting-status {
+            margin-top: 14px;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .setting-status.active {
+            color: #0064e0;
+        }
+
+        .setting-status.inactive {
+            color: #16a34a;
+        }
+
+        @media (max-width: 600px) {
+            .setting-input-group {
+                flex-direction: column;
+            }
+            .setting-input {
+                width: 100%;
+            }
+            .setting-save-btn {
+                width: 100%;
+                justify-content: center;
+            }
+            .setting-toggle-card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-logo">CM</div>
+            <span class="sidebar-name">Check Comment</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Menu</div>
+
+            <!-- Tab: Check Comment -->
+            <button class="nav-item active" data-tab="check-comment" id="nav-check-comment">
+                <i class="bi bi-search"></i>
+                Check Comment
+            </button>
+
+            <!-- Tab: Lịch sử check -->
+            <button class="nav-item" data-tab="history" id="nav-history">
+                <i class="bi bi-clock-history"></i>
+                Lịch sử check
+            </button>
+
+            {% if current_user.role == 'admin' %}
+            <!-- Tab: Quan ly tai khoan (admin only) -->
+            <button class="nav-item" data-tab="admin-users" id="nav-admin-users">
+                <i class="bi bi-people-fill"></i>
+                Quản lý tài khoản
+                <span class="nav-badge">Admin</span>
+            </button>
+
+{% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar">{{ current_user.username[:1]|upper }}</div>
+                <div class="user-info-text">
+                    <div class="user-name">{{ current_user.username }}</div>
+                    <span class="role-badge {{ current_user.role }}">{{ current_user.role|upper }}</span>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <i class="bi bi-box-arrow-right"></i>
+                Đăng xuất
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Tab: Check Comment -->
+        <div class="tab-content active" id="tab-check-comment">
+            <div class="page-header">
+                <div class="page-title">Check Comment</div>
+                <div class="page-subtitle" id="subtitleIp">Facebook Comment Checker by devnguyen_mmo — IP hiện tại: Đang cập nhật...</div>
+            </div>
+
+            <div class="input-card-pro">
+                <div class="input-card-pro-head">
+                    <h3 class="input-card-pro-title">🔎 Link bình luận Facebook</h3>
+                    <p class="input-card-pro-sub">Dán nhiều link, mỗi dòng một URL có <code>comment_id</code> để kiểm tra nhanh.</p>
+                </div>
+
+                <div class="input-group">
+                    <textarea id="urlInput" placeholder="Dán link bình luận Facebook vào đây, mỗi dòng một link..."></textarea>
+                    <div class="input-helper-line" id="inputHelperLine">Hỗ trợ kiểm tra nhiều link và hiển thị kết quả theo tiến độ.</div>
+                    <button id="checkBtn" onclick="doCheck()">✨ Kiểm tra</button>
+                </div>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <span id="loadingText">Đang kết nối...</span>
+            </div>
+
+            <div class="result" id="resultBox"></div>
+        </div>
+
+        {% if current_user.role == 'admin' %}
+        <!-- Tab: Quan ly tai khoan (admin only) -->
+        <div class="tab-content" id="tab-admin-users">
+            <!-- Page header -->
+            <div class="admin-page-header">
+                <div class="admin-page-header-left">
+                    <div class="admin-page-icon">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <div class="admin-page-header-text">
+                        <h1 class="admin-page-title">Quản lý tài khoản</h1>
+                        <p class="admin-page-desc">Quản trị người dùng, mật khẩu và trạng thái truy cập</p>
+                    </div>
+                </div>
+                <div class="admin-page-stat">
+                    <span class="admin-stat-num">{{ users|length }}</span>
+                    <span class="admin-stat-label">tài khoản</span>
+                </div>
+            </div>
+
+            <div class="admin-grid">
+                <!-- Create user panel: button only -->
+                <!-- User list panel -->
+                <div class="admin-panel">
+                    <div class="admin-panel-header">
+                        <div class="admin-panel-icon">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                        <div class="admin-panel-head-text">
+                            <div class="admin-panel-title">Danh sách tài khoản</div>
+                            <div class="admin-panel-sub">Theo dõi, copy mật khẩu, khóa hoặc đặt lại mật khẩu</div>
+                        </div>
+                    </div>
+                    <div class="create-user-trigger" id="openCreateUserBtn">
+                        <div class="trigger-icon">
+                            <i class="bi bi-plus-lg"></i>
+                        </div>
+                        <div>
+                            <div class="trigger-title">Thêm tài khoản mới</div>
+                            <div class="trigger-sub">Nhấn để mở biểu mẫu tạo nhanh</div>
+                        </div>
+                    </div>
+
+                    <!-- Create User Modal -->
+                    <div class="cu-overlay" id="createUserModal">
+                        <div class="cu-modal">
+                            <div class="cu-header">
+                                <div class="cu-icon-wrap">
+                                    <i class="bi bi-person-plus-fill"></i>
+                                </div>
+                                <div class="cu-header-text">
+                                    <h2 class="cu-title">Tạo tài khoản mới</h2>
+                                    <p class="cu-subtitle">Tạo nhanh tài khoản cho người dùng nội bộ</p>
+                                </div>
+                                <button class="cu-close" id="closeCreateUserModal" aria-label="Đóng">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+
+                            <div class="alert alert-success" id="successAlert">
+                                <i class="bi bi-check-circle-fill"></i>
+                                <span id="successMsg"></span>
+                            </div>
+
+                            <div class="alert alert-error" id="errorAlert">
+                                <i class="bi bi-exclamation-circle-fill"></i>
+                                <span id="errorMsg"></span>
+                            </div>
+
+                            <form id="createUserForm" novalidate>
+                                <div class="form-group">
+                                    <label class="form-label" for="newUsername">Tài khoản</label>
+                                    <input type="text" id="newUsername" class="form-input" placeholder="ví dụ: user123" maxlength="32" autocomplete="off" spellcheck="false">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="newPassword">Mật khẩu</label>
+                                    <div class="input-eye-wrap">
+                                        <input type="password" id="newPassword" class="form-input" placeholder="Tối thiểu 3 ký tự" autocomplete="new-password" spellcheck="false">
+                                        <button type="button" class="input-eye-btn" id="toggleNewPasswordVis" aria-label="Hiện mật khẩu">
+                                            <i class="bi bi-eye-fill"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="newRole">Vai trò</label>
+                                    <select id="newRole" class="form-select">
+                                        <option value="user">User</option>
+                                        <option value="admin">Admin</option>
+                                    </select>
+                                </div>
+                                <div class="cu-actions">
+                                    <button type="button" class="cu-btn-secondary" id="cancelCreateUserBtn">Hủy</button>
+                                    <button type="submit" class="cu-btn-primary" id="createUserBtn">
+                                        <i class="bi bi-plus-circle-fill"></i>
+                                        Tạo tài khoản
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="result-table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Tài khoản</th>
+                                    <th>Mật khẩu</th>
+                                    <th>Vai trò</th>
+                                    <th>Trạng thái</th>
+                                    <th>Ngày tạo</th>
+                                    <th>Người tạo</th>
+                                    <th>Hành động</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                {% if users %}
+                                {% for user in users %}
+                                <tr id="row-{{ user.id }}">
+                                    <td class="cell-center cell-muted">{{ loop.index }}</td>
+                                    <td>
+                                        <div class="user-mini">
+                                            <div class="user-avatar {{ user.role }}">{{ user.username[:1]|upper }}</div>
+                                            <div>
+                                                <div class="user-name">{{ user.username }}</div>
+                                                <div class="user-meta">ID #{{ user.id }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="password-cell" data-user-id="{{ user.id }}">
+                                        <div class="password-view-box">
+                                            <span class="password-text">{{ user.password }}</span>
+                                            <button type="button" class="copy-password-btn" data-password="{{ user.password }}" title="Copy mật khẩu">
+                                                <i class="bi bi-copy"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                    <td><span class="role-badge {{ user.role }}"><i class="bi {{ 'bi-shield-fill' if user.role == 'admin' else 'bi-person-fill' }}"></i>{{ user.role|upper }}</span></td>
+                                    <td>
+                                        <span class="status-badge {{ 'active' if user.is_active else 'inactive' }}">
+                                            <i class="bi bi-{{ 'check-circle-fill' if user.is_active else 'x-circle-fill' }}"></i>
+                                            {{ 'Hoạt động' if user.is_active else 'Đã khóa' }}
+                                        </span>
+                                    </td>
+                                    <td class="cell-muted cell-nowrap">{{ user.created_at or '—' }}</td>
+                                    <td class="cell-muted">{{ user.created_by or '—' }}</td>
+                                    <td>
+                                        <div class="action-group">
+                                            {% if user.id != 1 %}
+                                            <button class="toggle-btn {{ '' if user.is_active else 'is-active' }}"
+                                                data-id="{{ user.id }}"
+                                                data-current="{{ user.is_active }}"
+                                                onclick="toggleUser(this)">
+                                                <i class="bi {{ 'bi-lock-fill' if user.is_active else 'bi-unlock-fill' }}"></i>
+                                                {{ 'Khóa' if user.is_active else 'Mở khóa' }}
+                                            </button>
+                                            <button class="reset-password-btn table-action-btn" data-user-id="{{ user.id }}" data-username="{{ user.username }}">
+                                                <i class="bi bi-key-fill"></i> Đặt lại MK
+                                            </button>
+                                            <button class="delete-user-btn table-action-btn" data-user-id="{{ user.id }}" data-username="{{ user.username }}">
+                                                <i class="bi bi-trash-fill"></i> Xóa
+                                            </button>
+                                            {% else %}
+                                            <span class="default-user-label"><i class="bi bi-shield-check"></i> Mặc định</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                                {% else %}
+                                <tr>
+                                    <td colspan="8">
+                                        <div class="empty-state">
+                                            <i class="bi bi-people"></i>
+                                            Chưa có tài khoản nào
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Tab: Lịch sử check -->
+        <div class="tab-content" id="tab-history">
+            <div class="page-header">
+                <div class="page-title">Lịch sử check</div>
+                <div class="page-subtitle">Xem lại các lần kiểm tra</div>
+            </div>
+
+            {% if current_user.role != 'admin' %}
+            <div class="history-section">
+                <div class="history-header">
+                    <div class="history-title-wrap">
+                        <i class="bi bi-clock-history"></i>
+                        <div>
+                            <h2 class="history-title">Lịch sử check của tôi</h2>
+                            <p class="history-sub">Xem lại các lần kiểm tra</p>
+                        </div>
+                    </div>
+                    <div class="money-grand-total" id="userMoneyTotal">
+                        Tổng: <strong>0.00đ</strong>
+                    </div>
+                </div>
+                <div class="history-filters" style="margin-bottom: 16px;">
+                    <input type="date" id="historyFromDate" class="history-date-input">
+                    <span class="history-date-sep">đến</span>
+                    <input type="date" id="historyToDate" class="history-date-input">
+                    <button type="button" class="history-filter-btn" id="filterHistoryBtn">
+                        <i class="bi bi-funnel-fill"></i> Lọc
+                    </button>
+                    <button type="button" class="history-filter-btn history-clear-btn" id="clearHistoryFilterBtn">
+                        <i class="bi bi-x-circle"></i> Xóa lọc
+                    </button>
+                </div>
+                <div class="history-table-wrap">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Thời gian</th>
+                                <th>Tổng link</th>
+                                <th>Hiện</th>
+                                <th>Ẩn</th>
+                                <th>Tiền</th>
+                                <th>Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <tr>
+                                <td colspan="7" class="history-empty">
+                                    <i class="bi bi-inbox"></i>
+                                    Chưa có lịch sử check
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if current_user.role == 'admin' %}
+            <!-- Money Summary -->
+            <div class="stats-section">
+                <div class="stats-header">
+                    <div class="stats-title-wrap">
+                        <i class="bi bi-cash-stack"></i>
+                        <div>
+                            <h2 class="stats-title">Thống kê tiền</h2>
+                            <p class="stats-sub">Tổng tiền theo từng người dùng</p>
+                        </div>
+                    </div>
+                    <div class="price-setting">
+                        <label for="priceInput">Giá/Hiện:</label>
+                        <input type="number" id="priceInput" class="price-input" step="0.01" min="0" value="0.04">
+                        <span>đ</span>
+                        <button type="button" class="price-save-btn" id="savePriceBtn">
+                            <i class="bi bi-check-lg"></i>
+                        </button>
+                    </div>
+                    <div class="money-grand-total" id="moneyGrandTotal">
+                        Tổng: <strong>0.00đ</strong>
+                    </div>
+                </div>
+                <div class="stats-table-wrap">
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Người dùng</th>
+                                <th>Tổng Hiện</th>
+                                <th>Tổng tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody id="moneySummaryBody">
+                            <tr>
+                                <td colspan="4" class="history-empty">
+                                    <i class="bi bi-cash"></i>
+                                    Chưa có dữ liệu
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="stats-section" style="margin-top: 24px;">
+                <div class="stats-header">
+                    <div class="stats-title-wrap">
+                        <i class="bi bi-bar-chart-fill"></i>
+                        <div>
+                            <h2 class="stats-title">Lịch sử check (Tất cả user)</h2>
+                            <p class="stats-sub">Xem lịch sử check của tất cả người dùng</p>
+                        </div>
+                    </div>
+                    <div class="stats-filters">
+                        <select id="statsUserFilter" class="history-date-input" style="min-width: 120px;">
+                            <option value="">Tất cả user</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}">{{ user.username }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="date" id="statsFromDate" class="history-date-input">
+                        <span class="history-date-sep">đến</span>
+                        <input type="date" id="statsToDate" class="history-date-input">
+                        <button type="button" class="history-filter-btn" id="filterStatsBtn">
+                            <i class="bi bi-funnel-fill"></i> Lọc
+                        </button>
+                        <button type="button" class="history-filter-btn history-clear-btn" id="clearStatsFilterBtn">
+                            <i class="bi bi-x-circle"></i> Xóa lọc
+                        </button>
+                        <button type="button" class="history-filter-btn" id="clearAllStatsBtn" style="background: #dc2626; border-color: #dc2626;">
+                            <i class="bi bi-trash-fill"></i> Xóa tất cả
+                        </button>
+                    </div>
+                </div>
+                <div class="stats-table-wrap">
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Người dùng</th>
+                                <th>Thời gian</th>
+                                <th>Tổng link</th>
+                                <th>Hiện</th>
+                                <th>Ẩn</th>
+                                <th>Tiền</th>
+                                <th>Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="statsTableBody">
+                            <tr>
+                                <td colspan="8" class="history-empty">
+                                    <i class="bi bi-bar-chart"></i>
+                                    Chưa có dữ liệu thống kê
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+    </main>
+
+    <!-- Content Modal -->
+    <div class="content-modal-overlay" id="contentModal">
+        <div class="content-modal">
+            <div class="content-modal-header">
+                <span class="content-modal-title">Nội dung bình luận</span>
+                <button class="content-modal-close" id="closeContentModal">&times;</button>
+            </div>
+            <div class="content-modal-body" id="contentModalBody"></div>
+        </div>
+    </div>
+
+    <!-- Reset Password Modal -->
+    <div class="rp-overlay" id="resetPasswordModal">
+        <div class="rp-modal">
+            <!-- Header -->
+            <div class="rp-header">
+                <div class="rp-icon-wrap">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </div>
+                <div class="rp-header-text">
+                    <h2 class="rp-title" id="resetPasswordTitle">Đặt lại mật khẩu</h2>
+                    <p class="rp-subtitle">Cập nhật mật khẩu đăng nhập cho tài khoản này</p>
+                </div>
+                <button class="rp-close" id="closeResetPasswordModal" aria-label="Đóng">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <!-- User pill -->
+            <div class="rp-user-pill">
+                <i class="bi bi-person-fill"></i>
+                <span id="resetPasswordUsername">—</span>
+            </div>
+
+            <!-- Form -->
+            <form id="resetPasswordForm" novalidate>
+                <div class="rp-input-wrap">
+                    <label class="rp-label" for="resetPasswordInput">Mật khẩu mới</label>
+                    <div class="rp-input-group">
+                        <span class="rp-input-icon"><i class="bi bi-lock-fill"></i></span>
+                        <input
+                            type="password"
+                            id="resetPasswordInput"
+                            class="rp-input"
+                            placeholder="Nhập mật khẩu mới"
+                            autocomplete="new-password"
+                            minlength="3"
+                            spellcheck="false"
+                        >
+                        <button type="button" class="rp-toggle-visibility" id="toggleResetPasswordVisibility" aria-label="Hiện mật khẩu">
+                            <i class="bi bi-eye-fill"></i>
+                        </button>
+                    </div>
+                    <p class="rp-hint">Mật khẩu tối thiểu 3 ký tự. Người dùng sẽ dùng mật khẩu này ở lần đăng nhập tiếp theo.</p>
+                </div>
+
+                <!-- Alerts -->
+                <div class="rp-alert rp-alert--error" id="resetPasswordError" role="alert">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <span id="resetPasswordErrorText"></span>
+                </div>
+                <div class="rp-alert rp-alert--success" id="resetPasswordSuccess" role="alert">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span id="resetPasswordSuccessText"></span>
+                </div>
+
+                <!-- Warning -->
+                <div class="rp-warning">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <span>Sau khi cập nhật, mật khẩu cũ sẽ không còn sử dụng được.</span>
+                </div>
+
+                <!-- Actions -->
+                <div class="rp-actions">
+                    <button type="button" class="reset-btn-secondary" id="cancelResetPasswordBtn">Hủy</button>
+                    <button type="submit" class="reset-btn-primary" id="submitResetPasswordBtn">
+                        <span class="rp-btn-text">Cập nhật mật khẩu</span>
+                        <span class="rp-btn-loading" hidden>
+                            <i class="bi bi-arrow-repeat rp-spin"></i>
+                            Đang cập nhật...
+                        </span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        /* ── Tab Switching ── */
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+            const tab = document.getElementById('tab-' + tabName);
+            const nav = document.getElementById('nav-' + tabName);
+            if (tab) tab.classList.add('active');
+            if (nav) nav.classList.add('active');
+
+            // Load data when switching to history tab
+            if (tabName === 'history') {
+                if (typeof loadHistory === 'function') loadHistory();
+                if (typeof loadStats === 'function') loadStats();
+            }
+        }
+
+        document.querySelectorAll('.nav-item[data-tab]').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        /* ── Check Comment JS (unchanged from original) ── */
+        const urlInput = document.getElementById('urlInput');
+        const checkBtn = document.getElementById('checkBtn');
+        const inputHelperLine = document.getElementById('inputHelperLine');
+        const subtitleIp = document.getElementById('subtitleIp');
+
+        function setSubtitleIp(ip) {
+            if (!subtitleIp) return;
+            subtitleIp.textContent = `Facebook Comment Checker by devnguyen_mmo — IP hiện tại: ${ip || 'Không lấy được'}`;
+        }
+
+        function countValidLinks(raw) {
+            return raw.split('\n').map(l => l.trim()).filter(l => l.length > 0).length;
+        }
+
+        function getCheckLabel(count) {
+            if (count <= 0) return '✨ Kiểm tra';
+            if (count === 1) return '✨ Kiểm tra 1 link';
+            return `✨ Kiểm tra ${count} link`;
+        }
+
+        function updateCheckButtonText() {
+            if (checkBtn.classList.contains('is-stop')) return;
+            const count = countValidLinks(urlInput.value);
+            checkBtn.textContent = getCheckLabel(count);
+            checkBtn.disabled = count === 0;
+        }
+
+        urlInput.addEventListener('input', updateCheckButtonText);
+        urlInput.addEventListener('change', updateCheckButtonText);
+        urlInput.addEventListener('paste', () => setTimeout(updateCheckButtonText, 0));
+        urlInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) doCheck();
+        });
+        updateCheckButtonText();
+
+        document.addEventListener('dblclick', function(e) {
+            const cell = e.target.closest('td.href-cell');
+            if (!cell) return;
+            const url = cell.querySelector('span.val') ? cell.querySelector('span.val').textContent.trim() : '';
+            if (!url) return;
+            const row = cell.closest('tr');
+            const stt = row ? row.querySelector('td:first-child').textContent : '';
+            navigator.clipboard.writeText(url).then(() => {
+                const tooltip = document.createElement('div');
+                tooltip.className = 'copy-tooltip';
+                tooltip.textContent = 'Đã sao chép link #' + stt;
+                tooltip.style.left = e.clientX + 10 + 'px';
+                tooltip.style.top = e.clientY + 10 + 'px';
+                document.body.appendChild(tooltip);
+                setTimeout(() => tooltip.remove(), 1500);
+            });
+        });
+
+        let currentPollJobId = null;
+        let stopRequested = false;
+        let batchAbortController = null;
+
+        function cancelPoll() {
+            if (batchAbortController) { batchAbortController.abort(); batchAbortController = null; }
+            if (currentPollJobId) { currentPollJobId = null; }
+        }
+
+        function setInputLock(isLocked) {
+            if (!urlInput) return;
+            urlInput.readOnly = isLocked;
+            urlInput.style.opacity = isLocked ? '0.78' : '1';
+            if (inputHelperLine) {
+                if (isLocked) {
+                    inputHelperLine.classList.add('locked');
+                    inputHelperLine.textContent = 'Đang kiểm tra. Bấm Dừng để chỉnh sửa nội dung.';
+                } else {
+                    inputHelperLine.classList.remove('locked');
+                    inputHelperLine.textContent = 'Hỗ trợ batch nhiều link và hiển thị kết quả theo tiến độ.';
+                }
+            }
+        }
+
+        function setCheckButtonState(isRunning) {
+            const btn = document.getElementById('checkBtn');
+            if (!btn) return;
+            if (isRunning) {
+                btn.disabled = false;
+                btn.classList.add('is-stop');
+                btn.textContent = '⛔ Dừng';
+                setInputLock(true);
+            } else {
+                btn.classList.remove('is-stop');
+                setInputLock(false);
+                updateCheckButtonText();
+            }
+        }
+
+        async function doCheck() {
+            const btn = document.getElementById('checkBtn');
+            const input = document.getElementById('urlInput');
+            const resultBox = document.getElementById('resultBox');
+            const loading = document.getElementById('loading');
+            const loadingText = document.getElementById('loadingText');
+
+            if (currentPollJobId) {
+                stopRequested = true;
+                cancelPoll();
+                loading.classList.remove('show');
+                setCheckButtonState(false);
+                return;
+            }
+
+            const url = input.value.trim();
+            if (!url) return;
+
+            resultBox.classList.remove('show');
+            resultBox.innerHTML = '';
+            loading.classList.add('show');
+
+            const lines = url.split('\n').filter(u => u.trim());
+            const total = lines.length;
+            loadingText.textContent = 'Đang kiểm tra 0/' + total + ' link...';
+            setCheckButtonState(true);
+            stopRequested = false;
+
+            paginationState.results = [];
+            paginationState.stats = { hien: 0, an: 0, tong: 0 };
+            paginationState.currentProxyIp = '';
+            setSubtitleIp('Đang kiểm tra proxy...');
+            paginationState.currentPage = 1;
+            renderTableAndPagination();
+
+            async function startBatchRequest() {
+                batchAbortController = new AbortController();
+                const signal = batchAbortController.signal;
+                let batchSize = 15;
+                // Generate one session_id for all batches
+                const sessionId = Math.random().toString(36).substring(2, 10);
+
+                try {
+                    let i = 0;
+                    while (i < lines.length) {
+                        if (stopRequested || signal.aborted) break;
+
+                        const batch = lines.slice(i, i + batchSize);
+                        loadingText.textContent = `Đang kiểm tra ${Math.min(i + batchSize, total)}/${total} link (batch ${batchSize})...`;
+
+                        const response = await fetch('/sentlink', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ url: batch.join('\n'), session_id: sessionId }),
+                            signal,
+                        });
+
+                        if (!response.ok) {
+                            if (response.status === 401) {
+                                loading.classList.remove('show');
+                                setCheckButtonState(false);
+                                resultBox.innerHTML = `<div class="error-box">Phiên đăng nhập đã hết hạn. Đang chuyển về trang đăng nhập...</div>`;
+                                resultBox.classList.add('show');
+                                setTimeout(() => { window.location.href = '/login'; }, 2000);
+                                return;
+                            }
+                            batch.forEach(line => {
+                                paginationState.results.push({ url: line, error: `HTTP ${response.status}`, trang_thai: 'Ẩn' });
+                            });
+                            batchSize = Math.max(5, batchSize - 3);
+                            renderTableAndPagination();
+                            i += batch.length;
+                            continue;
+                        }
+
+                        const data = await response.json();
+                        let needsRecheck = 0;
+                        if (data.results) {
+                            data.results.forEach(row => {
+                                const cmt_time = String(row.comment_created_time || '').trim().toLowerCase();
+                                row.trang_thai = (cmt_time && cmt_time !== 'không có' && cmt_time !== 'none' && cmt_time !== 'null') ? 'Hiện' : 'Ẩn';
+                                const noData = !row.href && !row.comment_content && !row.creation_time && !row.comment_created_time && (row.like_count||0)==0 && (row.share_count||0)==0 && (row.cmt_count||0)==0;
+                                if (noData) needsRecheck++;
+                                paginationState.results.push(row);
+                            });
+                        }
+                        renderTableAndPagination();
+
+                        const recheckRatio = batch.length > 0 ? needsRecheck / batch.length : 0;
+                        if (recheckRatio > 0.5) { batchSize = Math.max(5, batchSize - 3); }
+                        else if (recheckRatio < 0.2) { batchSize = Math.min(15, batchSize + 2); }
+
+                        i += batch.length;
+                    }
+
+                    loading.classList.remove('show');
+                    setCheckButtonState(false);
+                    currentPollJobId = null;
+                    renderTableAndPagination();
+                    // Reload history after check completes
+                    if (typeof loadHistory === 'function') loadHistory();
+                } catch (err) {
+                    if (err.name === 'AbortError' || stopRequested) return;
+                    loading.classList.remove('show');
+                    setCheckButtonState(false);
+                    resultBox.innerHTML = `<div class="error-box">Lỗi: ${err.message}</div>`;
+                    resultBox.classList.add('show');
+                } finally {
+                    batchAbortController = null;
+                    if (!stopRequested) currentPollJobId = null;
+                    loading.classList.remove('show');
+                    setCheckButtonState(false);
+                }
+            }
+
+            currentPollJobId = 'streaming';
+            startBatchRequest();
+        }
+
+        const paginationState = {
+            results: [],
+            stats: { hien: 0, an: 0, tong: 0 },
+            currentProxyIp: '',
+            statusFilter: 'all',
+            languageFilter: 'all',
+            daysFilter: 0,
+            currentPage: 1,
+            pageSize: 10,
+            pageSizeOptions: [10, 20, 50, 100],
+        };
+
+        function dialectToCountry(dialect) {
+            if (!dialect) return 'Không xác định';
+            if (dialect === 'vi_VN') return 'Việt Nam';
+            return 'Nước ngoài';
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeStatus(rawStatus) {
+            if (rawStatus === 'Hiện' || rawStatus === 'Hien') return 'Hiện';
+            if (rawStatus === 'Ẩn' || rawStatus === 'An') return 'Ẩn';
+            if (rawStatus === 'Cần check lại') return 'Cần check lại';
+            return 'Ẩn';
+        }
+
+        function isEmptyValue(v) {
+            return !v || String(v).trim().toLowerCase() === 'không có';
+        }
+
+        function needsRecheck(item) {
+            if (!item) return false;
+            const noHref = isEmptyValue(item.href);
+            const noContent = isEmptyValue(item.comment_content);
+            const noPostTime = isEmptyValue(item.creation_time);
+            const noCommentTime = isEmptyValue(item.comment_created_time);
+            const like = Number(item.like_count || 0);
+            const share = Number(item.share_count || 0);
+            const cmt = Number(item.cmt_count || 0);
+            const total = Number(item.total_score || 0);
+            return noHref && noContent && noPostTime && noCommentTime && like === 0 && share === 0 && cmt === 0 && total === 0;
+        }
+
+        function resolveStatus(item) {
+            if (needsRecheck(item)) return 'Cần check lại';
+            const hasCommentTime = !!(item && item.comment_created_time && item.comment_created_time !== 'Không có');
+            if (hasCommentTime) return 'Hiện';
+            return normalizeStatus(item ? item.trang_thai : 'Ẩn');
+        }
+
+        function dateOnly(value) {
+            if (!value || value === 'Không có') return 'Không có';
+            const m = String(value).match(/^(\d{2}\/\d{2}\/\d{4})/);
+            return m ? m[1] : value;
+        }
+
+        function getFilteredResults() {
+            let results = paginationState.results;
+
+            if (paginationState.statusFilter === 'hien') {
+                results = results.filter(r => resolveStatus(r) === 'Hiện');
+            } else if (paginationState.statusFilter === 'an') {
+                results = results.filter(r => resolveStatus(r) === 'Ẩn');
+            } else if (paginationState.statusFilter === 'can_check_lai') {
+                results = results.filter(r => resolveStatus(r) === 'Cần check lại');
+            }
+
+            if (paginationState.languageFilter !== 'all') {
+                results = results.filter(r => r.source_dialect === paginationState.languageFilter);
+            }
+
+            if (paginationState.daysFilter > 0) {
+                const now = new Date();
+                const cutoff = new Date(now.getTime() - paginationState.daysFilter * 24 * 60 * 60 * 1000);
+                results = results.filter(r => {
+                    if (!r.creation_time || r.creation_time === 'Không có') return false;
+                    const parts = r.creation_time.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+                    if (!parts) return false;
+                    const date = new Date(parseInt(parts[3]), parseInt(parts[2]) - 1, parseInt(parts[1]));
+                    return date >= cutoff;
+                });
+            }
+
+            return results;
+        }
+
+        function exportHienLinksToXlsx(e) {
+            const filteredResults = getFilteredResults();
+            const hienLinks = filteredResults
+                .filter(r => resolveStatus(r) === 'Hiện' && r.source_dialect === 'vi_VN')
+                .map(r => {
+                    let link = (r.href && r.href !== 'Không có') ? r.href : (r.url || '');
+                    link = link.replace('://web.facebook.com', '://www.facebook.com');
+                    return link.trim();
+                })
+                .filter(Boolean);
+
+            const showTip = (message) => {
+                const tooltip = document.createElement('div');
+                tooltip.className = 'copy-tooltip';
+                tooltip.textContent = message;
+                tooltip.style.left = (e.clientX || 30) + 10 + 'px';
+                tooltip.style.top = (e.clientY || 30) + 10 + 'px';
+                document.body.appendChild(tooltip);
+                setTimeout(() => tooltip.remove(), 1500);
+            };
+
+            if (!hienLinks.length) { showTip('Không có link Hiện để xuất'); return; }
+            if (typeof XLSX === 'undefined') { showTip('Thiếu thư viện XLSX'); return; }
+
+            const rows = [['Danh sách link'], ...hienLinks.map(link => [link])];
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Links');
+            const filename = `links_${Math.floor(Date.now() / 1000)}.xlsx`;
+            XLSX.writeFile(wb, filename);
+            showTip(`Đã xuất ${hienLinks.length} link Hiện`);
+        }
+
+        function getPageSlice(filteredRows) {
+            const start = (paginationState.currentPage - 1) * paginationState.pageSize;
+            const end = start + paginationState.pageSize;
+            return filteredRows.slice(start, end);
+        }
+
+        function buildPaginationItems(totalPages) {
+            const current = paginationState.currentPage;
+            if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+            if (current <= 4) return [1, 2, 3, 4, 5, 'jump-next', totalPages];
+            if (current >= totalPages - 3) return [1, 'jump-prev', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+            return [1, 'jump-prev', current - 1, current, current + 1, 'jump-next', totalPages];
+        }
+
+        function renderTableAndPagination() {
+            const resultBox = document.getElementById('resultBox');
+            const computedStats = {
+                hien: paginationState.results.filter(r => resolveStatus(r) === 'Hiện').length,
+                an: paginationState.results.filter(r => resolveStatus(r) === 'Ẩn').length,
+                can_check_lai: paginationState.results.filter(r => resolveStatus(r) === 'Cần check lại').length,
+                tong: paginationState.results.length,
+            };
+            const stats = computedStats;
+            const filteredRows = getFilteredResults();
+            const total = filteredRows.length;
+            const totalPages = Math.max(1, Math.ceil(total / paginationState.pageSize));
+            if (paginationState.currentPage > totalPages) paginationState.currentPage = totalPages;
+
+            const rows = getPageSlice(filteredRows);
+            const headers = ['Link', 'Nội dung', 'Ngôn ngữ', 'Time Bài', 'Time Cmt', 'Điểm', 'Trạng thái'];
+            const hrefIdx = 0;
+
+            let html = `
+            <div class="scroll-hint">
+                <i class="bi bi-arrow-left-right"></i>
+                <span>Vuốt hoặc dùng nút để xem thêm cột</span>
+            </div>
+            <div class="table-scroll-wrapper" id="tableScrollWrapper"><table class="result-table"><thead><tr><th>#</th>`;
+            for (const h of headers) html += `<th>${h}</th>`;
+            html += `</tr></thead><tbody>`;
+
+            rows.forEach((item, idx) => {
+                const stt = (paginationState.currentPage - 1) * paginationState.pageSize + idx + 1;
+                const displayLink = (item.href && item.href !== 'Không có') ? item.href : (item.url || 'Không có');
+                const hasCommentTime = !!(item.comment_created_time && item.comment_created_time !== 'Không có');
+                const normalizedStatus = resolveStatus(item);
+                const fullContent = (normalizedStatus === 'Hiện' && hasCommentTime) ? (item.comment_content || 'Không có') : 'Không có';
+                const likeCount = Number(item.like_count || 0);
+                const shareCount = Number(item.share_count || 0);
+                const cmtCount = Number(item.cmt_count || 0);
+                const totalScore = Number(item.total_score || 0);
+                const scoreDetails = `Lượt thích: ${likeCount}\nChia sẻ: ${shareCount}\nBình luận: ${cmtCount}`;
+                const vals = [
+                    displayLink,
+                    fullContent,
+                    dialectToCountry(item.source_dialect),
+                    dateOnly(item.creation_time),
+                    dateOnly(item.comment_created_time),
+                    { score: totalScore, details: scoreDetails },
+                    normalizedStatus,
+                ];
+                html += `<tr><td>${stt}</td>`;
+                for (let i = 0; i < vals.length; i++) {
+                    const v = vals[i];
+                    let cls = 'val';
+                    let display = '';
+
+                    // Handle score object
+                    if (i === 5 && typeof v === 'object' && v.score !== undefined) {
+                        display = `<span class="score-value">${v.score}</span> <button class="view-more-btn" data-content="${escapeHtml(v.details).replace(/"/g, '&quot;')}">Xem</button>`;
+                        cls = '';
+                    } else if (v === 'Không có') {
+                        display = escapeHtml(v);
+                        cls += ' error';
+                    } else if (v === 'Hiện') {
+                        cls = '';
+                        display = `<span class="status-tag hien">Hiện</span>`;
+                    } else if (v === 'Ẩn' || v === 'An') {
+                        cls = '';
+                        display = `<span class="status-tag an">Ẩn</span>`;
+                    } else if (v === 'Cần check lại') {
+                        cls = '';
+                        display = `<span class="status-tag an">Cần check lại</span>`;
+                    } else {
+                        display = escapeHtml(v);
+                    }
+
+                    if (i === 1 && v && v !== 'Không có') {
+                        display = `<button class="view-more-btn" data-content="${escapeHtml(v).replace(/"/g, '&quot;')}">Xem</button>`;
+                        cls = '';
+                    }
+
+                    let cellClass = '';
+                    if (i === hrefIdx && v && v !== 'Không có') cellClass = ' href-cell';
+                    if (i === 1) cellClass += ' content-cell';
+                    if (i === 6) cellClass += ' status-cell';
+                    html += `<td class="${cellClass.trim()}"><span class="${cls}">${display}</span></td>`;
+                }
+                html += `</tr>`;
+            });
+            html += `</tbody></table></div>
+            <div class="scroll-controls">
+                <button class="scroll-btn" onclick="document.getElementById('tableScrollWrapper').scrollBy({left: -150, behavior: 'smooth'})">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <button class="scroll-btn" onclick="document.getElementById('tableScrollWrapper').scrollBy({left: 150, behavior: 'smooth'})">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>`;
+
+            const paginationItems = buildPaginationItems(totalPages);
+            const isFirst = paginationState.currentPage <= 1;
+            const isLast = paginationState.currentPage >= totalPages;
+
+            let paginationHtml = `<div class="pagination-wrapper">
+                <div class="ant-pagination" id="tablePagination">
+                    <div class="ant-pagination-summary">
+                        <span class="ant-pagination-total-text">Tổng ${total} dòng</span>
+                    </div>
+                    <div class="ant-pagination-main">
+                        <button class="ant-pagination-prev ${isFirst ? 'disabled' : ''}" type="button" data-action="prev" ${isFirst ? 'disabled' : ''}>
+                            <span class="pagination-icon" aria-hidden="true">‹</span>
+                            <span class="pagination-label">Trang trước</span>
+                        </button>
+                        <ul class="ant-pagination-list" role="list">`;
+
+            paginationItems.forEach((item) => {
+                if (item === 'jump-next') {
+                    paginationHtml += `<li><button class="ant-pagination-jump-next" type="button" data-action="jump-next" aria-label="Nhảy tới">•••</button></li>`;
+                    return;
+                }
+                if (item === 'jump-prev') {
+                    paginationHtml += `<li><button class="ant-pagination-jump-next" type="button" data-action="jump-prev" aria-label="Nhảy lùi">•••</button></li>`;
+                    return;
+                }
+                const active = item === paginationState.currentPage ? ' ant-pagination-item-active' : '';
+                paginationHtml += `<li><button class="ant-pagination-item${active}" type="button" data-page="${item}">${item}</button></li>`;
+            });
+
+            paginationHtml += `</ul>
+                        <button class="ant-pagination-next ${isLast ? 'disabled' : ''}" type="button" data-action="next" ${isLast ? 'disabled' : ''}>
+                            <span class="pagination-label">Trang kế</span>
+                            <span class="pagination-icon" aria-hidden="true">›</span>
+                        </button>
+                        <div class="ant-pagination-options">
+                            <label class="sr-only" for="pageSizeSelect">Số dòng mỗi trang</label>
+                            <div class="ant-select ant-select-single ant-select-sm">
+                                <select id="pageSizeSelect" class="ant-select-selector">`;
+
+            paginationState.pageSizeOptions.forEach((size) => {
+                const selected = size === paginationState.pageSize ? 'selected' : '';
+                paginationHtml += `<option value="${size}" ${selected}>${size} / trang</option>`;
+            });
+
+            paginationHtml += `</select></div></div></div></div></div>`;
+
+            const statsHtml = `<div class="rs-bar" id="resultStats">
+                <div class="rs-section rs-section--status">
+                    <div class="status-filter-switch status-filter-switch--4" role="group" aria-label="Lọc trạng thái">
+                        <button class="status-filter-btn ${paginationState.statusFilter === 'hien' ? 'active' : ''}" type="button" data-filter="hien">Hiện (${stats.hien})</button>
+                        <button class="status-filter-btn ${paginationState.statusFilter === 'an' ? 'active' : ''}" type="button" data-filter="an">Ẩn (${stats.an})</button>
+                        <button class="status-filter-btn ${paginationState.statusFilter === 'can_check_lai' ? 'active' : ''}" type="button" data-filter="can_check_lai">Cần check (${stats.can_check_lai})</button>
+                        <button class="status-filter-btn ${paginationState.statusFilter === 'all' ? 'active' : ''}" type="button" data-filter="all">Tất cả (${stats.tong})</button>
+                    </div>
+                </div>
+                <div class="rs-sep"></div>
+                <div class="rs-section rs-section--filter">
+                    <div class="rs-filter-group">
+                        <label class="rs-filter-label" for="languageFilterSelect">Ngôn ngữ:</label>
+                        <select id="languageFilterSelect" class="rs-filter-select">
+                            <option value="all" ${paginationState.languageFilter === 'all' ? 'selected' : ''}>Tất cả</option>
+                            <option value="vi_VN" ${paginationState.languageFilter === 'vi_VN' ? 'selected' : ''}>Việt Nam</option>
+                            <option value="foreign" ${paginationState.languageFilter === 'foreign' ? 'selected' : ''}>Nước ngoài</option>
+                        </select>
+                    </div>
+                    <div class="rs-filter-group">
+                        <label class="rs-filter-label" for="daysFilterInput">Trong:</label>
+                        <div class="rs-input-group">
+                            <input type="number" id="daysFilterInput" class="rs-filter-input" placeholder="30" min="0" value="${paginationState.daysFilter || ''}">
+                            <span class="rs-input-suffix">ngày</span>
+                        </div>
+                    </div>
+                    <button class="rs-btn rs-btn--primary" type="button" id="applyFiltersBtn">
+                        <i class="bi bi-funnel"></i> Lọc
+                    </button>
+                    <button class="rs-btn rs-btn--secondary" type="button" id="resetFiltersBtn">
+                        <i class="bi bi-x-circle"></i> Xóa
+                    </button>
+                    <button class="rs-btn rs-btn--export" type="button" data-export="xlsx-hien">
+                        <i class="bi bi-file-earmark-excel"></i> Xuất XLSX
+                    </button>
+                </div>
+            </div>`;
+
+            resultBox.innerHTML = statsHtml + html + paginationHtml;
+            resultBox.classList.add('show');
+
+            function positionStatusIndicator() {
+                const sw = document.querySelector('.status-filter-switch');
+                if (!sw) return;
+                const activeBtn = sw.querySelector('.status-filter-btn.active');
+                if (!activeBtn) return;
+                const swRect = sw.getBoundingClientRect();
+                const btnRect = activeBtn.getBoundingClientRect();
+                const left = btnRect.left - swRect.left;
+                const width = btnRect.width;
+                document.querySelectorAll('style[data-status-indicator]').forEach(s => s.remove());
+                const style = document.createElement('style');
+                style.setAttribute('data-status-indicator', 'true');
+                style.textContent = `.status-filter-switch::before{left:${left}px;width:${width}px;}`;
+                document.head.appendChild(style);
+            }
+
+            const _ro = new ResizeObserver(() => positionStatusIndicator());
+            document.querySelectorAll('.status-filter-switch').forEach(el => _ro.observe(el));
+            positionStatusIndicator();
+        }
+
+        /* ── Global event delegation ── */
+        function initGlobalEvents() {
+            const contentModal = document.getElementById('contentModal');
+            const contentModalBody = document.getElementById('contentModalBody');
+            const closeContentModal = document.getElementById('closeContentModal');
+
+            function showContentModal(content) {
+                contentModalBody.textContent = content;
+                contentModal.classList.add('show');
+            }
+            function hideContentModal() { contentModal.classList.remove('show'); }
+            closeContentModal.addEventListener('click', hideContentModal);
+            contentModal.addEventListener('click', (e) => { if (e.target === contentModal) hideContentModal(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && contentModal.classList.contains('show')) hideContentModal(); });
+
+            document.addEventListener('click', async (e) => {
+                const viewMoreBtn = e.target.closest('.view-more-btn');
+                if (viewMoreBtn) {
+                    const content = viewMoreBtn.dataset.content;
+                    if (content) showContentModal(content);
+                    return;
+                }
+
+                const filterBtn = e.target.closest('[data-filter]');
+                if (filterBtn && filterBtn.closest('#resultStats')) {
+                    paginationState.statusFilter = filterBtn.dataset.filter || 'all';
+                    paginationState.currentPage = 1;
+                    renderTableAndPagination();
+                    return;
+                }
+
+                const exportBtn = e.target.closest('[data-export]');
+                if (exportBtn && exportBtn.dataset.export === 'xlsx-hien') {
+                    exportHienLinksToXlsx(e);
+                    return;
+                }
+
+                if (e.target.closest('#applyFiltersBtn')) {
+                    const languageFilterSelect = document.getElementById('languageFilterSelect');
+                    const daysFilterInput = document.getElementById('daysFilterInput');
+                    paginationState.languageFilter = languageFilterSelect ? languageFilterSelect.value : 'all';
+                    paginationState.daysFilter = daysFilterInput ? (parseInt(daysFilterInput.value) || 0) : 0;
+                    paginationState.currentPage = 1;
+                    renderTableAndPagination();
+                    return;
+                }
+
+                if (e.target.closest('#resetFiltersBtn')) {
+                    paginationState.languageFilter = 'all';
+                    paginationState.daysFilter = 0;
+                    paginationState.statusFilter = 'all';
+                    paginationState.currentPage = 1;
+                    renderTableAndPagination();
+                    return;
+                }
+
+                const pageBtn = e.target.closest('[data-page]');
+                if (pageBtn && pageBtn.closest('#tablePagination')) {
+                    paginationState.currentPage = Number(pageBtn.dataset.page);
+                    renderTableAndPagination();
+                    return;
+                }
+
+                const actionBtn = e.target.closest('[data-action]');
+                if (actionBtn && actionBtn.closest('#tablePagination') && !actionBtn.disabled) {
+                    const totalPagesNow = Math.max(1, Math.ceil(getFilteredResults().length / paginationState.pageSize));
+                    const step = 5;
+                    switch (actionBtn.dataset.action) {
+                        case 'prev': paginationState.currentPage = Math.max(1, paginationState.currentPage - 1); break;
+                        case 'next': paginationState.currentPage = Math.min(totalPagesNow, paginationState.currentPage + 1); break;
+                        case 'jump-next': paginationState.currentPage = Math.min(totalPagesNow, paginationState.currentPage + step); break;
+                        case 'jump-prev': paginationState.currentPage = Math.max(1, paginationState.currentPage - step); break;
+                    }
+                    renderTableAndPagination();
+                    return;
+                }
+            });
+
+            document.addEventListener('change', (e) => {
+                if (e.target.id === 'pageSizeSelect') {
+                    paginationState.pageSize = Number(e.target.value) || 10;
+                    paginationState.currentPage = 1;
+                    renderTableAndPagination();
+                }
+            });
+        }
+        initGlobalEvents();
+
+        /* ── Reset Password Modal ── */
+        let _rpUserId = null;
+        let _rpUsername = null;
+
+        function openResetPasswordModal(userId, username) {
+            _rpUserId = userId;
+            _rpUsername = username;
+
+            const modal = document.getElementById('resetPasswordModal');
+            document.getElementById('resetPasswordUsername').textContent = username;
+            document.getElementById('resetPasswordInput').value = '';
+
+            document.getElementById('resetPasswordError').classList.remove('show');
+            document.getElementById('resetPasswordSuccess').classList.remove('show');
+            document.getElementById('submitResetPasswordBtn').disabled = false;
+            document.querySelector('.rp-btn-text').textContent = 'Cập nhật mật khẩu';
+            document.querySelector('.rp-btn-loading').hidden = true;
+
+            modal.classList.add('open');
+            setTimeout(() => document.getElementById('resetPasswordInput').focus(), 110);
+        }
+
+        function closeResetPasswordModal() {
+            document.getElementById('resetPasswordModal').classList.remove('open');
+            _rpUserId = null;
+            _rpUsername = null;
+        }
+
+        document.getElementById('closeResetPasswordModal').addEventListener('click', closeResetPasswordModal);
+        document.getElementById('cancelResetPasswordBtn').addEventListener('click', closeResetPasswordModal);
+        document.getElementById('resetPasswordModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('resetPasswordModal')) closeResetPasswordModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.getElementById('resetPasswordModal').classList.contains('open')) {
+                closeResetPasswordModal();
+            }
+        });
+
+        document.getElementById('toggleResetPasswordVisibility').addEventListener('click', function() {
+            const input = document.getElementById('resetPasswordInput');
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            this.querySelector('i').className = isPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill';
+        });
+
+        document.getElementById('resetPasswordForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            if (!_rpUserId) return;
+
+            const input = document.getElementById('resetPasswordInput');
+            const password = input.value.trim();
+            const errEl = document.getElementById('resetPasswordError');
+            const errText = document.getElementById('resetPasswordErrorText');
+            const succEl = document.getElementById('resetPasswordSuccess');
+            const succText = document.getElementById('resetPasswordSuccessText');
+            const submitBtn = document.getElementById('submitResetPasswordBtn');
+            const btnText = document.querySelector('.rp-btn-text');
+            const btnLoading = document.querySelector('.rp-btn-loading');
+
+            errEl.classList.remove('show');
+            succEl.classList.remove('show');
+
+            if (password.length < 3) {
+                errText.textContent = 'Mật khẩu mới phải có tối thiểu 3 ký tự';
+                errEl.classList.add('show');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            btnText.textContent = '';
+            btnLoading.hidden = false;
+
+            try {
+                const resp = await fetch(`/api/admin/users/reset-password/${_rpUserId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password }),
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    updatePasswordCell(_rpUserId, password);
+                    succText.textContent = `Đã cập nhật mật khẩu cho tài khoản "${_rpUsername}"`;
+                    succEl.classList.add('show');
+                    submitBtn.disabled = false;
+                    btnText.textContent = 'Cập nhật mật khẩu';
+                    btnLoading.hidden = true;
+                    setTimeout(closeResetPasswordModal, 1000);
+                } else {
+                    errText.textContent = data.error || 'Không thể cập nhật mật khẩu. Vui lòng thử lại.';
+                    errEl.classList.add('show');
+                    submitBtn.disabled = false;
+                    btnText.textContent = 'Cập nhật mật khẩu';
+                    btnLoading.hidden = true;
+                }
+            } catch (err) {
+                errText.textContent = 'Không thể cập nhật mật khẩu. Vui lòng thử lại.';
+                errEl.classList.add('show');
+                submitBtn.disabled = false;
+                btnText.textContent = 'Cập nhật mật khẩu';
+                btnLoading.hidden = true;
+            }
+        });
+
+        // Delegate reset password button clicks via data attributes
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.reset-password-btn');
+            if (btn) {
+                openResetPasswordModal(btn.dataset.userId, btn.dataset.username);
+            }
+        });
+
+        // Delegate delete user button clicks
+        document.addEventListener('click', async function(e) {
+            const btn = e.target.closest('.delete-user-btn');
+            if (!btn) return;
+            const userId = btn.dataset.userId;
+            const username = btn.dataset.username;
+            if (!confirm(`Bạn có chắc chắn muốn xóa tài khoản "${username}"?`)) return;
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang xóa...';
+
+            try {
+                const res = await fetch('/admin/delete_user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const row = document.getElementById(`row-${userId}`);
+                    if (row) row.remove();
+                } else {
+                    alert(data.error || 'Xóa tài khoản thất bại');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-trash-fill"></i> Xóa';
+                }
+            } catch (err) {
+                alert('Lỗi kết nối server');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-trash-fill"></i> Xóa';
+            }
+        });
+
+        /* ── Toggle password visibility (create user form) ── */
+        document.getElementById('toggleNewPasswordVis')?.addEventListener('click', function() {
+            const input = document.getElementById('newPassword');
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            this.querySelector('i').className = isPass ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill';
+        });
+
+        /* ── Create User Modal ── */
+        const cuModal = document.getElementById('createUserModal');
+        const openCuBtn = document.getElementById('openCreateUserBtn');
+        const closeCuBtn = document.getElementById('closeCreateUserModal');
+        const cancelCuBtn = document.getElementById('cancelCreateUserBtn');
+
+        function openCreateUserModal() {
+            cuModal.classList.add('open');
+            document.getElementById('newUsername').focus();
+        }
+
+        function closeCreateUserModal() {
+            cuModal.classList.remove('open');
+            document.getElementById('successAlert').classList.remove('show');
+            document.getElementById('errorAlert').classList.remove('show');
+            document.getElementById('newUsername').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('newRole').value = 'user';
+            const eyeBtn = document.getElementById('toggleNewPasswordVis');
+            if (eyeBtn) eyeBtn.querySelector('i').className = 'bi bi-eye-fill';
+        }
+
+        openCuBtn?.addEventListener('click', openCreateUserModal);
+        closeCuBtn?.addEventListener('click', closeCreateUserModal);
+        cancelCuBtn?.addEventListener('click', closeCreateUserModal);
+        cuModal?.addEventListener('click', function(e) {
+            if (e.target === cuModal) closeCreateUserModal();
+        });
+
+        /* ── Admin user management JS ── */
+        function updatePasswordCell(userId, newPassword) {
+            const cell = document.querySelector(`.password-cell[data-user-id="${userId}"]`);
+            if (!cell) return;
+            cell.innerHTML = `<div class="password-view-box">
+                <span class="password-text">${escapeHtml(newPassword)}</span>
+                <button type="button" class="copy-password-btn" data-password="${escapeHtml(newPassword)}" title="Copy mật khẩu">
+                    <i class="bi bi-copy"></i>
+                </button>
+            </div>`;
+        }
+
+        // Copy password button
+        document.addEventListener('click', async function(e) {
+            const btn = e.target.closest('.copy-password-btn');
+            if (!btn) return;
+            const password = btn.dataset.password || '';
+            if (!password) return;
+            try {
+                await navigator.clipboard.writeText(password);
+                const oldHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="bi bi-check2"></i>';
+                btn.style.background = '#16a34a';
+                setTimeout(() => {
+                    btn.innerHTML = oldHTML;
+                    btn.style.background = '';
+                }, 1200);
+            } catch (err) {
+                // Silently fail on clipboard error
+            }
+        });
+
+        function showAlert(type, message) {
+            const successEl = document.getElementById('successAlert');
+            const errorEl = document.getElementById('errorAlert');
+            const successMsg = document.getElementById('successMsg');
+            const errorMsg = document.getElementById('errorMsg');
+            successEl.classList.remove('show');
+            errorEl.classList.remove('show');
+            if (type === 'success') {
+                successMsg.textContent = message;
+                successEl.classList.add('show');
+            } else {
+                errorMsg.textContent = message;
+                errorEl.classList.add('show');
+            }
+        }
+
+        document.getElementById('createUserForm')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('newUsername').value.trim();
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newRole').value;
+
+            if (!username || !password) { showAlert('error', 'Tài khoản và mật khẩu không được để trống'); return; }
+            const usernameRegex = /^[a-zA-Z0-9._-]{3,32}$/;
+            if (!usernameRegex.test(username)) { showAlert('error', 'Username chỉ gồm chữ, số, ., _, -, độ dài 3-32 ký tự'); return; }
+            if (password.length < 3) { showAlert('error', 'Mật khẩu tối thiểu 3 ký tự'); return; }
+
+            try {
+                const resp = await fetch('/api/admin/users/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, role }),
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    showAlert('success', 'Tạo tài khoản thành công');
+
+                    const tbody = document.getElementById('usersTableBody');
+                    const emptyRow = tbody.querySelector('tr td[colspan]');
+                    const newRow = buildUserRow(data.user);
+                    if (emptyRow) {
+                        tbody.innerHTML = newRow;
+                    } else {
+                        tbody.insertAdjacentHTML('beforeend', newRow);
+                    }
+                    renumberRows();
+
+                    setTimeout(closeCreateUserModal, 800);
+                } else {
+                    showAlert('error', data.error || 'Lỗi không xác định');
+                }
+            } catch (err) {
+                showAlert('error', 'Lỗi kết nối: ' + err.message);
+            }
+        });
+
+        function buildUserRow(user) {
+            const isActive = !!user.is_active;
+            const index = document.querySelectorAll('#usersTableBody tr').length + 1;
+            const isDefault = parseInt(user.id) === 1;
+            return `<tr id="row-${user.id}">
+                <td class="cell-center cell-muted">${index}</td>
+                <td>
+                    <div class="user-mini">
+                        <div class="user-avatar ${user.role}">${escapeHtml(user.username[0].toUpperCase())}</div>
+                        <div>
+                            <div class="user-name">${escapeHtml(user.username)}</div>
+                            <div class="user-meta">ID #${user.id}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="password-cell" data-user-id="${user.id}">
+                    <div class="password-view-box">
+                        <span class="password-text">${escapeHtml(user.password || '')}</span>
+                        <button type="button" class="copy-password-btn" data-password="${escapeHtml(user.password || '')}" title="Copy mật khẩu">
+                            <i class="bi bi-copy"></i>
+                        </button>
+                    </div>
+                </td>
+                <td><span class="role-badge ${user.role}"><i class="bi ${user.role === 'admin' ? 'bi-shield-fill' : 'bi-person-fill'}"></i>${user.role.toUpperCase()}</span></td>
+                <td>
+                    <span class="status-badge ${isActive ? 'active' : 'inactive'}">
+                        <i class="bi bi-${isActive ? 'check-circle-fill' : 'x-circle-fill'}"></i>
+                        ${isActive ? 'Hoạt động' : 'Đã khóa'}
+                    </span>
+                </td>
+                <td class="cell-muted cell-nowrap">${user.created_at || '—'}</td>
+                <td class="cell-muted">${escapeHtml(user.created_by || '—')}</td>
+                <td>
+                    <div class="action-group">
+                        ${isDefault
+                            ? `<span class="default-user-label"><i class="bi bi-shield-check"></i> Mặc định</span>`
+                            : `<button class="toggle-btn ${isActive ? '' : 'is-active'}"
+                                data-id="${user.id}"
+                                data-current="${user.is_active}"
+                                onclick="toggleUser(this)">
+                                <i class="bi bi-${isActive ? 'lock-fill' : 'unlock-fill'}"></i>
+                                ${isActive ? 'Khóa' : 'Mở khóa'}
+                            </button>
+                            <button class="reset-password-btn table-action-btn" data-user-id="${user.id}" data-username="${escapeHtml(user.username)}">
+                                <i class="bi bi-key-fill"></i> Đặt lại MK
+                            </button>`
+                        }
+                    </div>
+                </td>
+            </tr>`;
+        }
+
+        async function toggleUser(btn) {
+            const userId = btn.dataset.id;
+            const current = parseInt(btn.dataset.current);
+            const action = current ? 'khóa' : 'mở khóa';
+            if (!confirm(`Bạn có chắc muốn ${action} tài khoản này?`)) return;
+
+            try {
+                const resp = await fetch(`/api/admin/users/toggle/${userId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    const row = document.getElementById(`row-${userId}`);
+                    const statusBadge = row.querySelector('.status-badge');
+                    const isActive = !!data.is_active;
+
+                    statusBadge.className = `status-badge ${isActive ? 'active' : 'inactive'}`;
+                    statusBadge.innerHTML = `<i class="bi bi-${isActive ? 'check-circle-fill' : 'x-circle-fill'}"></i> ${isActive ? 'Hoạt động' : 'Đã khóa'}`;
+
+                    btn.className = `toggle-btn ${isActive ? '' : 'is-active'}`;
+                    btn.innerHTML = `<i class="bi bi-${isActive ? 'lock-fill' : 'unlock-fill'}"></i> ${isActive ? 'Khóa' : 'Mở khóa'}`;
+                    btn.dataset.current = isActive ? '1' : '0';
+                } else {
+                    showAlert('error', data.error || 'Lỗi không xác định');
+                }
+            } catch (err) {
+                showAlert('error', 'Lỗi kết nối: ' + err.message);
+            }
+        }
+
+        function renumberRows() {
+            const rows = document.querySelectorAll('#usersTableBody tr');
+            rows.forEach((row, i) => {
+                const firstTd = row.querySelector('td:first-child');
+                if (firstTd) firstTd.textContent = i + 1;
+            });
+        }
+
+        /* ── Check History ── */
+        async function loadHistory() {
+            const fromDate = document.getElementById('historyFromDate')?.value || '';
+            const toDate = document.getElementById('historyToDate')?.value || '';
+            const tbody = document.getElementById('historyTableBody');
+            const userMoneyEl = document.getElementById('userMoneyTotal');
+            if (!tbody) return;
+
+            tbody.innerHTML = '<tr><td colspan="7" class="history-empty"><i class="bi bi-hourglass-split"></i> Đang tải...</td></tr>';
+
+            try {
+                const params = new URLSearchParams();
+                if (fromDate) params.append('from_date', fromDate);
+                if (toDate) params.append('to_date', toDate);
+
+                const res = await fetch('/api/history?' + params.toString());
+                const data = await res.json();
+
+                if (!data.sessions || data.sessions.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="history-empty"><i class="bi bi-inbox"></i> Chưa có lịch sử check</td></tr>';
+                    if (userMoneyEl) userMoneyEl.innerHTML = 'Tổng: <strong>0.00đ</strong>';
+                    return;
+                }
+
+                let totalMoney = 0;
+                tbody.innerHTML = data.sessions.map((s, i) => {
+                    const hienCount = s.hien_count || 0;
+                    const money = hienCount * 0.04;
+                    totalMoney += money;
+                    return `
+                    <tr class="session-row" data-session-id="${s.session_id}">
+                        <td>${i + 1}</td>
+                        <td>${escapeHtml(s.checked_at || '—')}</td>
+                        <td><strong>${s.total || 0}</strong></td>
+                        <td><span class="status-badge active"><i class="bi bi-check-circle-fill"></i> ${hienCount}</span></td>
+                        <td><span class="status-badge inactive"><i class="bi bi-x-circle-fill"></i> ${s.an_count || 0}</span></td>
+                        <td><strong style="color: #16a34a;">${Math.round(money)}đ</strong></td>
+                        <td><button class="view-details-btn" data-session-id="${s.session_id}" data-type="user"><i class="bi bi-eye-fill"></i> Xem</button></td>
+                    </tr>
+                    <tr class="details-row" id="details-${s.session_id}" style="display:none;">
+                        <td colspan="7" class="details-cell"></td>
+                    </tr>
+                `}).join('');
+
+                if (userMoneyEl) userMoneyEl.innerHTML = `Tổng: <strong>${Math.round(totalMoney)}đ</strong>`;
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="7" class="history-empty"><i class="bi bi-exclamation-circle"></i> Lỗi tải dữ liệu</td></tr>';
+            }
+        }
+
+        // Toggle details view
+        document.addEventListener('click', async function(e) {
+            const btn = e.target.closest('.view-details-btn');
+            if (!btn) return;
+
+            const sessionId = btn.dataset.sessionId;
+            const type = btn.dataset.type;
+            const detailsRow = document.getElementById('details-' + sessionId);
+            if (!detailsRow) return;
+
+            if (detailsRow.style.display === 'none') {
+                // Show details
+                const cell = detailsRow.querySelector('.details-cell');
+                cell.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang tải chi tiết...';
+                detailsRow.style.display = '';
+                btn.innerHTML = '<i class="bi bi-eye-slash-fill"></i> Ẩn';
+
+                try {
+                    const url = type === 'admin' ? `/api/admin/history/details/${sessionId}` : `/api/history/details/${sessionId}`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+
+                    if (!data.details || data.details.length === 0) {
+                        cell.innerHTML = '<em>Không có dữ liệu</em>';
+                        return;
+                    }
+
+                    // Store details data for pagination
+                    const allDetails = data.details;
+                    const pageSize = 10;
+                    let currentPage = 1;
+                    const totalPages = Math.ceil(allDetails.length / pageSize);
+
+                    function renderDetailsPage() {
+                        const start = (currentPage - 1) * pageSize;
+                        const end = start + pageSize;
+                        const pageData = allDetails.slice(start, end);
+
+                        let paginationHtml = '';
+                        if (totalPages > 1) {
+                            paginationHtml = `
+                                <div class="details-pagination">
+                                    <button class="details-page-btn" data-action="prev" ${currentPage === 1 ? 'disabled' : ''}>
+                                        <i class="bi bi-chevron-left"></i>
+                                    </button>
+                                    <span class="details-page-info">Trang ${currentPage}/${totalPages}</span>
+                                    <button class="details-page-btn" data-action="next" ${currentPage === totalPages ? 'disabled' : ''}>
+                                        <i class="bi bi-chevron-right"></i>
+                                    </button>
+                                </div>
+                            `;
+                        }
+
+                        cell.innerHTML = `
+                            <div class="details-header">
+                                <button class="copy-all-btn" data-session="${sessionId}">
+                                    <i class="bi bi-clipboard"></i> Sao chép tất cả URL
+                                </button>
+                                ${paginationHtml}
+                            </div>
+                            <table class="details-table">
+                                <thead>
+                                    <tr>
+                                        <th>STT</th>
+                                        <th>URL</th>
+                                        <th>Thời gian bình luận</th>
+                                        <th>Trạng thái</th>
+                                        ${type === 'admin' ? '<th></th>' : ''}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${pageData.map((d, i) => `
+                                        <tr>
+                                            <td>${start + i + 1}</td>
+                                            <td class="history-url" title="${escapeHtml(d.url)}">${escapeHtml(d.url)}</td>
+                                            <td class="history-result">${escapeHtml(d.comment_time || '—')}</td>
+                                            <td><span class="status-badge ${d.status === 'Hiện' ? 'active' : 'inactive'}">
+                                                <i class="bi bi-${d.status === 'Hiện' ? 'check-circle-fill' : 'x-circle-fill'}"></i>
+                                                ${escapeHtml(d.status || '—')}
+                                            </span></td>
+                                            ${type === 'admin' ? `<td><button class="copy-url-btn" data-url="${escapeHtml(d.url)}" title="Sao chép URL"><i class="bi bi-clipboard"></i></button></td>` : ''}
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                            ${totalPages > 1 ? paginationHtml : ''}
+                        `;
+
+                        // Add pagination event listeners
+                        cell.querySelectorAll('.details-page-btn').forEach(btn => {
+                            btn.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                const action = btn.dataset.action;
+                                if (action === 'prev' && currentPage > 1) {
+                                    currentPage--;
+                                    renderDetailsPage();
+                                } else if (action === 'next' && currentPage < totalPages) {
+                                    currentPage++;
+                                    renderDetailsPage();
+                                }
+                            });
+                        });
+
+                        // Add copy all event listener
+                        cell.querySelector('.copy-all-btn')?.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const allUrls = allDetails.map(d => d.url).join('\n');
+                            navigator.clipboard.writeText(allUrls).then(() => {
+                                const btn = e.target.closest('.copy-all-btn');
+                                const originalHtml = btn.innerHTML;
+                                btn.innerHTML = '<i class="bi bi-check"></i> Đã sao chép!';
+                                setTimeout(() => { btn.innerHTML = originalHtml; }, 2000);
+                            });
+                        });
+
+                        // Add copy single URL event listeners (admin only)
+                        cell.querySelectorAll('.copy-url-btn').forEach(btn => {
+                            btn.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                const url = btn.dataset.url;
+                                navigator.clipboard.writeText(url).then(() => {
+                                    const originalHtml = btn.innerHTML;
+                                    btn.innerHTML = '<i class="bi bi-check"></i>';
+                                    setTimeout(() => { btn.innerHTML = originalHtml; }, 1500);
+                                });
+                            });
+                        });
+                    }
+
+                    renderDetailsPage();
+                } catch (err) {
+                    cell.innerHTML = '<em>Lỗi tải chi tiết</em>';
+                }
+            } else {
+                // Hide details
+                detailsRow.style.display = 'none';
+                btn.innerHTML = '<i class="bi bi-eye-fill"></i> Xem';
+            }
+        });
+
+        document.getElementById('filterHistoryBtn')?.addEventListener('click', loadHistory);
+        document.getElementById('clearHistoryFilterBtn')?.addEventListener('click', () => {
+            document.getElementById('historyFromDate').value = '';
+            document.getElementById('historyToDate').value = '';
+            loadHistory();
+        });
+        // Load history on page load
+        if (document.getElementById('historyTableBody')) {
+            loadHistory();
+        }
+
+        /* ── Admin Stats ── */
+        async function loadStats() {
+            const fromDate = document.getElementById('statsFromDate')?.value || '';
+            const toDate = document.getElementById('statsToDate')?.value || '';
+            const userId = document.getElementById('statsUserFilter')?.value || '';
+            const tbody = document.getElementById('statsTableBody');
+            if (!tbody) return;
+
+            tbody.innerHTML = '<tr><td colspan="8" class="history-empty"><i class="bi bi-hourglass-split"></i> Đang tải...</td></tr>';
+
+            try {
+                const params = new URLSearchParams();
+                if (fromDate) params.append('from_date', fromDate);
+                if (toDate) params.append('to_date', toDate);
+                if (userId) params.append('user_id', userId);
+
+                const res = await fetch('/api/admin/stats?' + params.toString());
+                const data = await res.json();
+
+                if (!data.sessions || data.sessions.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="history-empty"><i class="bi bi-bar-chart"></i> Chưa có dữ liệu thống kê</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = data.sessions.map((s, i) => {
+                    const hienCount = s.hien_count || 0;
+                    const money = Math.round(hienCount * currentPrice);
+                    return `
+                    <tr class="session-row" data-session-id="${s.session_id}">
+                        <td>${i + 1}</td>
+                        <td><strong>${escapeHtml(s.username)}</strong></td>
+                        <td>${escapeHtml(s.checked_at || '—')}</td>
+                        <td><strong>${s.total || 0}</strong></td>
+                        <td><span class="status-badge active"><i class="bi bi-check-circle-fill"></i> ${hienCount}</span></td>
+                        <td><span class="status-badge inactive"><i class="bi bi-x-circle-fill"></i> ${s.an_count || 0}</span></td>
+                        <td><strong style="color: #16a34a;">${money}đ</strong></td>
+                        <td>
+                            <button class="view-details-btn" data-session-id="${s.session_id}" data-type="admin"><i class="bi bi-eye-fill"></i> Xem</button>
+                            <button class="delete-session-btn" data-session-id="${s.session_id}"><i class="bi bi-trash-fill"></i></button>
+                        </td>
+                    </tr>
+                    <tr class="details-row" id="details-${s.session_id}" style="display:none;">
+                        <td colspan="8" class="details-cell"></td>
+                    </tr>
+                `}).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="8" class="history-empty"><i class="bi bi-exclamation-circle"></i> Lỗi tải dữ liệu</td></tr>';
+            }
+        }
+
+        document.getElementById('filterStatsBtn')?.addEventListener('click', () => {
+            loadStats();
+            loadMoneySummary();
+        });
+
+        document.getElementById('clearStatsFilterBtn')?.addEventListener('click', () => {
+            document.getElementById('statsUserFilter').value = '';
+            document.getElementById('statsFromDate').value = '';
+            document.getElementById('statsToDate').value = '';
+            loadStats();
+            loadMoneySummary();
+        });
+
+        // Load stats on page load (admin only)
+        if (document.getElementById('statsTableBody')) {
+            loadStats();
+            loadMoneySummary();
+        }
+
+        // Load money summary
+        let currentPrice = 0.04;
+        async function loadMoneySummary() {
+            const fromDate = document.getElementById('statsFromDate')?.value || '';
+            const toDate = document.getElementById('statsToDate')?.value || '';
+            const userId = document.getElementById('statsUserFilter')?.value || '';
+            const tbody = document.getElementById('moneySummaryBody');
+            const grandTotalEl = document.getElementById('moneyGrandTotal');
+            const priceInput = document.getElementById('priceInput');
+            if (!tbody) return;
+
+            tbody.innerHTML = '<tr><td colspan="4" class="history-empty"><i class="bi bi-hourglass-split"></i> Đang tải...</td></tr>';
+
+            try {
+                const params = new URLSearchParams();
+                if (fromDate) params.append('from_date', fromDate);
+                if (toDate) params.append('to_date', toDate);
+                if (userId) params.append('user_id', userId);
+
+                const res = await fetch('/api/admin/stats/summary?' + params.toString());
+                const data = await res.json();
+
+                // Update price input
+                if (data.price !== undefined) {
+                    currentPrice = data.price;
+                    if (priceInput) priceInput.value = data.price;
+                }
+
+                if (grandTotalEl) {
+                    grandTotalEl.innerHTML = `Tổng: <strong>${data.grand_total || 0}đ</strong>`;
+                }
+
+                if (!data.users || data.users.length === 0 || data.users.every(u => u.total_hien === 0)) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="history-empty"><i class="bi bi-cash"></i> Chưa có dữ liệu</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = data.users.filter(u => u.total_hien > 0).map((u, i) => `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td><strong>${escapeHtml(u.username)}</strong></td>
+                        <td>${u.total_hien}</td>
+                        <td><strong style="color: #16a34a;">${u.money}đ</strong></td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="4" class="history-empty"><i class="bi bi-exclamation-circle"></i> Lỗi tải dữ liệu</td></tr>';
+            }
+        }
+
+        // Save price
+        document.getElementById('savePriceBtn')?.addEventListener('click', async function() {
+            const priceInput = document.getElementById('priceInput');
+            const price = parseFloat(priceInput?.value);
+            if (isNaN(price) || price < 0) {
+                alert('Giá không hợp lệ');
+                return;
+            }
+
+            this.disabled = true;
+            this.innerHTML = '<i class="bi bi-hourglass-split"></i>';
+
+            try {
+                const res = await fetch('/api/admin/settings/price', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ price })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    currentPrice = price;
+                    this.innerHTML = '<i class="bi bi-check-lg"></i>';
+                    // Reload stats with new price
+                    loadStats();
+                    loadMoneySummary();
+                } else {
+                    alert(data.error || 'Lỗi cập nhật giá');
+                    this.innerHTML = '<i class="bi bi-check-lg"></i>';
+                }
+            } catch (err) {
+                alert('Lỗi kết nối server');
+                this.innerHTML = '<i class="bi bi-check-lg"></i>';
+            }
+            this.disabled = false;
+        });
+
+        // Delete single session
+        document.addEventListener('click', async function(e) {
+            const btn = e.target.closest('.delete-session-btn');
+            if (!btn) return;
+            const sessionId = btn.dataset.sessionId;
+            if (!sessionId) return;
+            if (!confirm('Bạn có chắc chắn muốn xóa lần check này?')) return;
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-hourglass-split"></i>';
+
+            try {
+                const res = await fetch('/api/admin/history/delete/' + sessionId, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.success) {
+                    loadStats();
+                    loadMoneySummary();
+                } else {
+                    alert(data.error || 'Xóa thất bại');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-trash-fill"></i>';
+                }
+            } catch (err) {
+                alert('Lỗi kết nối server');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-trash-fill"></i>';
+            }
+        });
+
+        // Clear all displayed sessions
+        document.getElementById('clearAllStatsBtn')?.addEventListener('click', async function() {
+            const rows = document.querySelectorAll('#statsTableBody .session-row');
+            if (rows.length === 0) {
+                alert('Không có dữ liệu để xóa');
+                return;
+            }
+            if (!confirm(`Bạn có chắc chắn muốn xóa tất cả ${rows.length} lần check đang hiển thị?`)) return;
+
+            this.disabled = true;
+            this.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang xóa...';
+
+            const sessionIds = Array.from(rows).map(r => r.dataset.sessionId).filter(Boolean);
+
+            try {
+                const res = await fetch('/api/admin/history/delete-bulk', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_ids: sessionIds })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    loadStats();
+                    loadMoneySummary();
+                } else {
+                    alert(data.error || 'Xóa thất bại');
+                }
+            } catch (err) {
+                alert('Lỗi kết nối server');
+            }
+
+            this.disabled = false;
+            this.innerHTML = '<i class="bi bi-trash-fill"></i> Xóa tất cả';
+        });
+    </script>
+</body>
+</html>
