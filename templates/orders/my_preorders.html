@@ -1,0 +1,305 @@
+{% extends 'base.html' %}
+
+{% block title %}Lịch sử đặt trước{% endblock %}
+
+{% block content %}
+<style>
+.preorder-history-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.preorder-history-header {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    color: var(--c-fg-2);
+}
+
+.preorder-history-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 0 0.35rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.preorder-history-header h1 i { color: var(--c-fg-2); }
+
+.preorder-history-header p {
+    margin: 0;
+    color: var(--c-fg-muted);
+    font-size: 0.9rem;
+}
+
+.preorder-stat-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.9rem;
+    margin-bottom: 1.5rem;
+}
+
+.preorder-stat-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    padding: 1.1rem 1.2rem;
+    color: var(--c-fg-2);
+}
+
+.preorder-stat-card .stat-label {
+    font-size: 0.8rem;
+    color: var(--c-fg-muted);
+    margin-bottom: 0.35rem;
+}
+
+.preorder-stat-card .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.preorder-stat-card .stat-value.warning { color: var(--c-fg-2); }
+.preorder-stat-card .stat-value.success { color: var(--c-green); }
+
+.preorder-history-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.preorder-history-card .table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.preorder-history-table {
+    width: 100%;
+    min-width: 720px;
+    margin: 0;
+    color: var(--c-fg-2);
+}
+
+.preorder-history-table thead th {
+    background: var(--c-border);
+    color: var(--c-fg-muted);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.9rem 1rem;
+    white-space: nowrap;
+}
+
+.preorder-history-table tbody td {
+    padding: 0.9rem 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--c-border);
+    background: transparent;
+    color: var(--c-fg-2);
+}
+
+.preorder-history-table tbody tr:hover { background: var(--c-border-2); }
+
+.preorder-history-table .num-cell { white-space: nowrap; text-align: center; }
+.preorder-history-table .money-cell { white-space: nowrap; text-align: right; }
+.preorder-history-table .date-cell { white-space: nowrap; }
+
+.preorder-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.preorder-progress-bar {
+    width: 90px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--c-border);
+    overflow: hidden;
+}
+
+.preorder-progress-bar span {
+    display: block;
+    height: 100%;
+    background: var(--c-green);
+    border-radius: 999px;
+}
+
+.preorder-code-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.6rem;
+    border-radius: 8px;
+    background: var(--c-border);
+    color: var(--c-fg-2);
+    font-weight: 700;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.preorder-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.preorder-status-badge.waiting { background: rgba(var(--c-fg2-rgb),0.15); color: var(--c-fg-2); }
+.preorder-status-badge.fulfilled { background: rgba(var(--c-green-rgb),0.15); color: var(--c-green); }
+.preorder-status-badge.refunded { background: rgba(132,142,156,0.18); color: var(--c-fg-soft); }
+
+.preorder-empty {
+    text-align: center;
+    padding: 3.5rem 1rem;
+    color: var(--c-fg-muted);
+}
+
+.preorder-empty i { font-size: 3.5rem; color: var(--c-fg-2); opacity: 0.35; }
+
+.preorder-view-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--c-border-strong);
+    background: transparent;
+    color: var(--c-fg-2);
+    text-decoration: none;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.preorder-view-btn:hover { border-color: var(--c-fg-2); color: var(--c-fg-2); }
+
+@media (max-width: 575.98px) {
+    .preorder-stat-row { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="container py-4">
+    <div class="preorder-history-wrap">
+        <div class="preorder-history-header">
+            <h1><i class="bi bi-clock-history"></i> Lịch sử đặt trước</h1>
+            <p>Theo dõi các đơn đặt trước của bạn và tiến độ giao hàng khi có hàng về.</p>
+        </div>
+
+        <div class="preorder-stat-row">
+            <div class="preorder-stat-card">
+                <div class="stat-label">Tổng đơn đặt trước</div>
+                <div class="stat-value">{{ preorders.total }}</div>
+            </div>
+            <div class="preorder-stat-card">
+                <div class="stat-label">Đang chờ giao</div>
+                <div class="stat-value warning">{{ waiting_count }}</div>
+            </div>
+            <div class="preorder-stat-card">
+                <div class="stat-label">Đã giao / Đã đặt (trang này)</div>
+                <div class="stat-value success">{{ delivered_qty_all }}/{{ total_qty_all }}</div>
+            </div>
+        </div>
+
+        <div class="preorder-history-card">
+            {% if rows %}
+            <div class="table-responsive">
+                <table class="preorder-history-table">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Sản phẩm</th>
+                            <th class="num-cell">Đã đặt</th>
+                            <th>Tiến độ giao</th>
+                            <th class="num-cell">Còn thiếu</th>
+                            <th class="money-cell">Số tiền</th>
+                            <th>Trạng thái</th>
+                            <th class="date-cell">Ngày đặt</th>
+                            <th class="num-cell">Xem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td><span class="preorder-code-badge">{{ row.order.order_code }}</span></td>
+                            <td>{{ row.product_name }}</td>
+                            <td class="num-cell">{{ row.total_qty }}</td>
+                            <td>
+                                <div class="preorder-progress">
+                                    <div class="preorder-progress-bar">
+                                        <span style="width: {{ (row.delivered_qty / row.total_qty * 100) if row.total_qty else 0 }}%;"></span>
+                                    </div>
+                                    <span>{{ row.delivered_qty }}/{{ row.total_qty }}</span>
+                                </div>
+                            </td>
+                            <td class="num-cell {% if row.remaining_qty > 0 %}text-warning{% endif %}">{{ row.remaining_qty }}</td>
+                            <td class="money-cell">{{ row.amount|vn_currency }}đ</td>
+                            <td>
+                                {% if row.status == 'fulfilled' %}
+                                <span class="preorder-status-badge fulfilled"><i class="bi bi-check-circle-fill"></i> Đã giao đủ</span>
+                                {% elif row.status == 'refunded' %}
+                                <span class="preorder-status-badge refunded"><i class="bi bi-arrow-counterclockwise"></i> Đã hoàn tiền</span>
+                                {% else %}
+                                <span class="preorder-status-badge waiting"><i class="bi bi-hourglass-split"></i> Đang chờ giao</span>
+                                {% endif %}
+                            </td>
+                            <td class="date-cell">{{ row.order.created_at|vn_date }}</td>
+                            <td class="num-cell">
+                                <a href="{{ url_for('orders.order_detail', order_id=row.order.id) }}" class="preorder-view-btn">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if preorders.pages > 1 %}
+            <div class="d-flex justify-content-center py-3">
+                <nav>
+                    <ul class="pagination mb-0">
+                        {% if preorders.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('orders.my_preorders', page=preorders.prev_num, per_page=per_page) }}">‹</a>
+                        </li>
+                        {% endif %}
+                        {% for p in preorders.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                            {% if p %}
+                            <li class="page-item {% if p == preorders.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('orders.my_preorders', page=p, per_page=per_page) }}">{{ p }}</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled"><span class="page-link">…</span></li>
+                            {% endif %}
+                        {% endfor %}
+                        {% if preorders.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('orders.my_preorders', page=preorders.next_num, per_page=per_page) }}">›</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="preorder-empty">
+                <i class="bi bi-clock-history"></i>
+                <p class="h5 mt-3">Bạn chưa có đơn đặt trước nào</p>
+                <p>Khi sản phẩm hết hàng, bạn có thể đặt trước và theo dõi tiến độ giao tại đây.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

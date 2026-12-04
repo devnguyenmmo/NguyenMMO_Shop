@@ -1,0 +1,1713 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý Catalog - Admin{% endblock %}
+
+{% block content %}
+<div class="container my-4 admin-catalog-page">
+    <h2 class="mb-4 admin-page-title"><i class="bi bi-grid"></i> Quản lý Catalog</h2>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-4 admin-catalog-tabs" id="catalogTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="categories-tab" data-bs-toggle="tab" data-bs-target="#categories" type="button" role="tab">
+                <i class="bi bi-folder"></i> Danh mục ({{ categories|length }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="products-tab" data-bs-toggle="tab" data-bs-target="#products" type="button" role="tab">
+                <i class="bi bi-box"></i> Sản phẩm ({{ products.total }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="trash-tab" data-bs-toggle="tab" data-bs-target="#trash" type="button" role="tab">
+                <i class="bi bi-trash"></i> Thùng rác ({{ trash_total }})
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="catalogTabContent">
+        <!-- Categories Tab -->
+        <div class="tab-pane fade show active" id="categories" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4>Danh sách danh mục</h4>
+                <a href="{{ url_for('admin.add_category') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Thêm danh mục
+                </a>
+            </div>
+
+            <div class="table-responsive admin-table-wrap">
+                <table class="table table-hover admin-table admin-category-table">
+                    <colgroup>
+                        <col class="admin-category-col-stt">
+                        <col class="admin-category-col-id">
+                        <col>
+                        <col class="admin-category-col-count">
+                        <col class="admin-category-col-actions">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>ID</th>
+                            <th>Tên danh mục</th>
+                            <th>Số sản phẩm</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in categories %}
+                        {% set cat_products = category_products_map.get(cat.id, []) %}
+                        <tr>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin.update_category_display', cat_id=cat.id) }}" class="d-flex align-items-center gap-1">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="position">
+                                    <input type="number" name="position" value="{{ loop.index }}" min="1" max="{{ categories|length }}" required class="form-control form-control-sm category-position-input" aria-label="STT của {{ cat.name }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Lưu STT của {{ cat.name }}">Lưu</button>
+                                </form>
+                            </td>
+                            <td>{{ cat.id }}</td>
+                            <td><strong>{{ cat.name }}</strong></td>
+                            <td>
+                                <div class="d-inline-flex align-items-center gap-2">
+                                    <span>{{ cat_products|length }}</span>
+                                    {% if cat_products %}
+                                    <button class="btn btn-sm btn-outline-secondary py-0 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#categoryProducts{{ cat.id }}" aria-expanded="false" aria-controls="categoryProducts{{ cat.id }}">
+                                        <i class="bi bi-chevron-down"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <div class="admin-category-actions-wrap">
+                                    <div class="admin-category-toggle-list">
+                                        <form method="POST" action="{{ url_for('admin.update_category_display', cat_id=cat.id) }}" class="admin-category-toggle-form">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="action" value="visibility">
+                                            <label class="admin-category-switch" for="categoryVisible{{ cat.id }}">
+                                                <span class="admin-category-switch-text">{{ 'Đang hiện' if cat.catalog_visible else 'Đang ẩn' }}</span>
+                                                <input class="admin-category-switch-input" type="checkbox" id="categoryVisible{{ cat.id }}" name="is_visible" value="1" {% if cat.catalog_visible %}checked{% endif %} onchange="this.form.submit()">
+                                                <span class="admin-category-switch-slider"></span>
+                                            </label>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.toggle_category_live_check', cat_id=cat.id) }}" class="admin-category-toggle-form">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <label class="admin-category-switch" for="categoryLiveCheck{{ cat.id }}">
+                                                <span class="admin-category-switch-text">Check live</span>
+                                                <input class="admin-category-switch-input" type="checkbox" id="categoryLiveCheck{{ cat.id }}" name="check_live_enabled" value="1" {% if cat.check_live_enabled %}checked{% endif %} onchange="this.form.submit()">
+                                                <span class="admin-category-switch-slider"></span>
+                                            </label>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.toggle_category_oauth2_check', cat_id=cat.id) }}" class="admin-category-toggle-form">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <label class="admin-category-switch" for="categoryOauth2Check{{ cat.id }}">
+                                                <span class="admin-category-switch-text">OAuth2 theo đơn</span>
+                                                <input class="admin-category-switch-input" type="checkbox" id="categoryOauth2Check{{ cat.id }}" name="check_oauth2_enabled" value="1" {% if cat.check_oauth2_enabled %}checked{% endif %} onchange="this.form.submit()">
+                                                <span class="admin-category-switch-slider"></span>
+                                            </label>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.toggle_category_oauth2_daily_check', cat_id=cat.id) }}" class="admin-category-toggle-form">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <label class="admin-category-switch" for="categoryOauth2DailyCheck{{ cat.id }}" title="Kiểm tra kho chưa giao lúc 00:00 giờ Việt Nam (UTC+7), độc lập với kiểm tra theo đơn">
+                                                <span class="admin-category-switch-text">OAuth2 hằng ngày · 00:00 VN</span>
+                                                <input class="admin-category-switch-input" type="checkbox" id="categoryOauth2DailyCheck{{ cat.id }}" name="check_oauth2_daily_enabled" value="1" {% if cat.check_oauth2_daily_enabled %}checked{% endif %} onchange="this.form.submit()">
+                                                <span class="admin-category-switch-slider"></span>
+                                            </label>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.toggle_category_private_user', cat_id=cat.id) }}" class="admin-category-toggle-form">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <label class="admin-category-switch" for="categoryPrivateUser{{ cat.id }}">
+                                                <span class="admin-category-switch-text">Bán riêng user</span>
+                                                <input class="admin-category-switch-input" type="checkbox" id="categoryPrivateUser{{ cat.id }}" name="private_user_enabled" value="1" {% if cat.private_user_enabled %}checked{% endif %} onchange="this.form.submit()">
+                                                <span class="admin-category-switch-slider"></span>
+                                            </label>
+                                        </form>
+                                    </div>
+                                    <div class="admin-category-action-buttons">
+                                        <a href="{{ url_for('admin.edit_category', cat_id=cat.id) }}" class="btn btn-sm btn-warning admin-action-btn admin-action-btn-edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form method="POST" action="{{ url_for('admin.delete_category', cat_id=cat.id) }}" style="display:inline;">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-danger admin-action-btn admin-action-btn-delete" onclick="return confirm('Xác nhận xóa danh mục này?')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% if cat_products %}
+                        <tr class="collapse admin-category-products-row" id="categoryProducts{{ cat.id }}">
+                            <td colspan="5" class="p-0 border-0">
+                                <div class="admin-nested-products-shell">
+                                <div class="table-responsive admin-table-wrap admin-nested-products-wrap">
+                                    <table class="table table-hover admin-table admin-products-table mb-0">
+                                        <colgroup>
+                                            <col style="width:64px;">
+                                            <col>
+                                            <col style="width:160px;">
+                                            <col style="width:118px;">
+                                            <col style="width:112px;">
+                                            <col style="width:108px;">
+                                            <col style="width:210px;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr>
+                                                <th class="admin-product-id-col">ID</th>
+                                                <th class="admin-product-name-col">Tên sản phẩm</th>
+                                                <th class="admin-product-category-col">Danh mục</th>
+                                                <th class="admin-product-price-col">Giá</th>
+                                                <th class="admin-product-cost-col">Chi phí</th>
+                                                <th class="admin-product-stock-col">Tồn kho</th>
+                                                <th class="admin-product-actions-col">Thao tác</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for product in cat_products %}
+                                            <tr>
+                                                <td class="admin-product-id-col">{{ product.id }}</td>
+                                                <td class="admin-product-name-col"><a href="{{ url_for('admin.edit_product', product_id=product.id) }}" class="admin-product-name-link"><strong>{{ product.name }}</strong></a></td>
+                                                <td class="admin-product-category-col">
+                                                    {% if product.category %}
+                                                    <span class="badge admin-badge admin-badge-secondary" title="{{ product.category }}">{{ product.category }}</span>
+                                                    {% else %}
+                                                    <span class="admin-product-empty-cell">—</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="admin-product-price-col">{{ product.price|vn_currency }}đ</td>
+                                                <td class="admin-product-cost-col">{{ (product.cost_price or 0)|vn_currency }}đ</td>
+                                                <td class="admin-product-stock-col">
+                                                    {% if product.is_vip_tool_product %}
+                                                    <span class="badge admin-badge admin-badge-success" title="Sản phẩm tool">{% if product.vip_stock_unlimited %}Vô hạn{% else %}Còn {{ product.vip_stock_remaining }}{% endif %}</span>
+                                                    {% elif product.stock > 0 %}
+                                                    <span class="badge admin-badge admin-badge-success">{{ product.stock }}</span>
+                                                    {% else %}
+                                                    <span class="badge admin-badge admin-badge-danger">Hết hàng</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="admin-product-actions-col">
+                                                    <div class="admin-product-actions-wrap">
+                                                        {% if not (cat.check_live_enabled or cat.check_oauth2_enabled) %}
+                                                        <div class="form-check form-switch admin-product-live-switch">
+                                                            <form method="POST" action="{{ url_for('admin.toggle_product_live_check', product_id=product.id) }}">
+                                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                                <input class="form-check-input" type="checkbox" id="categoryProductLiveCheck{{ product.id }}" name="check_live_when_selling" value="1" {% if product.check_live_when_selling %}checked{% endif %} onchange="this.form.submit()">
+                                                                <label class="form-check-label" for="categoryProductLiveCheck{{ product.id }}">Check live</label>
+                                                            </form>
+                                                        </div>
+                                                        {% endif %}
+                                                        <div class="admin-product-action-buttons">
+                                                            <a href="{{ url_for('admin.edit_product', product_id=product.id) }}" class="btn btn-sm btn-warning admin-action-btn admin-action-btn-edit" title="Sửa sản phẩm">
+                                                                <i class="bi bi-pencil"></i>
+                                                            </a>
+                                                            <form method="POST" action="{{ url_for('admin.delete_product', product_id=product.id) }}" style="display:inline;">
+                                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                                <button type="submit" class="btn btn-sm btn-danger admin-action-btn admin-action-btn-delete" title="Chuyển vào thùng rác" onclick="return confirm('Chuyển sản phẩm này vào thùng rác?&#10;Sản phẩm sẽ không còn hiển thị với người dùng.')">
+                                                                    <i class="bi bi-trash"></i>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">Chưa có danh mục nào</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Products Tab -->
+        <div class="tab-pane fade" id="products" role="tabpanel">
+
+            <!-- ===== KHO TAI KHOAN TOAN HE THONG ===== -->
+            <div class="admin-global-accounts-card mb-4">
+                <div class="admin-global-accounts-header" data-bs-toggle="collapse" data-bs-target="#globalAccountsCollapse" style="cursor:pointer;">
+                    <h5 class="mb-0">
+                        <i class="bi bi-key"></i> Kho tài khoản toàn hệ thống
+                        <span class="badge bg-secondary ms-2" id="globalAccountsCount">{{ all_accounts|length }}</span>
+                    </h5>
+                    <i class="bi bi-chevron-down" id="globalAccountsChevron"></i>
+                </div>
+                <div class="collapse show" id="globalAccountsCollapse">
+                    <div class="p-3">
+
+                        <!-- Toolbar -->
+                        <div class="admin-account-toolbar admin-table-toolbar" id="globalAccountsManager">
+                            <div class="admin-toolbar-top">
+                                <div class="admin-toolbar-section">
+                                    <div class="admin-toolbar-section-title">Lọc sản phẩm</div>
+                                    <select id="globalProductFilter" class="form-select form-select-sm admin-product-filter-select">
+                                        <option value="">Tất cả sản phẩm</option>
+                                        {% for p in all_products %}
+                                        <option value="{{ p.id }}">{{ p.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="admin-toolbar-section">
+                                    <div class="admin-toolbar-section-title">Trạng thái Live</div>
+                                    <div class="admin-filter-stack">
+                                        <div class="admin-filter-group" role="group" aria-label="Lọc Live">
+                                            <button type="button" class="btn btn-sm admin-filter-btn active" data-live-filter="all">Tất cả</button>
+                                            <button type="button" class="btn btn-sm admin-filter-btn admin-live-filter-btn" data-live-filter="live">LIVE</button>
+                                            <button type="button" class="btn btn-sm admin-filter-btn admin-live-filter-btn" data-live-filter="die">DIE</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="admin-toolbar-section">
+                                    <div class="admin-toolbar-section-title">Sao chép nhanh</div>
+                                    <div class="admin-toolbar-copy-actions">
+                                        <button type="button" class="btn btn-sm admin-copy-btn" id="globalCopyVisibleAccountsBtn">Copy</button>
+                                        <button type="button" class="btn btn-sm admin-copy-btn" id="globalCopyVisibleUidsBtn">Copy UID</button>
+                                    </div>
+                                </div>
+
+                                <div class="admin-toolbar-section">
+                                    <div class="admin-toolbar-section-title">Kiểm tra Live</div>
+                                    <div class="admin-toolbar-copy-actions">
+                                        <button type="button" class="btn btn-sm admin-copy-btn admin-check-live-btn" id="globalCheckLiveBtn">
+                                            <i class="bi bi-shield-check"></i> Check Live
+                                        </button>
+                                        <span class="admin-check-live-stats ms-2 text-muted small" id="globalCheckLiveStats"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="admin-toolbar-main">
+                                <div class="admin-toolbar-section admin-toolbar-section-search">
+                                    <div class="admin-toolbar-section-title">Tìm theo UID</div>
+                                    <div class="admin-toolbar-section-hint">Mỗi dòng 1 UID, tìm trong toàn bộ kho tài khoản</div>
+                                    <div class="admin-uid-search-group">
+                                        <textarea id="globalUidSearchInput" class="form-control admin-uid-search-textarea" rows="3" placeholder="Mỗi dòng 1 UID để tìm trong toàn bộ kho tài khoản"></textarea>
+                                        <button type="button" class="btn btn-sm admin-copy-btn" id="globalMatchVisibleUidsBtn">Tìm UID</button>
+                                    </div>
+                                </div>
+
+                                <div class="admin-toolbar-section admin-toolbar-section-bulk">
+                                    <div class="admin-toolbar-section-title">Thao tác hàng loạt</div>
+                                    <div class="admin-toolbar-section-hint">Chọn tài khoản để bật thao tác</div>
+                                    <div class="admin-selected-count" id="globalSelectedAccountsCount">Đang chọn: 0 tài khoản</div>
+                                    <div class="admin-toolbar-bulk-actions" id="globalBulkActionsActive">
+                                        <form method="POST" action="{{ url_for('admin.admin_accounts_bulk_delete') }}" id="globalBulkDeleteForm" class="admin-bulk-form" onsubmit="return confirmBulkDeleteGlobal(this)">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div id="globalBulkDeleteInputs"></div>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger admin-copy-btn admin-bulk-delete-btn" id="globalBulkDeleteBtn" disabled>Xóa đã chọn</button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.admin_accounts_bulk_move') }}" id="globalBulkMoveForm" class="admin-bulk-form admin-bulk-move-form" onsubmit="return confirmBulkMoveGlobal()">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div id="globalBulkMoveInputs"></div>
+                                            <div class="admin-bulk-move-row">
+                                                <select name="target_product_id" id="globalTargetProductSelect" class="form-select form-select-sm admin-target-product-select">
+                                                    <option value="">Chuyển sang sản phẩm...</option>
+                                                    {% for p in all_products %}
+                                                    <option value="{{ p.id }}">{{ p.name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                                <button type="submit" class="btn btn-sm admin-copy-btn" id="globalBulkMoveBtn" disabled>Chuyển</button>
+                                            </div>
+                                            <div class="admin-move-warning text-warning small mt-1" id="globalMoveWarning" style="display:none;">
+                                                Chỉ tài khoản Đang bán mới được chuyển. Tài khoản trong Thùng rác không thể chuyển.
+                                            </div>
+                                        </form>
+                                    </div>
+                                    <div class="admin-toolbar-bulk-actions d-none" id="globalBulkActionsTrash">
+                                        <form method="POST" action="{{ url_for('admin.admin_accounts_bulk_restore') }}" id="globalBulkRestoreForm" class="admin-bulk-form" onsubmit="return confirmBulkRestoreGlobal()">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div id="globalBulkRestoreInputs"></div>
+                                            <button type="submit" class="btn btn-sm admin-copy-btn" id="globalBulkRestoreBtn" disabled>Khôi phục đã chọn</button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.admin_accounts_bulk_permanent_delete') }}" id="globalBulkPermanentDeleteForm" class="admin-bulk-form" onsubmit="return confirmBulkPermanentDeleteGlobal(this)">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div id="globalBulkPermanentDeleteInputs"></div>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger admin-copy-btn admin-bulk-delete-btn" id="globalBulkPermanentDeleteBtn" disabled>Xóa vĩnh viễn</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bang tai khoan global -->
+                        <div class="table-responsive admin-table-wrap mt-3">
+                            <table class="table table-sm admin-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="admin-id-col">#</th>
+                                        <th>Sản phẩm</th>
+                                        <th>Tài khoản</th>
+                                        <th class="admin-status-col">Trạng thái</th>
+                                        <th class="admin-account-actions-col">Hành động</th>
+                                        <th class="admin-checkbox-col">
+                                            <div class="admin-checkbox-header-group admin-selectall-group">
+                                                <button type="button" id="globalSelectAllAccounts" class="btn btn-sm btn-outline-secondary admin-selectall-btn" title="Chọn/bỏ chọn tài khoản trên trang hiện tại" aria-pressed="false">
+                                                    <i class="bi bi-file-earmark-check"></i>
+                                                </button>
+                                                <button type="button" id="globalSelectAllFilteredAccounts" class="btn btn-sm btn-outline-primary admin-selectall-btn" title="Chọn/bỏ chọn toàn bộ tài khoản theo bộ lọc" aria-pressed="false">
+                                                    <i class="bi bi-check2-all"></i>
+                                                </button>
+                                            </div>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody id="globalAccountsTableBody">
+                                    {% for acc in all_accounts %}
+                                    {% set acc_uid = acc.account_data.split('|')[0].strip() if acc.account_data else '' %}
+                                    {% set acc_live = acc.live_status if acc.live_status else 'pending' %}
+                                    {% set sale_status = 'sold' if acc.is_sold else 'available' %}
+                                    {% set product_name = acc.product.name if acc.product else acc.product_id %}
+                                    {% set product_name_short = (product_name[:30] + '...') if product_name|length > 30 else product_name %}
+                                    {% set account_content_full = acc.account_data %}
+                                    {% set account_content_short = (acc.account_data[:80] + '...') if acc.account_data|length > 80 else acc.account_data %}
+                                    <tr class="admin-account-row"
+                                        data-account-id="{{ acc.id }}"
+                                        data-product-id="{{ acc.product_id }}"
+                                        data-status="{{ sale_status }}"
+                                        data-deleted="{{ 'true' if acc.is_deleted else 'false' }}"
+                                        data-live-status="{{ acc_live }}"
+                                        data-uid="{{ acc_uid }}">
+                                        <td class="admin-id-col">{{ acc.id }}</td>
+                                        <td>
+                                            <span class="badge admin-badge admin-badge-secondary" title="{{ product_name }}">
+                                                {{ product_name_short }}
+                                            </span>
+                                        </td>
+                                        <td class="admin-account-content-col">
+                                            <code class="admin-account-code" title="{{ account_content_full }}">{{ account_content_short }}</code>
+                                        </td>
+                                        <td class="admin-status-col">
+                                            <span class="admin-live-badge admin-live-badge-{{ acc_live }}" data-live-status="{{ acc_live }}">
+                                                {% if acc_live == 'live' %}LIVE{% elif acc_live == 'die' %}DIE{% else %}Chưa check{% endif %}
+                                            </span>
+                                        </td>
+                                        <td class="admin-account-actions">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary admin-action-btn admin-action-btn-copy copy-account-btn" data-account="{{ account_content_full }}" title="Copy">
+                                                <i class="bi bi-copy"></i>
+                                            </button>
+                                            <form method="POST" action="{{ url_for('admin.delete_account', product_id=acc.product_id, account_id=acc.id) }}" class="admin-account-delete-form" onsubmit="return confirm('Chuyển tài khoản này vào thùng rác?')">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger admin-action-btn admin-action-btn-delete-outline" title="Chuyển vào thùng rác">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                        <td class="admin-checkbox-col">
+                                            <input type="checkbox" class="admin-account-checkbox" value="{{ acc.id }}">
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">Chưa có tài khoản nào</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- Pagination -->
+                        <div class="admin-accounts-pagination admin-accounts-pagination-footer" id="globalAccountsPaginationFooter">
+                            <div class="admin-accounts-pagination-info text-muted small" id="globalAccountsPaginationInfo"></div>
+                            <nav class="admin-accounts-pagination-nav" aria-label="Phân trang tài khoản">
+                                <ul class="pagination mb-0" id="globalAccountsPaginationList"></ul>
+                            </nav>
+                            <div class="admin-accounts-pagination-size">
+                                <select id="globalAccountsPerPageSelect" class="form-select form-select-sm">
+                                    <option value="10">10 / trang</option>
+                                    <option value="20">20 / trang</option>
+                                    <option value="50">50 / trang</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== BANG SAN PHAM ===== -->
+            <div id="productsListSection">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4>Danh sách sản phẩm</h4>
+                    <a href="{{ url_for('admin.add_product') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Thêm sản phẩm
+                    </a>
+                </div>
+
+                <div class="table-responsive admin-table-wrap">
+                <table class="table table-hover admin-table admin-products-table">
+                    <colgroup>
+                        <col style="width:64px;">
+                        <col>
+                        <col style="width:160px;">
+                        <col style="width:118px;">
+                        <col style="width:112px;">
+                        <col style="width:108px;">
+                        <col style="width:210px;">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th class="admin-product-id-col">ID</th>
+                            <th class="admin-product-name-col">Tên sản phẩm</th>
+                            <th class="admin-product-category-col">Danh mục</th>
+                            <th class="admin-product-price-col">Giá</th>
+                            <th class="admin-product-cost-col">Chi phí</th>
+                            <th class="admin-product-stock-col">Tồn kho</th>
+                            <th class="admin-product-actions-col">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products.items %}
+                        <tr>
+                            <td class="admin-product-id-col">{{ product.id }}</td>
+                            <td class="admin-product-name-col"><a href="{{ url_for('admin.edit_product', product_id=product.id) }}" class="admin-product-name-link"><strong>{{ product.name }}</strong></a></td>
+                            <td class="admin-product-category-col">
+                                {% if product.category %}
+                                <span class="badge admin-badge admin-badge-secondary" title="{{ product.category }}">{{ product.category }}</span>
+                                {% else %}
+                                <span class="admin-product-empty-cell">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="admin-product-price-col">{{ product.price|vn_currency }}đ</td>
+                            <td class="admin-product-cost-col">{{ (product.cost_price or 0)|vn_currency }}đ</td>
+                            <td class="admin-product-stock-col">
+                                {% if product.is_vip_tool_product %}
+                                <span class="badge admin-badge admin-badge-success" title="Sản phẩm tool">{% if product.vip_stock_unlimited %}Vô hạn{% else %}Còn {{ product.vip_stock_remaining }}{% endif %}</span>
+                                {% elif product.stock > 0 %}
+                                <span class="badge admin-badge admin-badge-success">{{ product.stock }}</span>
+                                {% else %}
+                                <span class="badge admin-badge admin-badge-danger">Hết hàng</span>
+                                {% endif %}
+                            </td>
+                            <td class="admin-product-actions-col">
+                                <div class="admin-product-actions-wrap">
+                                    {% if not (product.cat and (product.cat.check_live_enabled or product.cat.check_oauth2_enabled)) %}
+                                    <div class="form-check form-switch admin-product-live-switch">
+                                        <form method="POST" action="{{ url_for('admin.toggle_product_live_check', product_id=product.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input
+                                                class="form-check-input"
+                                                type="checkbox"
+                                                id="productLiveCheck{{ product.id }}"
+                                                name="check_live_when_selling"
+                                                value="1"
+                                                {% if product.check_live_when_selling %}checked{% endif %}
+                                                onchange="this.form.submit()"
+                                            >
+                                            <label class="form-check-label" for="productLiveCheck{{ product.id }}">Check live</label>
+                                        </form>
+                                    </div>
+                                    {% endif %}
+                                    <div class="admin-product-action-buttons">
+                                        <a href="{{ url_for('admin.edit_product', product_id=product.id) }}" class="btn btn-sm btn-warning admin-action-btn admin-action-btn-edit" title="Sửa sản phẩm">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form method="POST" action="{{ url_for('admin.delete_product', product_id=product.id) }}" style="display:inline;">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-danger admin-action-btn admin-action-btn-delete" title="Chuyển vào thùng rác" onclick="return confirm('Chuyển sản phẩm này vào thùng rác?\nSản phẩm sẽ không còn hiển thị với người dùng.')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-5">Chưa có sản phẩm nào</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if products.pages > 1 %}
+            <div class="pagination-wrapper">
+                <div class="pagination-info">
+                    <i class="bi bi-list-ul"></i>
+                    <span>
+                        Hiển thị
+                        <strong>{{ (products.page - 1) * per_page + 1 }}</strong>–
+                        <strong>{{ [(products.page - 1) * per_page + products.items|length, products.total]|min }}</strong>
+                        /
+                        <strong>{{ products.total }}</strong>
+                        sản phẩm
+                    </span>
+                </div>
+
+                <div class="pagination-actions">
+                    <div class="page-size-control">
+                        <button type="button" class="page-size-toggle" aria-expanded="false">
+                            <i class="bi bi-sliders"></i>
+                            <span>{{ per_page }}</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                        <div class="page-size-menu" hidden>
+                            <a href="{{ url_for('admin.catalog', page=1, per_page=25) }}#products" class="page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                            <a href="{{ url_for('admin.catalog', page=1, per_page=50) }}#products" class="page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                            <a href="{{ url_for('admin.catalog', page=1, per_page=100) }}#products" class="page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                            <a href="{{ url_for('admin.catalog', page=1, per_page=200) }}#products" class="page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                        </div>
+                    </div>
+
+                    <ul class="pagination-custom">
+                        <li class="page-item{% if not products.has_prev %} disabled{% endif %}">
+                            {% if products.has_prev %}
+                            <a class="page-link" href="{{ url_for('admin.catalog', page=products.prev_num, per_page=per_page) }}#products">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                            {% else %}
+                            <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                            {% endif %}
+                        </li>
+                        {% for page_num in products.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if page_num %}
+                        <li class="page-item{% if page_num == products.page %} active{% endif %}">
+                            <a class="page-link" href="{{ url_for('admin.catalog', page=page_num, per_page=per_page) }}#products">{{ page_num }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                        {% endif %}
+                        {% endfor %}
+                        <li class="page-item{% if not products.has_next %} disabled{% endif %}">
+                            {% if products.has_next %}
+                            <a class="page-link" href="{{ url_for('admin.catalog', page=products.next_num, per_page=per_page) }}#products">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                            {% else %}
+                            <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                            {% endif %}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+            </div>
+        </div>
+
+        <!-- Trash Tab -->
+        <div class="tab-pane fade" id="trash" role="tabpanel">
+            <!-- ===== KHO TAI KHOAN DA BAN ===== -->
+            <div class="admin-global-accounts-card mb-4">
+                <div class="admin-global-accounts-header" data-bs-toggle="collapse" data-bs-target="#trashAccountsCollapse" style="cursor:pointer;">
+                    <h5 class="mb-0">
+                        <i class="bi bi-trash"></i> Thùng rác (tự xóa sau 3 ngày)
+                        <span class="badge bg-secondary ms-2" id="trashAccountsCount">{{ trash_total }}</span>
+                    </h5>
+                    <i class="bi bi-chevron-down" id="trashAccountsChevron"></i>
+                </div>
+                <div class="collapse show" id="trashAccountsCollapse">
+                    <div class="p-3">
+
+                        <!-- Toolbar Trash -->
+                        <div class="admin-account-toolbar admin-table-toolbar" id="trashAccountsManager">
+                            <div class="admin-toolbar-top">
+                                <div class="admin-toolbar-section">
+                                    <div class="admin-toolbar-section-title">Lọc sản phẩm</div>
+                                    <select id="trashProductFilter" class="form-select form-select-sm admin-product-filter-select">
+                                        <option value="">Tất cả sản phẩm</option>
+                                        {% for p in all_products %}
+                                        <option value="{{ p.id }}">{{ p.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="admin-toolbar-section">
+                                    <div class="admin-toolbar-section-title">Trạng thái Live</div>
+                                    <div class="admin-filter-stack">
+                                        <div class="admin-filter-group" role="group" aria-label="Lọc Live">
+                                            <button type="button" class="btn btn-sm admin-filter-btn active" data-live-filter="all">Tất cả</button>
+                                            <button type="button" class="btn btn-sm admin-filter-btn admin-live-filter-btn" data-live-filter="live">LIVE</button>
+                                            <button type="button" class="btn btn-sm admin-filter-btn admin-live-filter-btn" data-live-filter="die">DIE</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="admin-toolbar-section">
+                                    <div class="admin-toolbar-section-title">Sao chép nhanh</div>
+                                    <div class="admin-toolbar-copy-actions">
+                                        <button type="button" class="btn btn-sm admin-copy-btn" id="trashCopyVisibleAccountsBtn">Copy</button>
+                                        <button type="button" class="btn btn-sm admin-copy-btn" id="trashCopyVisibleUidsBtn">Copy UID</button>
+                                    </div>
+                                </div>
+
+                                <div class="admin-toolbar-section">
+                                    <div class="admin-toolbar-section-title">Kiểm tra Live</div>
+                                    <div class="admin-toolbar-copy-actions">
+                                        <button type="button" class="btn btn-sm admin-copy-btn admin-check-live-btn" id="trashCheckLiveBtn">
+                                            <i class="bi bi-shield-check"></i> Check Live
+                                        </button>
+                                        <span class="admin-check-live-stats ms-2 text-muted small" id="trashCheckLiveStats"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="admin-toolbar-main">
+                                <div class="admin-toolbar-section admin-toolbar-section-search">
+                                    <div class="admin-toolbar-section-title">Tìm theo UID</div>
+                                    <div class="admin-toolbar-section-hint">Bộ lọc và tìm kiếm chỉ áp dụng cho trang hiện tại.</div>
+                                    <div class="admin-uid-search-group">
+                                        <textarea id="trashUidSearchInput" class="form-control admin-uid-search-textarea" rows="3" placeholder="Mỗi dòng 1 UID"></textarea>
+                                        <button type="button" class="btn btn-sm admin-copy-btn" id="trashMatchVisibleUidsBtn">Tìm UID</button>
+                                    </div>
+                                </div>
+
+                                <div class="admin-toolbar-section admin-toolbar-section-bulk">
+                                    <div class="admin-toolbar-section-title">Thao tác hàng loạt</div>
+                                    <div class="admin-toolbar-section-hint">Chọn tài khoản để bật thao tác</div>
+                                    <div class="admin-selected-count" id="trashSelectedAccountsCount">Đang chọn: 0 tài khoản</div>
+                                    <div class="admin-toolbar-bulk-actions">
+                                        <form method="POST" action="{{ url_for('admin.admin_accounts_bulk_permanent_delete') }}" id="trashBulkPermanentDeleteForm" class="admin-bulk-form" onsubmit="return confirmBulkPermanentDeleteGlobal(this)">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div id="trashBulkPermanentDeleteInputs"></div>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger admin-copy-btn admin-bulk-delete-btn" id="trashBulkPermanentDeleteBtn" disabled>Xóa vĩnh viễn đã chọn</button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.admin_accounts_empty_trash') }}" class="admin-bulk-form" onsubmit="if (!confirm('Xóa vĩnh viễn tài khoản trong thùng rác ở tất cả các trang, không phụ thuộc bộ lọc? Tài khoản đã bán/giao sẽ được giữ lại. Không thể hoàn tác.')) return false; this.elements.confirm_delete_all.value = '1';">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="confirm_delete_all" value="">
+                                            <button type="submit" class="btn btn-sm btn-danger" {% if not trash_total %}disabled{% endif %}>Xóa toàn bộ</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bang tai khoan trash -->
+                        <div class="table-responsive admin-table-wrap mt-3">
+                            <table class="table table-sm admin-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="admin-id-col">#</th>
+                                        <th>Sản phẩm</th>
+                                        <th>Tài khoản</th>
+                                        <th class="admin-status-col">Trạng thái</th>
+                                        <th class="admin-account-actions-col">Hành động</th>
+                                        <th class="admin-checkbox-col">
+                                            <div class="admin-checkbox-header-group admin-selectall-group">
+                                                <button type="button" id="trashSelectAllAccounts" class="btn btn-sm btn-outline-secondary admin-selectall-btn" title="Chọn/bỏ chọn các dòng đang hiển thị trên trang này" aria-pressed="false">
+                                                    <i class="bi bi-check2-all"></i>
+                                                </button>
+                                            </div>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody id="trashAccountsTableBody">
+                                    {% for acc in trash_accounts %}
+                                    {% set acc_uid = acc.account_data.split('|')[0].strip() if acc.account_data else '' %}
+                                    {% set acc_live = acc.live_status if acc.live_status else 'pending' %}
+                                    {% set product_name = acc.product.name if acc.product else acc.product_id %}
+                                    {% set product_name_short = (product_name[:30] + '...') if product_name|length > 30 else product_name %}
+                                    {% set account_content_full = acc.account_data %}
+                                    {% set account_content_short = (acc.account_data[:80] + '...') if acc.account_data|length > 80 else acc.account_data %}
+                                    {% if acc.is_deleted and acc_live == 'die' %}
+                                        {% set sale_status_text = 'Đã xóa DIE' %}
+                                        {% set sale_badge_class = 'admin-badge-danger' %}
+                                    {% elif acc.is_deleted %}
+                                        {% set sale_status_text = 'Đã xóa' %}
+                                        {% set sale_badge_class = 'admin-badge-danger' %}
+                                    {% else %}
+                                        {% set sale_status_text = 'Đã bán' %}
+                                        {% set sale_badge_class = 'admin-badge-danger' %}
+                                    {% endif %}
+                                    <tr class="admin-account-row"
+                                        data-account-id="{{ acc.id }}"
+                                        data-product-id="{{ acc.product_id }}"
+                                        data-status="sold"
+                                        data-deleted="{{ 'true' if acc.is_deleted else 'false' }}"
+                                        data-live-status="{{ acc_live }}"
+                                        data-uid="{{ acc_uid }}">
+                                        <td class="admin-id-col">{{ acc.id }}</td>
+                                        <td>
+                                            <span class="badge admin-badge admin-badge-secondary" title="{{ product_name }}">
+                                                {{ product_name_short }}
+                                            </span>
+                                        </td>
+                                        <td class="admin-account-content-col">
+                                            <code class="admin-account-code" title="{{ account_content_full }}">{{ account_content_short }}</code>
+                                        </td>
+                                        <td class="admin-status-col">
+                                            <span class="badge admin-badge {{ sale_badge_class }}">{{ sale_status_text }}</span>
+                                            <span class="admin-live-badge admin-live-badge-{{ acc_live }}" data-live-status="{{ acc_live }}">
+                                                {% if acc_live == 'live' %}LIVE{% elif acc_live == 'die' %}DIE{% else %}Chưa check{% endif %}
+                                            </span>
+                                        </td>
+                                        <td class="admin-account-actions">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary admin-action-btn admin-action-btn-copy copy-account-btn" data-account="{{ account_content_full }}" title="Copy">
+                                                <i class="bi bi-copy"></i>
+                                            </button>
+                                        </td>
+                                        <td class="admin-checkbox-col">
+                                            <input type="checkbox" class="admin-account-checkbox" value="{{ acc.id }}">
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">Không có tài khoản nào trong thùng rác</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- Pagination -->
+                        <div class="admin-accounts-pagination admin-accounts-pagination-footer" id="trashAccountsPaginationFooter">
+                            <div class="admin-accounts-pagination-info text-muted small">
+                                <span id="trashVisibleCount">{{ trash_accounts|length }}</span>/{{ trash_accounts|length }} dòng trên trang này · Tổng {{ trash_total }} tài khoản trong thùng rác
+                            </div>
+                            {% if trash_pages > 1 %}
+                            <nav class="admin-accounts-pagination-nav" aria-label="Phân trang thùng rác">
+                                <ul class="pagination mb-0">
+                                    {% if trash_page > 1 %}
+                                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.catalog', trash_page=1, trash_per_page=trash_per_page, _anchor='trash') }}">Đầu</a></li>
+                                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.catalog', trash_page=trash_page-1, trash_per_page=trash_per_page, _anchor='trash') }}">Trước</a></li>
+                                    {% endif %}
+                                    <li class="page-item active"><span class="page-link" aria-current="page">{{ trash_page }}/{{ trash_pages }}</span></li>
+                                    {% if trash_page < trash_pages %}
+                                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.catalog', trash_page=trash_page+1, trash_per_page=trash_per_page, _anchor='trash') }}">Sau</a></li>
+                                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.catalog', trash_page=trash_pages, trash_per_page=trash_per_page, _anchor='trash') }}">Cuối</a></li>
+                                    {% endif %}
+                                </ul>
+                            </nav>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Giữ tab active khi reload trang
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle chevron icon for global accounts collapse
+    const collapseEl = document.getElementById('globalAccountsCollapse');
+    const chevron = document.getElementById('globalAccountsChevron');
+    if (collapseEl && chevron) {
+        collapseEl.addEventListener('shown.bs.collapse', function() {
+            chevron.classList.remove('bi-chevron-right');
+            chevron.classList.add('bi-chevron-down');
+        });
+        collapseEl.addEventListener('hidden.bs.collapse', function() {
+            chevron.classList.remove('bi-chevron-down');
+            chevron.classList.add('bi-chevron-right');
+        });
+    }
+
+    // ===== GLOBAL ACCOUNTS MANAGER =====
+    initGlobalAccountsToolbar();
+
+    // Tab switch: show/hide products list and init trash when needed
+    const productsTabBtn = document.getElementById('products-tab');
+    const trashTabBtn = document.getElementById('trash-tab');
+    const productsListSection = document.getElementById('productsListSection');
+
+    if (productsTabBtn) {
+        productsTabBtn.addEventListener('shown.bs.tab', function() {
+            if (productsListSection) productsListSection.classList.remove('d-none');
+        });
+    }
+
+    if (trashTabBtn) {
+        trashTabBtn.addEventListener('shown.bs.tab', function() {
+            if (productsListSection) productsListSection.classList.add('d-none');
+            initTrashAccountsToolbar();
+        });
+    }
+    if (window.location.hash === '#trash' && trashTabBtn) {
+        new bootstrap.Tab(trashTabBtn).show();
+    } else if (window.location.hash === '#products' && productsTabBtn) {
+        new bootstrap.Tab(productsTabBtn).show();
+    }
+});
+
+function initGlobalAccountsToolbar() {
+    const manager = document.getElementById('globalAccountsManager');
+    const container = document.getElementById('globalAccountsCollapse');
+    if (!manager || !container) return;
+
+    const rows = container.querySelectorAll('.admin-account-row');
+    const productFilter = document.getElementById('globalProductFilter');
+    const liveFilterBtns = manager.querySelectorAll('.admin-filter-btn[data-live-filter]');
+    const copyBtn = document.getElementById('globalCopyVisibleAccountsBtn');
+    const copyUidBtn = document.getElementById('globalCopyVisibleUidsBtn');
+    const checkLiveBtn = document.getElementById('globalCheckLiveBtn');
+    const checkLiveStats = document.getElementById('globalCheckLiveStats');
+    const uidSearchInput = document.getElementById('globalUidSearchInput');
+    const matchUidBtn = document.getElementById('globalMatchVisibleUidsBtn');
+    const selectedCountEl = document.getElementById('globalSelectedAccountsCount');
+    const bulkDeleteInputs = document.getElementById('globalBulkDeleteInputs');
+    const bulkMoveInputs = document.getElementById('globalBulkMoveInputs');
+    const bulkRestoreInputs = document.getElementById('globalBulkRestoreInputs');
+    const bulkPermanentDeleteInputs = document.getElementById('globalBulkPermanentDeleteInputs');
+    const targetProductSelect = document.getElementById('globalTargetProductSelect');
+    const bulkMoveBtn = document.getElementById('globalBulkMoveBtn');
+    const bulkRestoreBtn = document.getElementById('globalBulkRestoreBtn');
+    const bulkPermanentDeleteBtn = document.getElementById('globalBulkPermanentDeleteBtn');
+    const bulkActionsActive = document.getElementById('globalBulkActionsActive');
+    const bulkActionsTrash = document.getElementById('globalBulkActionsTrash');
+    const selectAllPage = document.getElementById('globalSelectAllAccounts');
+    const selectAllFiltered = document.getElementById('globalSelectAllFilteredAccounts');
+
+    let currentLiveFilter = 'all';
+    let currentUidFilter = null;
+    let currentProductFilter = '';
+    let isCheckingLive = false;
+
+    // ===== PAGINATION VARIABLES =====
+    let globalCurrentPage = 1;
+    let globalAccountsPerPage = 10;
+
+    function getVisibleRows() {
+        return Array.from(rows).filter(row => !row.classList.contains('d-none'));
+    }
+
+    function getFilteredRows() {
+        return Array.from(rows).filter(rowMatchesFilters);
+    }
+
+    function rowMatchesFilters(row) {
+        const productMatch = !currentProductFilter || row.dataset.productId === currentProductFilter;
+        const liveMatch = currentLiveFilter === 'all' || row.dataset.liveStatus === currentLiveFilter;
+        const uidMatch = !currentUidFilter || currentUidFilter.has((row.dataset.uid || '').trim());
+        return productMatch && liveMatch && uidMatch;
+    }
+
+    // ===== PAGINATION RENDER =====
+    function getCompactPaginationPages(currentPage, totalPages) {
+        const pages = [];
+
+        if (totalPages <= 7) {
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
+            }
+            return pages;
+        }
+
+        let start = currentPage - 1;
+        let end = currentPage + 1;
+
+        if (currentPage <= 2) {
+            start = 1;
+            end = 3;
+        }
+
+        if (currentPage >= totalPages - 1) {
+            start = totalPages - 2;
+            end = totalPages;
+        }
+
+        start = Math.max(1, start);
+        end = Math.min(totalPages, end);
+
+        for (let i = start; i <= end; i++) {
+            pages.push(i);
+        }
+
+        const lastStart = Math.max(1, totalPages - 2);
+
+        if (end < lastStart - 1) {
+            pages.push('ellipsis');
+        }
+
+        for (let i = lastStart; i <= totalPages; i++) {
+            if (!pages.includes(i)) {
+                pages.push(i);
+            }
+        }
+
+        return pages;
+    }
+
+    function renderGlobalAccountsPagination(total, totalPages, startIndex, pageCount) {
+        const info = document.getElementById('globalAccountsPaginationInfo');
+        if (info) {
+            if (total === 0) {
+                info.textContent = 'Không có tài khoản nào';
+            } else {
+                const from = startIndex + 1;
+                const to = startIndex + pageCount;
+                info.textContent = `Hiển thị ${from}-${to} / ${total} tài khoản`;
+            }
+        }
+
+        const list = document.getElementById('globalAccountsPaginationList');
+        if (!list) return;
+        list.innerHTML = '';
+
+        if (totalPages <= 1) return;
+
+        // Prev button
+        const prevDisabled = globalCurrentPage <= 1;
+        list.insertAdjacentHTML('beforeend', `
+            <li class="page-item ${prevDisabled ? 'disabled' : ''}">
+                <button type="button" class="page-link" data-page="${globalCurrentPage - 1}" ${prevDisabled ? 'disabled' : ''} aria-label="Trước">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+            </li>
+        `);
+
+        const pages = getCompactPaginationPages(globalCurrentPage, totalPages);
+
+        pages.forEach(page => {
+            if (page === 'ellipsis') {
+                list.insertAdjacentHTML('beforeend', `
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                `);
+                return;
+            }
+
+            const active = page === globalCurrentPage;
+
+            list.insertAdjacentHTML('beforeend', `
+                <li class="page-item ${active ? 'active' : ''}">
+                    <button type="button" class="page-link" data-page="${page}">${page}</button>
+                </li>
+            `);
+        });
+
+        // Next button
+        const nextDisabled = globalCurrentPage >= totalPages;
+        list.insertAdjacentHTML('beforeend', `
+            <li class="page-item ${nextDisabled ? 'disabled' : ''}">
+                <button type="button" class="page-link" data-page="${globalCurrentPage + 1}" ${nextDisabled ? 'disabled' : ''} aria-label="Sau">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </li>
+        `);
+    }
+
+    // ===== MAIN RENDER: FILTER + PAGINATE =====
+    function renderGlobalAccounts() {
+        const filteredRows = getFilteredRows();
+        const total = filteredRows.length;
+        const totalPages = Math.max(1, Math.ceil(total / globalAccountsPerPage));
+
+        // Clamp page
+        if (globalCurrentPage > totalPages) globalCurrentPage = totalPages;
+        if (globalCurrentPage < 1) globalCurrentPage = 1;
+
+        // Hide all rows first
+        Array.from(rows).forEach(row => row.classList.add('d-none'));
+
+        // Show only rows for current page
+        const start = (globalCurrentPage - 1) * globalAccountsPerPage;
+        const end = start + globalAccountsPerPage;
+        const pageRows = filteredRows.slice(start, end);
+        pageRows.forEach(row => row.classList.remove('d-none'));
+
+        // Update count badge
+        const countEl = document.getElementById('globalAccountsCount');
+        if (countEl) countEl.textContent = total;
+
+        // Render pagination
+        renderGlobalAccountsPagination(total, totalPages, start, pageRows.length);
+
+        // Sync selection state
+        syncBulkActions();
+    }
+
+    function clearSelection() {
+        container.querySelectorAll('.admin-account-checkbox:checked').forEach(cb => {
+            cb.checked = false;
+        });
+        syncBulkActions();
+    }
+
+    function buildHiddenInputs(inputContainer, ids) {
+        if (!inputContainer) return;
+        inputContainer.innerHTML = ids.map(id => `<input type="hidden" name="account_ids" value="${id}">`).join('');
+    }
+
+    function applyFilters() {
+        globalCurrentPage = 1;
+        renderGlobalAccounts();
+    }
+
+    function syncBulkActions() {
+        // Đếm dựa trên toàn bộ checkbox đã chọn (kể cả trang khác)
+        const allCheckboxes = Array.from(container.querySelectorAll('.admin-account-checkbox'));
+        const checkedBoxes = allCheckboxes.filter(cb => cb.checked);
+        const selectedIds = checkedBoxes.map(cb => cb.value);
+
+        const count = selectedIds.length;
+        if (selectedCountEl) selectedCountEl.textContent = `Đang chọn: ${count} tài khoản`;
+
+        const bulkDeleteBtn = document.getElementById('globalBulkDeleteBtn');
+        if (bulkDeleteBtn) bulkDeleteBtn.disabled = count === 0;
+
+        buildHiddenInputs(bulkDeleteInputs, selectedIds);
+        buildHiddenInputs(bulkMoveInputs, selectedIds);
+        buildHiddenInputs(bulkRestoreInputs, selectedIds);
+        buildHiddenInputs(bulkPermanentDeleteInputs, selectedIds);
+
+        // Chuyển sản phẩm: chỉ khi có account đang chọn và chọn target
+        const canMove = count > 0 && targetProductSelect && targetProductSelect.value;
+
+        if (bulkMoveBtn) {
+            bulkMoveBtn.disabled = !canMove;
+        }
+        if (targetProductSelect) {
+            targetProductSelect.disabled = false;
+        }
+
+        const moveWarning = document.getElementById('globalMoveWarning');
+        if (moveWarning) {
+            moveWarning.style.display = 'none';
+        }
+
+        if (bulkRestoreBtn) {
+            bulkRestoreBtn.disabled = count === 0;
+        }
+
+        if (bulkPermanentDeleteBtn) {
+            bulkPermanentDeleteBtn.disabled = count === 0;
+        }
+
+        if (bulkActionsActive) {
+            bulkActionsActive.classList.remove('d-none');
+        }
+
+        if (bulkActionsTrash) {
+            bulkActionsTrash.classList.add('d-none');
+        }
+
+        if (selectAllPage) {
+            const enabledVisible = getVisibleRows()
+                .map(row => row.querySelector('.admin-account-checkbox'))
+                .filter(Boolean);
+            const checkedVisible = enabledVisible.filter(cb => cb.checked);
+            const allChecked = enabledVisible.length > 0 && checkedVisible.length === enabledVisible.length;
+            const someChecked = checkedVisible.length > 0 && checkedVisible.length < enabledVisible.length;
+            selectAllPage.setAttribute('aria-pressed', allChecked ? 'true' : 'false');
+            selectAllPage.classList.toggle('active', allChecked);
+            selectAllPage.classList.toggle('is-indeterminate', someChecked);
+        }
+
+        if (selectAllFiltered) {
+            const enabledFiltered = getFilteredRows()
+                .map(row => row.querySelector('.admin-account-checkbox'))
+                .filter(Boolean);
+            const checkedFiltered = enabledFiltered.filter(cb => cb.checked);
+            const allChecked = enabledFiltered.length > 0 && checkedFiltered.length === enabledFiltered.length;
+            const someChecked = checkedFiltered.length > 0 && checkedFiltered.length < enabledFiltered.length;
+            selectAllFiltered.setAttribute('aria-pressed', allChecked ? 'true' : 'false');
+            selectAllFiltered.classList.toggle('active', allChecked);
+            selectAllFiltered.classList.toggle('is-indeterminate', someChecked);
+        }
+    }
+
+    function resetFilters() {
+        currentLiveFilter = 'all';
+        currentUidFilter = null;
+        currentProductFilter = '';
+        if (productFilter) productFilter.value = '';
+        if (uidSearchInput) uidSearchInput.value = '';
+        liveFilterBtns.forEach(b => b.classList.toggle('active', b.dataset.liveFilter === 'all'));
+        applyFilters();
+    }
+
+    // Product filter
+    if (productFilter) {
+        productFilter.addEventListener('change', function() {
+            currentProductFilter = this.value;
+            clearSelection();
+            applyFilters();
+        });
+    }
+
+    // Live filter
+    liveFilterBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            liveFilterBtns.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            currentLiveFilter = this.dataset.liveFilter;
+            clearSelection();
+            applyFilters();
+        });
+    });
+
+    // Per page select
+    const perPageSelect = document.getElementById('globalAccountsPerPageSelect');
+    if (perPageSelect) {
+        perPageSelect.addEventListener('change', function() {
+            globalAccountsPerPage = parseInt(this.value, 10) || 10;
+            globalCurrentPage = 1;
+            renderGlobalAccounts();
+        });
+    }
+
+    // Pagination click handler (using event delegation)
+    const globalPaginationList = document.getElementById('globalAccountsPaginationList');
+    if (globalPaginationList) {
+        globalPaginationList.addEventListener('click', function(e) {
+            const btn = e.target.closest('button[data-page]');
+            if (!btn || btn.disabled) return;
+
+            const page = parseInt(btn.dataset.page, 10);
+            if (!page || page < 1) return;
+
+            globalCurrentPage = page;
+            renderGlobalAccounts();
+        });
+    }
+
+    // Copy accounts
+    if (copyBtn) {
+        copyBtn.addEventListener('click', async function() {
+            const visibleRows = getVisibleRows();
+            const texts = visibleRows
+                .map(row => row.querySelector('.admin-account-code')?.textContent?.trim())
+                .filter(Boolean);
+            if (!texts.length) {
+                alert('Không có tài khoản nào để copy.');
+                return;
+            }
+            await copyText(texts.join('\n'), this, 'Đã copy');
+        });
+    }
+
+    // Copy UIDs
+    if (copyUidBtn) {
+        copyUidBtn.addEventListener('click', async function() {
+            const visibleRows = getVisibleRows();
+            const uids = visibleRows
+                .map(row => (row.dataset.uid || '').trim())
+                .filter(Boolean);
+            if (!uids.length) {
+                alert('Không có UID nào để copy.');
+                return;
+            }
+            await copyText(uids.join('\n'), this, 'Đã copy UID');
+        });
+    }
+
+    // Find UIDs
+    if (matchUidBtn) {
+        matchUidBtn.addEventListener('click', function() {
+            const raw = (uidSearchInput?.value || '').trim();
+            if (!raw) {
+                currentUidFilter = null;
+                clearSelection();
+                applyFilters();
+                return;
+            }
+            const uids = raw.split(/[\s,]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+            currentUidFilter = new Set(uids);
+            clearSelection();
+            applyFilters();
+        });
+    }
+
+    // Chọn trang hiện tại (toggle)
+    if (selectAllPage) {
+        selectAllPage.addEventListener('click', function() {
+            const visibleBoxes = getVisibleRows()
+                .map(row => row.querySelector('.admin-account-checkbox'))
+                .filter(Boolean);
+            if (!visibleBoxes.length) return;
+            const shouldCheck = !visibleBoxes.every(cb => cb.checked);
+            visibleBoxes.forEach(cb => { cb.checked = shouldCheck; });
+            syncBulkActions();
+        });
+    }
+
+    // Chọn toàn bộ theo bộ lọc (phủ mọi trang, toggle)
+    if (selectAllFiltered) {
+        selectAllFiltered.addEventListener('click', function() {
+            const filteredBoxes = getFilteredRows()
+                .map(row => row.querySelector('.admin-account-checkbox'))
+                .filter(Boolean);
+            if (!filteredBoxes.length) return;
+            const shouldCheck = !filteredBoxes.every(cb => cb.checked);
+            filteredBoxes.forEach(cb => { cb.checked = shouldCheck; });
+            syncBulkActions();
+        });
+    }
+
+    // Per-row checkboxes
+    container.querySelectorAll('.admin-account-checkbox').forEach(cb => {
+        cb.addEventListener('change', syncBulkActions);
+    });
+
+    // Target product change
+    if (targetProductSelect) {
+        targetProductSelect.addEventListener('change', function() {
+            syncBulkActions();
+        });
+    }
+
+    // Copy single account button
+    container.querySelectorAll('.copy-account-btn').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            const text = this.dataset.account;
+            if (!text) return;
+            await copyText(text, this, 'Đã copy');
+        });
+    });
+
+    function updateLiveCell(row, status) {
+        row.dataset.liveStatus = status;
+        const liveBadge = row.querySelector('.admin-live-badge');
+        if (!liveBadge) return;
+
+        liveBadge.dataset.liveStatus = status;
+        liveBadge.className = 'admin-live-badge admin-live-badge-' + status;
+        if (status === 'live') {
+            liveBadge.textContent = 'LIVE';
+        } else if (status === 'die') {
+            liveBadge.textContent = 'DIE';
+        } else {
+            liveBadge.textContent = 'Chưa check';
+        }
+    }
+
+    function chunkArray(items, size) {
+        const chunks = [];
+        for (let i = 0; i < items.length; i += size) {
+            chunks.push(items.slice(i, i + size));
+        }
+        return chunks;
+    }
+
+    // Check Live
+    if (checkLiveBtn) {
+        checkLiveBtn.addEventListener('click', async function() {
+            if (isCheckingLive) return;
+
+            const selectedRows = Array.from(rows)
+                .filter(row => {
+                    const cb = row.querySelector('.admin-account-checkbox');
+                    return cb && cb.checked;
+                });
+
+            let rowsToCheck;
+            const selectedCount = selectedRows.length;
+            if (selectedCount > 0) {
+                rowsToCheck = selectedRows;
+            } else {
+                rowsToCheck = getFilteredRows();
+            }
+
+            if (!rowsToCheck.length) {
+                alert('Không có tài khoản nào để kiểm tra.');
+                return;
+            }
+
+            const totalToCheck = rowsToCheck.length;
+            if (totalToCheck > 100) {
+                if (!confirm(`Bạn sắp check live ${totalToCheck} tài khoản. Tiếp tục?`)) {
+                    return;
+                }
+            }
+
+            isCheckingLive = true;
+            checkLiveBtn.disabled = true;
+            if (selectedCount === 0) {
+                checkLiveBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Đang check toàn bộ (${totalToCheck})...`;
+            } else {
+                checkLiveBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Đang check ${totalToCheck} tài khoản...`;
+            }
+
+            const accountIds = rowsToCheck.map(row => row.dataset.accountId);
+            const csrfToken = document.querySelector('#globalBulkDeleteForm input[name="csrf_token"]')?.value || '';
+            const batches = chunkArray(accountIds, 20);
+            let checkedCount = 0;
+            let liveCount = 0;
+            let dieCount = 0;
+
+            try {
+                for (const batch of batches) {
+                    if (checkLiveStats) {
+                        checkLiveStats.textContent = `Đang check ${checkedCount}/${totalToCheck}... LIVE: ${liveCount}, DIE: ${dieCount}`;
+                    }
+
+                    const response = await fetch("{{ url_for('admin.admin_accounts_check_live') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken
+                        },
+                        body: JSON.stringify({ account_ids: batch })
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok || !data.success || !data.results) {
+                        throw new Error(data.error || 'Check live thất bại.');
+                    }
+
+                    Object.entries(data.results).forEach(([id, status]) => {
+                        const row = container.querySelector(`.admin-account-row[data-account-id="${id}"]`);
+                        if (!row) return;
+                        updateLiveCell(row, status);
+                    });
+
+                    checkedCount += Number(data.checked || batch.length);
+                    liveCount += Number(data.live || 0);
+                    dieCount += Number(data.die || 0);
+                }
+
+                if (checkLiveStats) {
+                    checkLiveStats.textContent = `Hoàn tất: ${checkedCount} TK, LIVE: ${liveCount}, DIE: ${dieCount}`;
+                }
+
+                applyFilters();
+            } catch (e) {
+                if (checkLiveStats) {
+                    checkLiveStats.textContent = e.message || 'Check live thất bại, vui lòng thử lại.';
+                }
+            }
+
+            isCheckingLive = false;
+            checkLiveBtn.disabled = false;
+            checkLiveBtn.innerHTML = '<i class="bi bi-shield-check"></i> Check Live';
+        });
+    }
+
+    // Init - all rows in products tab are available (no sold rows rendered)
+    applyFilters();
+}
+
+// ===== TRASH ACCOUNTS MANAGER =====
+let trashInitialized = false;
+
+function initTrashAccountsToolbar() {
+    if (trashInitialized) return;
+    trashInitialized = true;
+
+    const manager = document.getElementById('trashAccountsManager');
+    const container = document.getElementById('trashAccountsCollapse');
+    if (!manager || !container) return;
+
+    const rows = container.querySelectorAll('.admin-account-row');
+    const productFilter = document.getElementById('trashProductFilter');
+    const liveFilterBtns = manager.querySelectorAll('.admin-filter-btn[data-live-filter]');
+    const copyBtn = document.getElementById('trashCopyVisibleAccountsBtn');
+    const copyUidBtn = document.getElementById('trashCopyVisibleUidsBtn');
+    const checkLiveBtn = document.getElementById('trashCheckLiveBtn');
+    const checkLiveStats = document.getElementById('trashCheckLiveStats');
+    const uidSearchInput = document.getElementById('trashUidSearchInput');
+    const matchUidBtn = document.getElementById('trashMatchVisibleUidsBtn');
+    const selectedCountEl = document.getElementById('trashSelectedAccountsCount');
+    const bulkPermanentDeleteInputs = document.getElementById('trashBulkPermanentDeleteInputs');
+    const bulkPermanentDeleteBtn = document.getElementById('trashBulkPermanentDeleteBtn');
+    const selectAllPage = document.getElementById('trashSelectAllAccounts');
+    const visibleCount = document.getElementById('trashVisibleCount');
+
+    let currentLiveFilter = 'all';
+    let currentUidFilter = null;
+    let currentProductFilter = '';
+    let isCheckingLive = false;
+
+    function getVisibleRows() {
+        return Array.from(rows).filter(row => !row.classList.contains('d-none'));
+    }
+
+    function applyFilters() {
+        rows.forEach(row => {
+            const productMatch = !currentProductFilter || row.dataset.productId === currentProductFilter;
+            const liveMatch = currentLiveFilter === 'all' || row.dataset.liveStatus === currentLiveFilter;
+            const uidMatch = !currentUidFilter || currentUidFilter.has((row.dataset.uid || '').trim());
+            row.classList.toggle('d-none', !(productMatch && liveMatch && uidMatch));
+        });
+        if (visibleCount) visibleCount.textContent = getVisibleRows().length;
+        syncBulkActions();
+    }
+
+    function clearSelection() {
+        container.querySelectorAll('.admin-account-checkbox:checked').forEach(cb => {
+            cb.checked = false;
+        });
+        syncBulkActions();
+    }
+
+    function buildHiddenInputs(inputContainer, ids) {
+        if (!inputContainer) return;
+        inputContainer.innerHTML = ids.map(id => `<input type="hidden" name="account_ids" value="${id}">`).join('');
+    }
+
+    function syncBulkActions() {
+        const selectedIds = getVisibleRows()
+            .map(row => row.querySelector('.admin-account-checkbox'))
+            .filter(cb => cb && cb.checked)
+            .map(cb => cb.value);
+        const count = selectedIds.length;
+
+        if (selectedCountEl) selectedCountEl.textContent = `Đang chọn: ${count} tài khoản`;
+        if (bulkPermanentDeleteBtn) bulkPermanentDeleteBtn.disabled = count === 0;
+        buildHiddenInputs(bulkPermanentDeleteInputs, selectedIds);
+
+        if (selectAllPage) {
+            const enabledVisible = getVisibleRows()
+                .map(row => row.querySelector('.admin-account-checkbox')).filter(Boolean);
+            const checkedVisible = enabledVisible.filter(cb => cb.checked);
+            const allChecked = enabledVisible.length > 0 && checkedVisible.length === enabledVisible.length;
+            const someChecked = checkedVisible.length > 0 && checkedVisible.length < enabledVisible.length;
+            selectAllPage.setAttribute('aria-pressed', allChecked ? 'true' : 'false');
+            selectAllPage.classList.toggle('active', allChecked);
+            selectAllPage.classList.toggle('is-indeterminate', someChecked);
+        }
+
+    }
+
+    // Product filter
+    if (productFilter) {
+        productFilter.addEventListener('change', function() {
+            currentProductFilter = this.value;
+            clearSelection();
+            applyFilters();
+        });
+    }
+
+    // Live filter
+    liveFilterBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            liveFilterBtns.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            currentLiveFilter = this.dataset.liveFilter;
+            clearSelection();
+            applyFilters();
+        });
+    });
+
+    // Copy accounts
+    if (copyBtn) {
+        copyBtn.addEventListener('click', async function() {
+            const visibleRows = getVisibleRows();
+            const texts = visibleRows
+                .map(row => row.querySelector('.admin-account-code')?.textContent?.trim())
+                .filter(Boolean);
+            if (!texts.length) { alert('Không có tài khoản nào để copy.'); return; }
+            await copyText(texts.join('\n'), this, 'Đã copy');
+        });
+    }
+
+    // Copy UIDs
+    if (copyUidBtn) {
+        copyUidBtn.addEventListener('click', async function() {
+            const visibleRows = getVisibleRows();
+            const uids = visibleRows
+                .map(row => (row.dataset.uid || '').trim())
+                .filter(Boolean);
+            if (!uids.length) { alert('Không có UID nào để copy.'); return; }
+            await copyText(uids.join('\n'), this, 'Đã copy UID');
+        });
+    }
+
+    // Find UIDs
+    if (matchUidBtn) {
+        matchUidBtn.addEventListener('click', function() {
+            const raw = (uidSearchInput?.value || '').trim();
+            if (!raw) {
+                currentUidFilter = null;
+                clearSelection();
+                applyFilters();
+                return;
+            }
+            const uids = raw.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+            currentUidFilter = new Set(uids);
+            clearSelection();
+            applyFilters();
+        });
+    }
+
+    // Chọn trang hiện tại (toggle)
+    if (selectAllPage) {
+        selectAllPage.addEventListener('click', function() {
+            const visibleBoxes = getVisibleRows()
+                .map(row => row.querySelector('.admin-account-checkbox'))
+                .filter(Boolean);
+            if (!visibleBoxes.length) return;
+            const shouldCheck = !visibleBoxes.every(cb => cb.checked);
+            visibleBoxes.forEach(cb => { cb.checked = shouldCheck; });
+            syncBulkActions();
+        });
+    }
+
+    // Per-row checkboxes
+    container.querySelectorAll('.admin-account-checkbox').forEach(cb => {
+        cb.addEventListener('change', syncBulkActions);
+    });
+
+    // Copy single account button
+    container.querySelectorAll('.copy-account-btn').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            const text = this.dataset.account;
+            if (!text) return;
+            await copyText(text, this, 'Đã copy');
+        });
+    });
+
+    function updateLiveCell(row, status) {
+        row.dataset.liveStatus = status;
+        const liveBadge = row.querySelector('.admin-live-badge');
+        if (!liveBadge) return;
+
+        liveBadge.dataset.liveStatus = status;
+        liveBadge.className = 'admin-live-badge admin-live-badge-' + status;
+        if (status === 'live') {
+            liveBadge.textContent = 'LIVE';
+        } else if (status === 'die') {
+            liveBadge.textContent = 'DIE';
+        } else {
+            liveBadge.textContent = 'Chưa check';
+        }
+    }
+
+    function chunkArray(items, size) {
+        const chunks = [];
+        for (let i = 0; i < items.length; i += size) {
+            chunks.push(items.slice(i, i + size));
+        }
+        return chunks;
+    }
+
+    // Check Live
+    if (checkLiveBtn) {
+        checkLiveBtn.addEventListener('click', async function() {
+            if (isCheckingLive) return;
+
+            const visibleRows = getVisibleRows();
+            const selectedRows = visibleRows.filter(row => row.querySelector('.admin-account-checkbox')?.checked);
+            const rowsToCheck = selectedRows.length > 0 ? selectedRows : visibleRows;
+            if (!rowsToCheck.length) { alert('Không có tài khoản nào để check.'); return; }
+
+            if (rowsToCheck.length > 100) {
+                if (!confirm(`Bạn sắp check live ${rowsToCheck.length} tài khoản. Tiếp tục?`)) return;
+            }
+
+            isCheckingLive = true;
+            checkLiveBtn.disabled = true;
+            checkLiveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang check...';
+
+            const accountIds = rowsToCheck.map(row => row.dataset.accountId);
+            const csrfToken = document.querySelector('#trashBulkPermanentDeleteForm input[name="csrf_token"]')?.value || '';
+            const batches = chunkArray(accountIds, 20);
+            let checkedCount = 0, liveCount = 0, dieCount = 0;
+
+            try {
+                for (const batch of batches) {
+                    if (checkLiveStats) checkLiveStats.textContent = `Đang check ${checkedCount}/${accountIds.length}... LIVE: ${liveCount}, DIE: ${dieCount}`;
+
+                    const response = await fetch("{{ url_for('admin.admin_accounts_check_live') }}", {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                        body: JSON.stringify({ account_ids: batch })
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data.success || !data.results) throw new Error(data.error || 'Check live thất bại.');
+
+                    Object.entries(data.results).forEach(([id, status]) => {
+                        const row = container.querySelector(`.admin-account-row[data-account-id="${id}"]`);
+                        if (row) updateLiveCell(row, status);
+                    });
+
+                    checkedCount += Number(data.checked || batch.length);
+                    liveCount += Number(data.live || 0);
+                    dieCount += Number(data.die || 0);
+                }
+                if (checkLiveStats) checkLiveStats.textContent = `Hoàn tất: ${checkedCount} TK, LIVE: ${liveCount}, DIE: ${dieCount}`;
+                applyFilters();
+            } catch (e) {
+                if (checkLiveStats) checkLiveStats.textContent = e.message || 'Check live thất bại, vui lòng thử lại.';
+            }
+
+            isCheckingLive = false;
+            checkLiveBtn.disabled = false;
+            checkLiveBtn.innerHTML = '<i class="bi bi-shield-check"></i> Check Live';
+        });
+    }
+
+    applyFilters();
+}
+
+async function copyText(text, button, successLabel) {
+    if (!text) return;
+    const originalHtml = button.innerHTML;
+    try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = successLabel;
+        button.classList.add('copied');
+        setTimeout(() => {
+            button.innerHTML = originalHtml;
+            button.classList.remove('copied');
+        }, 1500);
+    } catch (e) {
+        alert('Không thể sao chép: ' + e.message);
+    }
+}
+
+function confirmBulkDeleteGlobal(form) {
+    const container = form
+        ? form.querySelector('div[id$="BulkDeleteInputs"]')
+        : document.getElementById('globalBulkDeleteInputs');
+    if (!container) return true;
+    const inputs = container.querySelectorAll('input[name="account_ids"]');
+    const count = inputs.length;
+    if (!count) {
+        alert('Vui lòng chọn ít nhất một tài khoản để xóa.');
+        return false;
+    }
+    const isSoldFilter = document.querySelector('.admin-filter-btn.active[data-filter="sold"]') !== null;
+    if (isSoldFilter) {
+        return confirm('Bạn đang xóa tài khoản trong Thùng rác. Việc này có thể ảnh hưởng đến việc tra cứu dữ liệu cũ. Tiếp tục?');
+    }
+    return confirm(`Xóa ${count} tài khoản đã chọn?`);
+}
+
+function confirmBulkMoveGlobal() {
+    const container = document.getElementById('globalBulkMoveInputs');
+    const targetSelect = document.getElementById('globalTargetProductSelect');
+    if (!container || !targetSelect) return true;
+    const inputs = container.querySelectorAll('input[name="account_ids"]');
+    const count = inputs.length;
+    if (!count) {
+        alert('Vui lòng chọn ít nhất một tài khoản để chuyển.');
+        return false;
+    }
+    if (!targetSelect.value) {
+        alert('Vui lòng chọn sản phẩm đích.');
+        return false;
+    }
+    return confirm(`Chuyển ${count} tài khoản sang sản phẩm đích?`);
+}
+
+function confirmBulkRestoreGlobal() {
+    const container = document.getElementById('globalBulkRestoreInputs');
+    if (!container) return true;
+    const inputs = container.querySelectorAll('input[name="account_ids"]');
+    const count = inputs.length;
+    if (!count) {
+        alert('Vui lòng chọn ít nhất một tài khoản để khôi phục.');
+        return false;
+    }
+    return confirm(`Khôi phục ${count} tài khoản đã chọn?`);
+}
+
+function confirmBulkPermanentDeleteGlobal(form) {
+    const container = form
+        ? form.querySelector('div[id$="BulkPermanentDeleteInputs"]')
+        : document.getElementById('globalBulkPermanentDeleteInputs');
+    if (!container) return true;
+    const inputs = container.querySelectorAll('input[name="account_ids"]');
+    const count = inputs.length;
+    if (!count) {
+        alert('Vui lòng chọn ít nhất một tài khoản để xóa vĩnh viễn.');
+        return false;
+    }
+    return confirm(`Xóa vĩnh viễn ${count} tài khoản đã chọn?`);
+}
+</script>
+{% endblock %}

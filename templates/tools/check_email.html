@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Check Email - NguyenMMO{% endblock %}
+{% block content %}
+<style>
+  .check-email-page { padding: 28px 0 48px; color: var(--c-fg-2); }
+  .check-email-page .tool-shell { width: calc(100% - 40px); max-width: 1200px; margin: 0 auto; }
+  .check-email-page .tool-detail-card { background: var(--c-card); border-color: var(--c-border); }
+  .check-email-page h1 { color: var(--c-fg); }
+  .check-email-page .check-email-muted { color: var(--c-fg-muted); }
+  .check-email-page .form-control { font-size: .875rem; border-radius: 10px; }
+  .check-email-page .form-control::placeholder { color: var(--c-fg-muted); opacity: 1; }
+  .check-email-page .form-control:focus { border-color: var(--c-fg-muted) !important; box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), .1) !important; }
+  .check-email-page .btn { min-height: 40px; font-size: .875rem; border-radius: 9px; }
+  .check-email-page .check-email-primary { background: var(--c-fg); color: var(--c-card); border: 1px solid var(--c-fg); }
+  .check-email-page .check-email-primary:hover { background: var(--c-fg-2); color: var(--c-card); }
+  .check-email-page .check-email-secondary { background: var(--c-surface); color: var(--c-fg-2); border: 1px solid var(--c-border-strong); }
+  .check-email-page .check-email-secondary:hover { border-color: var(--c-fg-muted); color: var(--c-fg); }
+  .check-email-page .btn:disabled { opacity: .55; }
+  .check-email-page .check-email-stat, .check-email-page #results { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 10px; padding: 12px; }
+  .check-email-page .check-email-stat { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .875rem; }
+  .check-email-page #live-count { color: var(--c-green); }
+  .check-email-page #die-count, .check-email-page #check-error { color: var(--c-red); }
+  .check-email-page #unknown-count { color: var(--c-fg-muted); }
+  .check-email-page #results { color: var(--c-fg-2); min-height: 100px; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; }
+  @media (max-width: 575px) { .check-email-page .tool-shell { width: calc(100% - 28px); } .check-email-page .tool-detail-card { padding: 18px; } }
+</style>
+<div class="tool-detail-page check-email-page" id="check-email-app">
+ <div class="tool-shell">
+  <div class="tool-detail-card">
+    <a href="/tools/" class="tool-back-link">Quay lại Tools</a>
+    <h1 class="h4 mb-2"><i class="bi bi-envelope-check"></i> Check Email</h1>
+    <p class="check-email-muted">Dán mỗi dòng theo dạng email|pass|refresh|client hoặc email|refresh|client. LIVE nghĩa là đổi được token; UNKNOWN là chưa đủ căn cứ kết luận. Lỗi mạng hoặc token không được tính là DIE.</p>
+    <label for="email-input" class="form-label">Dán danh sách email (tối đa 5.000 dòng mỗi lần kiểm tra)</label>
+    <textarea id="email-input" class="form-control font-monospace" rows="12" maxlength="16777216" spellcheck="false" autocomplete="off" placeholder="email@example.com|password|refresh_token|client_id"></textarea>
+    <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">
+      <button id="check-btn" class="btn check-email-primary" type="button">Bắt đầu kiểm tra</button>
+      <button id="copy-btn" class="btn check-email-secondary" type="button" disabled>Copy kết quả</button>
+      <button id="download-btn" class="btn check-email-secondary" type="button" disabled>Tải xuống</button>
+      <span id="progress" class="check-email-muted" aria-live="polite">0 / 0</span>
+      <span id="check-duration" class="check-email-muted" aria-live="polite"></span>
+    </div>
+    <p id="check-error" class="mt-2" role="alert"></p>
+    <div class="row g-2 mt-3" aria-live="polite">
+      <div class="col-4"><div class="check-email-stat">LIVE <strong id="live-count">0</strong></div></div>
+      <div class="col-4"><div class="check-email-stat">DIE <strong id="die-count">0</strong></div></div>
+      <div class="col-4"><div class="check-email-stat">UNKNOWN <strong id="unknown-count">0</strong></div></div>
+    </div>
+    <pre id="results" class="mt-3" aria-label="Kết quả kiểm tra"></pre>
+  </div>
+ </div>
+</div>
+<script>
+(() => {
+  const input = document.getElementById('email-input'), btn = document.getElementById('check-btn');
+  const results = document.getElementById('results'), progress = document.getElementById('progress');
+  const copy = document.getElementById('copy-btn'), download = document.getElementById('download-btn');
+  const error = document.getElementById('check-error');
+  const encoder = new TextEncoder();
+  let output = '';
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const setCount = (c) => ['live','die','unknown'].forEach(k => document.getElementById(k+'-count').textContent = c[k] || 0);
+  btn.onclick = async () => {
+    error.textContent = '';
+    const lines = input.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    if (!lines.length) { error.textContent = 'Vui lòng nhập danh sách email.'; return; }
+    if (lines.length > 5000) { error.textContent = 'Tối đa 5.000 dòng mỗi lần kiểm tra.'; return; }
+    if (lines.some(x => x.length > 16384)) { error.textContent = 'Mỗi dòng tối đa 16.384 ký tự.'; return; }
+    if (lines.reduce((sum,line) => sum+encoder.encode(line).length,0) > 16*1024*1024) { error.textContent = 'Danh sách tối đa 16 MB.'; return; }
+    btn.disabled = input.disabled = true; copy.disabled = download.disabled = true; output = '';
+    results.textContent = ''; progress.textContent = `Đang kiểm tra 0 / ${lines.length}`;
+    const duration = document.getElementById('check-duration'), started=Date.now();
+    duration.textContent = '';
+    const statuses = lines.map(() => null), totals = {live:0,die:0,unknown:0};
+    const received = new Set();
+    setCount(totals);
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(),60000);
+    let completed = false;
+    const receive = (event) => {
+      if (event.type === 'error') throw new Error(event.message || 'Kiểm tra bị gián đoạn.');
+      if (event.type === 'done') { completed = received.size === lines.length; return; }
+      if (event.type !== 'result') return;
+      const {index,status} = event;
+      if (!Number.isInteger(index) || index<0 || index>=lines.length || received.has(index) || !['live','die','unknown'].includes(status)) return;
+      received.add(index); statuses[index]=status; totals[status]++;
+      results.append(`${status.toUpperCase()}\t${lines[index]}\n`);
+      setCount(totals);
+      progress.textContent = `${received.size} / ${lines.length}`;
+      duration.textContent = `${((Date.now()-started)/1000).toFixed(2)} giây`;
+    };
+    try {
+      const r = await fetch('/tools/api/check-email', {method:'POST', signal:controller.signal, headers:{'Content-Type':'application/json','Accept':'text/event-stream','X-CSRFToken':csrf}, body:JSON.stringify({lines})});
+      if (!r.ok) { const data=await r.json(); throw new Error(data.message || 'Không thể kiểm tra.'); }
+      if (!r.body || !r.headers.get('Content-Type')?.includes('text/event-stream')) throw new Error('Không nhận được luồng kết quả. Vui lòng tải lại trang.');
+      const reader=r.body.getReader(), decoder=new TextDecoder();
+      let buffer='';
+      while (true) {
+        const {value,done}=await reader.read();
+        buffer+=decoder.decode(value || new Uint8Array(),{stream:!done});
+        let boundary;
+        while ((boundary=buffer.indexOf('\n\n'))>=0) {
+          const frame=buffer.slice(0,boundary); buffer=buffer.slice(boundary+2);
+          const data=frame.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
+          if (data) receive(JSON.parse(data));
+        }
+        if (done) break;
+      }
+      if (!completed) throw new Error('Luồng kết quả kết thúc sớm.');
+    } catch (e) {
+      controller.abort();
+      error.textContent = 'Lượt kiểm tra chưa hoàn tất: ' + (e.name==='AbortError' ? 'Quá thời gian chờ.' : e.message) + ' Các dòng chưa nhận kết quả được ghi UNCHECKED trong file tải.';
+    } finally { clearTimeout(timer); }
+    output = statuses.map((status,i) => `${status ? status.toUpperCase() : 'UNCHECKED'}\t${lines[i]}`).join('\n');
+    setCount(totals);
+    copy.disabled = download.disabled = !output; btn.disabled = input.disabled = false;
+    progress.textContent = completed ? `${lines.length} / ${lines.length}` : `${received.size} / ${lines.length} · Chưa hoàn tất`;
+    duration.textContent = `${((Date.now()-started)/1000).toFixed(2)} giây`;
+  };
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(output); } catch (_) { error.textContent = 'Không thể sao chép. Vui lòng tải file kết quả.'; } };
+  download.onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([output],{type:'text/plain;charset=utf-8'})); a.download='check-email-results.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href),1000); };
+})();
+</script>
+{% endblock %}

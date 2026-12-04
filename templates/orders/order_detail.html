@@ -1,0 +1,783 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ order.order_code }}{% endblock %}
+
+{% block content %}
+<style>
+/* ======================== USER ORDER DETAIL STYLES ======================== */
+/* Similar to admin but for user, hiding internal fields */
+
+.user-order-detail-page .order-detail-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    background: var(--c-card);
+    color: var(--c-fg-3);
+    padding: 1.75rem;
+    border-radius: 16px;
+    border: 1px solid var(--c-border);
+}
+
+.user-order-detail-page .order-detail-header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--c-fg-3);
+}
+
+.user-order-detail-page .order-detail-header h1 i,
+.user-order-detail-page .section-heading i,
+.user-order-detail-page .info-icon i,
+.user-order-detail-page .account-header-title i,
+.user-order-detail-page .back-link i {
+    color: var(--c-fg-2);
+}
+
+.user-order-detail-page .order-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 1.1rem;
+}
+
+.user-order-detail-page .order-code-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.55rem 0.9rem;
+    border-radius: 10px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.25);
+    color: var(--c-fg-2);
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-weight: 700;
+    font-size: 0.92rem;
+}
+
+.user-order-detail-page .order-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    border: 1px solid transparent;
+}
+
+.user-order-detail-page .order-status-badge.success {
+    background: rgba(var(--c-green-rgb), 0.12);
+    color: var(--c-green);
+    border-color: rgba(var(--c-green-rgb), 0.22);
+}
+
+.user-order-detail-page .order-detail-breadcrumb .breadcrumb {
+    margin-bottom: 0;
+}
+
+.user-order-detail-page .order-detail-breadcrumb .breadcrumb-item,
+.user-order-detail-page .order-detail-breadcrumb .breadcrumb-item.active,
+.user-order-detail-page .order-detail-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+    color: var(--c-fg-muted);
+}
+
+.user-order-detail-page .order-detail-breadcrumb .breadcrumb-item a {
+    color: var(--c-fg-soft);
+    text-decoration: none;
+}
+
+.user-order-detail-page .order-detail-breadcrumb .breadcrumb-item a:hover {
+    color: var(--c-fg-2);
+}
+
+.user-order-detail-page .info-card {
+    height: 100%;
+    padding: 1.35rem;
+    border-radius: 16px;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+}
+
+.user-order-detail-page .info-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    margin-bottom: 1rem;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    color: var(--c-fg-2);
+}
+
+.user-order-detail-page .info-label {
+    font-size: 0.82rem;
+    color: var(--c-fg-muted);
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.user-order-detail-page .info-value {
+    font-size: 1.22rem;
+    font-weight: 700;
+    color: var(--c-fg-3);
+}
+
+.user-order-detail-page .info-value.order-money {
+    color: var(--c-fg-2) !important;
+}
+
+.user-order-detail-page .info-sub {
+    font-size: 0.9rem;
+    color: var(--c-fg-muted);
+    margin-top: 0.35rem;
+}
+
+.user-order-detail-page .products-card {
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+}
+
+.user-order-detail-page .products-card .card-header {
+    background: var(--c-card);
+    border-bottom: 1px solid var(--c-border);
+    padding: 1.15rem 1.35rem;
+}
+
+.user-order-detail-page .section-heading {
+    margin: 0;
+    font-weight: 700;
+    color: var(--c-fg-3);
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 1rem;
+}
+
+.user-order-detail-page .table-products {
+    margin: 0;
+    color: var(--c-fg-2);
+}
+
+.user-order-detail-page .table-products thead th {
+    background: var(--c-border);
+    border-bottom: 1px solid var(--c-border-strong);
+    color: var(--c-fg-muted);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.95rem 1rem;
+}
+
+.user-order-detail-page .table-products tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    background: transparent;
+    border-bottom: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+}
+
+.user-order-detail-page .table-products tbody tr:hover {
+    background: var(--c-border-2);
+}
+
+.user-order-detail-page .quantity-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.25);
+    color: var(--c-fg-2);
+    font-weight: 700;
+}
+
+.user-order-detail-page .money-text {
+    color: var(--c-fg-2) !important;
+}
+
+.user-order-detail-page .copy-btn.copied,
+.user-order-detail-page .copy-all-btn.copied {
+    border-color: rgba(var(--c-green-rgb), 0.3) !important;
+    background: rgba(var(--c-green-rgb), 0.12) !important;
+    color: var(--c-green) !important;
+}
+
+/* Account panel for user */
+.user-order-detail-page .user-order-account-panel {
+    border-radius: 0;
+    overflow: hidden;
+    background: var(--c-surface);
+    border: none;
+    border-top: 1px solid var(--c-border);
+}
+
+.user-order-detail-page .user-order-account-panel .account-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--c-border);
+    background: var(--c-card);
+}
+
+.user-order-detail-page .user-order-account-panel .account-header-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--c-fg-2);
+    font-weight: 800;
+}
+
+.user-order-detail-page .user-order-account-panel .account-header-title i {
+    color: var(--c-fg-2);
+}
+
+.user-order-detail-page .user-order-account-panel .account-count-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    color: var(--c-fg-2);
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.user-order-detail-page .user-order-account-panel .copy-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 9px;
+    border: 1px solid rgba(var(--c-fg-rgb), 0.28);
+    background: rgba(var(--c-fg-rgb), 0.1);
+    color: var(--c-fg-2);
+    font-weight: 800;
+}
+
+.user-order-detail-page .user-order-account-panel .copy-all-btn:hover {
+    background: var(--c-fg-2);
+    color: var(--c-surface);
+}
+
+.user-order-detail-page .user-order-account-panel .account-copy-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.user-order-detail-page .user-order-account-panel .copy-all-token-btn {
+    border-color: var(--c-border);
+    background: transparent;
+    color: var(--c-fg-2);
+}
+
+.user-order-detail-page .user-order-account-panel .copy-all-token-btn:hover {
+    border-color: rgba(var(--c-fg-rgb), 0.28);
+    background: rgba(var(--c-fg-rgb), 0.08);
+    color: var(--c-fg-2);
+}
+
+.user-order-detail-page .user-order-account-panel .account-table {
+    color: var(--c-fg-2);
+    margin: 0;
+}
+
+.user-order-detail-page .user-order-account-panel .account-table tbody tr {
+    border-bottom: 1px solid var(--c-border);
+}
+
+.user-order-detail-page .user-order-account-panel .account-table tbody tr:last-child {
+    border-bottom: 0;
+}
+
+.user-order-detail-page .user-order-account-panel .account-table td {
+    vertical-align: middle;
+    padding: 12px;
+    background: transparent;
+    border-color: var(--c-border);
+}
+
+.user-order-detail-page .user-order-account-panel .account-index {
+    width: 48px;
+    color: var(--c-fg-muted);
+    font-weight: 800;
+    text-align: center;
+}
+
+.user-order-detail-page .user-order-account-panel .account-table code {
+    display: block;
+    color: var(--c-fg-2);
+    background: transparent;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+
+.user-order-detail-page .user-order-account-panel .account-copy-col {
+    width: 92px;
+    text-align: right;
+}
+
+.user-order-detail-page .user-order-account-panel .account-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.user-order-detail-page .user-order-account-panel .copy-btn {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+}
+
+.user-order-detail-page .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 46px;
+    padding: 0 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-card);
+    color: var(--c-fg-2);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.user-order-detail-page .back-link:hover {
+    border-color: rgba(var(--c-fg2-rgb), 0.4);
+    color: var(--c-fg-2);
+}
+
+/* Responsive */
+@media (max-width: 767.98px) {
+    .user-order-detail-page .order-detail-header {
+        flex-direction: column;
+        padding: 1.35rem;
+    }
+
+    .user-order-detail-page .order-detail-header h1 {
+        font-size: 1.35rem;
+    }
+
+    .user-order-detail-page .info-card {
+        padding: 1.15rem;
+    }
+
+    .user-order-detail-page .user-order-account-panel .account-list-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .user-order-detail-page .user-order-account-panel .copy-all-btn {
+        min-width: 0;
+        flex: 1 1 0;
+        justify-content: center;
+    }
+
+    .user-order-detail-page .user-order-account-panel .account-copy-actions {
+        width: 100%;
+    }
+
+    .user-order-detail-page .table-products thead th,
+    .user-order-detail-page .table-products tbody td {
+        padding: 0.75rem 0.5rem;
+    }
+}
+</style>
+
+<div class="container py-4 user-order-detail-page">
+    <nav aria-label="breadcrumb" class="mb-3 order-detail-breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('orders.my_orders') }}">Đơn hàng của tôi</a></li>
+            <li class="breadcrumb-item active">{{ order.order_code }}</li>
+        </ol>
+    </nav>
+
+    <div class="order-detail-header">
+        <h1>
+            <i class="bi bi-receipt-cutoff"></i>
+            Chi tiết đơn hàng
+        </h1>
+        <div class="order-meta-row">
+            <span class="order-code-badge">{{ order.order_code }}</span>
+            <span class="order-status-badge success">
+                <i class="bi bi-check-circle"></i> Thành công
+            </span>
+        </div>
+    </div>
+
+    {% set _contact_items = order.items|selectattr('product')|map(attribute='product')|selectattr('contact_admin')|list %}
+    {% if _contact_items %}
+    <div class="alert {% if order.preorder_status == 'waiting' %}alert-warning{% else %}alert-success{% endif %} d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div>
+            <i class="bi bi-person-lines-fill me-1"></i>
+            {% if order.preorder_status == 'waiting' %}
+            <strong>Liên hệ admin để nhận hàng.</strong> Gửi mã đơn <code>{{ order.order_code }}</code> cho admin qua Telegram.
+            {% elif order.preorder_status == 'refunded' %}
+            Đơn đã được hoàn tiền.
+            {% else %}
+            Admin đã giao đơn này.
+            {% endif %}
+        </div>
+        {% if order.preorder_status == 'waiting' %}
+        <a href="{{ ADMIN_CONTACT_URL }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+            <i class="bi bi-telegram"></i> Liên hệ admin
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-4 col-md-6">
+            <div class="info-card order-card">
+                <div class="info-icon">
+                    <i class="bi bi-receipt"></i>
+                </div>
+                <div class="info-label">Mã đơn hàng</div>
+                <div class="info-value">{{ order.order_code }}</div>
+                <div class="info-sub">Đơn hàng đã hoàn tất</div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6">
+            <div class="info-card date">
+                <div class="info-icon">
+                    <i class="bi bi-calendar-event"></i>
+                </div>
+                <div class="info-label">Ngày đặt hàng</div>
+                <div class="info-value">{{ order.created_at|vn_date }}</div>
+                <div class="info-sub">{{ (order.created_at|vn_datetime)[-9:] }}</div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6">
+            <div class="info-card amount">
+                <div class="info-icon">
+                    <i class="bi bi-cash-stack"></i>
+                </div>
+                <div class="info-label">Tổng tiền</div>
+                <div class="info-value order-money">{{ order.total_amount|vn_currency }}đ</div>
+                <div class="info-sub">Thanh toán thành công</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="products-card mb-4">
+                <div class="card-header">
+                    <h5 class="section-heading">
+                        <i class="bi bi-box-seam"></i>
+                        Sản phẩm trong đơn hàng
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-products user-table-products mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th class="text-center">Số lượng</th>
+                                    <th class="text-end">Đơn giá</th>
+                                    <th class="text-end">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items %}
+                                <tr>
+                                    <td class="fw-bold">{{ item.product_name }}</td>
+                                    <td class="text-center">
+                                        <span class="quantity-badge">{{ item.quantity }}</span>
+                                    </td>
+                                    <td class="text-end">{{ item.price_at_purchase|vn_currency }}đ</td>
+                                    <td class="text-end fw-bold money-text">{{ item.subtotal()|vn_currency }}đ</td>
+                                </tr>
+                                {% set vip_info = vip_by_item.get(item.id) if vip_by_item else none %}
+                                {% if vip_info %}
+                                <tr>
+                                    <td colspan="4">
+                                        <div class="product-alert alert-info mb-0">
+                                            <i class="bi bi-patch-check-fill"></i>
+                                            Đã kích hoạt VIP {{ vip_info.label }} — {{ vip_info.days }} ngày.
+                                            {% if vip_info.expires_at %}Hết hạn {{ vip_info.expires_at|vn_datetime_min }}.{% else %}Vĩnh viễn.{% endif %}
+                                            <a href="{{ url_for('tools.index') }}" class="ms-1">Dùng tool ngay</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% if item.delivered_accounts %}
+                                {% set delivered_lines = item.delivered_account_lines %}
+                                <tr>
+                                    <td colspan="4" class="p-0">
+                                        {% set item_cat_name = ((item.product.category if item.product else '') or '')|lower %}
+                                        {% set is_fb_item = ('facebook' in item_cat_name) %}
+                                        <div class="account-list-box order-account-panel user-order-account-panel mt-0">
+                                            <div class="account-list-header">
+                                                <div class="account-header-title">
+                                                    <i class="bi bi-key-fill"></i>
+                                                    <span>Tài khoản đã nhận</span>
+                                                    <span class="account-count-chip">{{ item.delivered_accounts|length }}</span>
+                                                </div>
+                                                <div class="account-copy-actions">
+                                                    <button class="btn btn-sm copy-all-btn"
+                                                            type="button"
+                                                            onclick="copyAllAccounts(this)"
+                                                            data-accounts="{{ delivered_lines|join('\n')|e }}">
+                                                        <i class="bi bi-copy"></i> Copy All
+                                                    </button>
+                                                    {% if is_fb_item %}
+                                                    <button class="btn btn-sm copy-all-btn copy-all-token-btn"
+                                                            type="button"
+                                                            onclick="copyAllAccountTokens(this)"
+                                                            data-accounts="{{ delivered_lines|join('\n')|e }}">
+                                                        <i class="bi bi-key-fill"></i> Copy token
+                                                    </button>
+                                                    {% endif %}
+                                                    <button class="btn btn-sm copy-all-btn"
+                                                            type="button"
+                                                            onclick="downloadAccounts(this)"
+                                                            data-accounts="{{ delivered_lines|join('\n')|e }}"
+                                                            data-filename="{{ order.order_code }}_{{ item.product_name }}.txt">
+                                                        <i class="bi bi-download"></i> Tải file
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="table-responsive">
+                                                <table class="table account-table mb-0">
+                                                    <tbody>
+                                                        {% for acc in item.delivered_accounts %}
+                                                        <tr>
+                                                            <td class="account-index">{{ loop.index }}</td>
+                                                            <td>
+                                                                <code>{{ delivered_lines[loop.index0] }}</code>
+                                                            </td>
+                                                            <td class="account-copy-col">
+                                                                <div class="account-row-actions">
+                                                                    <button class="btn btn-sm btn-outline-secondary copy-btn"
+                                                                            type="button"
+                                                                            data-account="{{ delivered_lines[loop.index0]|e }}"
+                                                                            onclick="copyAccountFromButton(this)"
+                                                                            title="Sao chép full tài khoản {{ loop.index }}"
+                                                                            aria-label="Sao chép full tài khoản {{ loop.index }}">
+                                                                        <i class="bi bi-copy"></i>
+                                                                    </button>
+                                                                    {% if is_fb_item %}
+                                                                    <button class="btn btn-sm btn-outline-secondary copy-btn"
+                                                                            type="button"
+                                                                            data-account="{{ delivered_lines[loop.index0]|e }}"
+                                                                            onclick="copyAccountTokenFromButton(this)"
+                                                                            title="Sao chép Token tài khoản {{ loop.index }}"
+                                                                            aria-label="Sao chép Token tài khoản {{ loop.index }}">
+                                                                        <i class="bi bi-key-fill"></i>
+                                                                    </button>
+                                                                    {% endif %}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                        {% endfor %}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <a href="{{ url_for('orders.my_orders') }}" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                Quay lại đơn hàng của tôi
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function copyToClipboard(text) {
+    const value = String(text || '').trim();
+    if (!value) {
+        throw new Error('Không có nội dung để sao chép');
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+        return;
+    }
+    const textarea = document.createElement('textarea');
+    textarea.value = value;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    textarea.style.top = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+        document.execCommand('copy');
+    } finally {
+        document.body.removeChild(textarea);
+    }
+}
+
+function copyText(button, text) {
+    copyToClipboard(text)
+        .then(() => {
+            const oldHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-check2"></i>';
+            button.classList.add('copied');
+            setTimeout(() => {
+                button.innerHTML = oldHtml;
+                button.classList.remove('copied');
+            }, 1000);
+        })
+        .catch(() => {
+            const oldHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-x-lg"></i>';
+            setTimeout(() => {
+                button.innerHTML = oldHtml;
+            }, 1000);
+        });
+}
+
+function extractAccountToken(accountText) {
+    const parts = String(accountText || '').split('|').map(part => part.trim());
+    const tokenPart = parts.find(part => part.startsWith('EA'));
+    if (tokenPart) return tokenPart;
+
+    const match = String(accountText || '').match(/\bEA[A-Za-z0-9_\-%.]+/);
+    return match ? match[0] : '';
+}
+
+function showCopyError(button) {
+    if (!button) return;
+    const oldHtml = button.innerHTML;
+    button.innerHTML = '<i class="bi bi-x-lg"></i>';
+    setTimeout(() => {
+        button.innerHTML = oldHtml;
+    }, 1000);
+}
+
+function copyAllAccounts(button) {
+    const text = button.dataset.accounts || '';
+    copyToClipboard(text)
+        .then(() => {
+            const oldHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-check2-circle"></i> Đã sao chép';
+            button.classList.add('copied');
+            setTimeout(() => {
+                button.innerHTML = oldHtml;
+                button.classList.remove('copied');
+            }, 1000);
+        })
+        .catch(() => {
+            const oldHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-x-circle"></i> Lỗi copy';
+            setTimeout(() => {
+                button.innerHTML = oldHtml;
+            }, 1000);
+        });
+}
+
+function copyAllAccountTokens(button) {
+    const tokens = String(button.dataset.accounts || '')
+        .split(/\r?\n+/)
+        .map(line => extractAccountToken(line.trim()))
+        .filter(Boolean)
+        .join('\n');
+
+    if (!tokens) {
+        showCopyError(button);
+        return;
+    }
+
+    copyToClipboard(tokens)
+        .then(() => {
+            const oldHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-check2-circle"></i> Đã sao chép Token';
+            button.classList.add('copied');
+            setTimeout(() => {
+                button.innerHTML = oldHtml;
+                button.classList.remove('copied');
+            }, 1000);
+        })
+        .catch(() => showCopyError(button));
+}
+
+function copyAccountFromButton(button) {
+    copyText(button, button.dataset.account || '');
+}
+
+function copyAccountTokenFromButton(button) {
+    const token = extractAccountToken(button.dataset.account || '');
+    if (!token) {
+        showCopyError(button);
+        return;
+    }
+    copyText(button, token);
+}
+
+function sanitizeFileName(name) {
+    return String(name || 'accounts')
+        .replace(/[\\/:*?"<>|]+/g, '_')
+        .replace(/\s+/g, '_')
+        .slice(0, 120) || 'accounts';
+}
+
+function downloadAccounts(button) {
+    const text = button.dataset.accounts || '';
+    if (!text.trim()) {
+        showCopyError(button);
+        return;
+    }
+    const filename = sanitizeFileName(button.dataset.filename || 'accounts.txt');
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename.endsWith('.txt') ? filename : filename + '.txt';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    const oldHtml = button.innerHTML;
+    button.innerHTML = '<i class="bi bi-check2-circle"></i> Đã tải';
+    button.classList.add('copied');
+    setTimeout(() => {
+        button.innerHTML = oldHtml;
+        button.classList.remove('copied');
+    }, 1000);
+}
+</script>
+{% endblock %}

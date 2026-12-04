@@ -1,0 +1,1919 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Admin{% endblock %}
+
+{% block content %}
+<style>
+    .dashboard-header {
+        margin-bottom: 2rem;
+        padding: 1.75rem 1.75rem 1.5rem;
+        background: var(--c-card);
+        border: 1px solid var(--c-border);
+        border-radius: 16px;
+    }
+
+    .dashboard-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--c-fg-3);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .dashboard-title i {
+        width: 46px;
+        height: 46px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: rgba(var(--c-fg2-rgb), 0.12);
+        border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+        color: var(--c-fg-2);
+    }
+
+    .dashboard-subtitle {
+        color: var(--c-fg-muted);
+        font-size: 0.95rem;
+        margin-bottom: 0;
+    }
+
+    .stat-card {
+        background: var(--c-card);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid var(--c-border);
+        transition: border-color 0.2s ease, transform 0.2s ease;
+        height: 100%;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--c-fg-2);
+        opacity: 0.9;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(var(--c-fg2-rgb), 0.28);
+    }
+
+    .stat-card.blue,
+    .stat-card.green,
+    .stat-card.orange,
+    .stat-card.red {
+        --card-color-start: var(--c-fg-2);
+        --card-color-end: var(--c-fg-2);
+    }
+
+    .stat-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+        gap: 1rem;
+    }
+
+    .stat-info h3 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--c-fg-3);
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-info p {
+        font-size: 0.875rem;
+        color: var(--c-fg-muted);
+        margin: 0;
+        font-weight: 500;
+    }
+
+    .stat-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.65rem;
+        background: rgba(var(--c-fg2-rgb), 0.12);
+        color: var(--c-fg-2);
+        border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    }
+
+    .stat-icon.blue,
+    .stat-icon.green,
+    .stat-icon.orange,
+    .stat-icon.red {
+        background: rgba(var(--c-fg2-rgb), 0.12);
+        color: var(--c-fg-2);
+    }
+
+    .stat-footer {
+        padding-top: 1rem;
+        border-top: 1px solid var(--c-border);
+    }
+
+    .stat-footer a,
+    .stat-footer span {
+        color: var(--c-fg-soft);
+        text-decoration: none;
+        font-size: 0.875rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        transition: color 0.2s ease, gap 0.2s ease;
+    }
+
+    .stat-footer a:hover {
+        color: var(--c-fg-2);
+        gap: 0.625rem;
+    }
+
+    .dashboard-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 14px;
+        width: 100%;
+        align-items: stretch;
+    }
+
+    .dashboard-stat-item {
+        min-width: 0;
+    }
+
+    .dashboard-stats-grid .stat-card {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 0;
+        min-height: 170px;
+        height: 100%;
+        padding: 18px 16px 14px;
+        border-radius: 11px;
+        box-sizing: border-box;
+    }
+
+    .dashboard-stats-grid .stat-content {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 14px;
+        min-width: 0;
+        margin-bottom: 0;
+    }
+
+    .dashboard-stats-grid .stat-info {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .dashboard-stats-grid .stat-info h3 {
+        margin: 0;
+        color: var(--c-fg-3);
+        font-size: clamp(18px, 1.55vw, 27px);
+        line-height: 1.2;
+        font-weight: 700;
+        white-space: nowrap;
+        letter-spacing: -0.4px;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: clip;
+    }
+
+    .dashboard-stats-grid .stat-info p {
+        margin: 4px 0 0;
+        color: var(--c-fg-2);
+        font-size: 12px;
+        line-height: 1.35;
+        font-weight: 600;
+    }
+
+    .dashboard-stats-grid .stat-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        border-radius: 10px;
+        font-size: 20px;
+    }
+
+    .dashboard-stats-grid .stat-footer {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--c-border-2);
+        min-height: 34px;
+        display: flex;
+        align-items: center;
+    }
+
+    .dashboard-stats-grid .stat-footer a,
+    .dashboard-stats-grid .stat-footer span {
+        font-size: 11px;
+        line-height: 1.35;
+        font-weight: 600;
+    }
+
+    .dashboard-stats-grid .stat-footer-note {
+        color: var(--c-fg-muted);
+        font-size: 11px;
+        line-height: 1.35;
+        font-weight: 600;
+    }
+
+    @media (max-width: 1199.98px) {
+        .dashboard-stats-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 991.98px) {
+        .dashboard-stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .dashboard-stats-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+    }
+
+    .section-card {
+        background: var(--c-card);
+        border-radius: 16px;
+        border: 1px solid var(--c-border);
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-header {
+        background: var(--c-card);
+        padding: 1.15rem 1.35rem;
+        border-bottom: 1px solid var(--c-border);
+    }
+
+    .section-header.primary,
+    .section-header.success {
+        background: var(--c-card);
+        color: var(--c-fg-3);
+    }
+
+    .section-title {
+        font-size: 1.02rem;
+        font-weight: 700;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        color: var(--c-fg-3);
+    }
+
+    .section-title i {
+        color: var(--c-fg-2);
+    }
+
+    .section-header.with-action {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .section-header-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 34px;
+        padding: 0 0.85rem;
+        border: 1px solid rgba(var(--c-red-rgb), 0.28);
+        border-radius: 999px;
+        background: rgba(var(--c-red-rgb), 0.07);
+        color: var(--c-red);
+        font-size: 0.8rem;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .section-header-action:hover {
+        background: rgba(var(--c-red-rgb), 0.14);
+        border-color: rgba(var(--c-red-rgb), 0.45);
+        color: #ff6b81;
+    }
+
+    .section-header-action:active {
+        transform: translateY(1px);
+    }
+
+    .section-body {
+        padding: 0;
+    }
+
+    .section-filter-wrap {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--c-border);
+        background: var(--c-surface);
+    }
+
+    .section-filter-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        align-items: end;
+    }
+
+    .section-filter-field {
+        min-width: 150px;
+        flex: 1 1 160px;
+    }
+
+    .section-filter-label {
+        display: block;
+        margin-bottom: 0.45rem;
+        color: var(--c-fg-soft);
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+
+    .section-filter-input {
+        width: 100%;
+        min-height: 42px;
+        padding: 0.7rem 0.9rem;
+        background: var(--c-card);
+        border: 1px solid var(--c-border-strong);
+        border-radius: 10px;
+        color: var(--c-fg-3);
+    }
+
+    .section-filter-input:focus {
+        outline: none;
+        border-color: rgba(var(--c-fg2-rgb), 0.45);
+        box-shadow: 0 0 0 3px rgba(var(--c-fg2-rgb), 0.12);
+    }
+
+    .section-filter-actions {
+        display: flex;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+    }
+
+    .section-filter-btn {
+        min-height: 42px;
+        padding: 0 1rem;
+        border-radius: 10px;
+        border: 1px solid var(--c-border-strong);
+        background: var(--c-border);
+        color: var(--c-fg-3);
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+    }
+
+    .section-filter-btn.primary {
+        background: var(--c-fg-2);
+        border-color: var(--c-fg-2);
+        color: var(--c-surface);
+    }
+
+    .section-filter-btn:hover {
+        color: var(--c-white);
+        border-color: #4b5563;
+        background: var(--c-border-strong);
+    }
+
+    .section-filter-btn.primary:hover {
+        color: var(--c-surface);
+        background: #d9a208;
+        border-color: #d9a208;
+    }
+
+    .section-filter-help {
+        margin-top: 0.75rem;
+        color: var(--c-fg-muted);
+        font-size: 0.82rem;
+    }
+
+    .data-table {
+        margin: 0;
+        color: var(--c-fg-2);
+    }
+
+    .data-table thead th {
+        background: var(--c-border);
+        color: var(--c-fg-muted);
+        font-weight: 600;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.95rem 1rem;
+        border-bottom: 1px solid var(--c-border);
+        border-top: none;
+    }
+
+    .data-table tbody tr {
+        transition: background 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: var(--c-border-2);
+    }
+
+    .data-table tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        color: var(--c-fg-2);
+        border-bottom: 1px solid var(--c-border);
+        background: transparent;
+    }
+
+    .data-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .rank-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.875rem;
+        border: 1px solid transparent;
+    }
+
+    .rank-badge.top-1 {
+        background: rgba(var(--c-fg2-rgb), 0.15);
+        color: var(--c-fg-2);
+        border-color: rgba(var(--c-fg2-rgb), 0.25);
+    }
+
+    .rank-badge.top-2 {
+        background: rgba(183, 189, 198, 0.12);
+        color: var(--c-fg-2);
+        border-color: rgba(183, 189, 198, 0.18);
+    }
+
+    .rank-badge.top-3 {
+        background: rgba(255, 160, 51, 0.14);
+        color: #ffb24c;
+        border-color: rgba(255, 160, 51, 0.22);
+    }
+
+    .rank-badge.other {
+        background: var(--c-border);
+        color: var(--c-fg-soft);
+        border-color: var(--c-border-strong);
+    }
+
+    .revenue-text {
+        font-weight: 700;
+        color: var(--c-green);
+    }
+
+    .order-code-badge {
+        background: var(--c-border);
+        color: var(--c-fg-2);
+        padding: 0.4rem 0.78rem;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.84rem;
+        font-family: 'JetBrains Mono', 'Courier New', monospace;
+        border: 1px solid var(--c-border-strong);
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .status-badge {
+        padding: 0.36rem 0.78rem;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 0.78rem;
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid transparent;
+    }
+
+    .status-badge.pending,
+    .status-badge.delivered {
+        background: rgba(var(--c-green-rgb), 0.12);
+        color: var(--c-green);
+        border-color: rgba(var(--c-green-rgb), 0.2);
+    }
+
+    .status-badge.confirmed {
+        background: rgba(59, 130, 246, 0.12);
+        color: #6aa7ff;
+        border-color: rgba(59, 130, 246, 0.2);
+    }
+
+    .status-badge.shipped {
+        background: rgba(var(--c-fg2-rgb), 0.12);
+        color: var(--c-fg-2);
+        border-color: rgba(var(--c-fg2-rgb), 0.2);
+    }
+
+    .status-badge.cancelled {
+        background: rgba(var(--c-red-rgb), 0.12);
+        color: var(--c-red);
+        border-color: rgba(var(--c-red-rgb), 0.2);
+    }
+
+    .action-btn {
+        width: 38px;
+        height: 38px;
+        background: var(--c-border);
+        border: 1px solid var(--c-border-strong);
+        color: var(--c-fg-2);
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+    }
+
+    .action-btn:hover {
+        background: var(--c-fg-2);
+        border-color: var(--c-fg-2);
+        color: var(--c-surface);
+        transform: none;
+        box-shadow: none;
+    }
+
+    .settings-card-body {
+        padding: 1.35rem;
+    }
+
+
+    /* Time acc settings card */
+    .dashboard-settings-row .section-card { height: 100%; }
+
+    .time-acc-admin-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        height: 100%;
+    }
+
+    /* nút Lưu luôn dính đáy card -> 2 card cùng hàng thẳng nhau */
+    .time-acc-admin-stack > .settings-save-btn {
+        margin-top: auto;
+        align-self: flex-start;
+    }
+
+    .dashboard-settings-row .settings-card-body,
+    .dashboard-settings-row .settings-card-body > form {
+        height: 100%;
+    }
+
+    .dashboard-settings-row .section-card {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dashboard-settings-row .settings-card-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+    }
+
+    .time-acc-admin-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .time-acc-admin-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: .85rem 1rem;
+        background: var(--c-border);
+        border: 1px solid var(--c-border);
+        border-radius: 8px;
+        cursor: pointer;
+        margin: 0;
+    }
+
+    .time-acc-admin-toggle:hover { border-color: var(--c-fg-2); }
+
+    .time-acc-admin-toggle-copy {
+        display: flex;
+        flex-direction: column;
+        gap: .15rem;
+    }
+
+    .time-acc-admin-check {
+        width: 2.6rem;
+        height: 1.4rem;
+        flex: 0 0 auto;
+        accent-color: var(--c-fg-2);
+        cursor: pointer;
+    }
+
+    @media (max-width: 575.98px) {
+        .time-acc-admin-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .settings-label {
+        display: block;
+        color: var(--c-fg-3);
+        font-weight: 600;
+        margin-bottom: 0.65rem;
+    }
+
+    .settings-help {
+        margin-top: 0.6rem;
+        color: var(--c-fg-muted);
+        font-size: 0.875rem;
+    }
+
+    .settings-input {
+        width: 100%;
+        min-height: 48px;
+        padding: 0.8rem 1rem;
+        background: var(--c-surface);
+        border: 1px solid var(--c-border-strong);
+        border-radius: 12px;
+        color: var(--c-fg-3);
+        font-family: 'JetBrains Mono', 'Courier New', monospace;
+        font-size: 0.92rem;
+    }
+
+    .settings-input:focus {
+        outline: none;
+        border-color: rgba(var(--c-fg2-rgb), 0.6);
+        box-shadow: 0 0 0 3px rgba(var(--c-fg2-rgb), 0.14);
+    }
+
+    .settings-save-btn {
+        height: 48px;
+        padding: 0 1.25rem;
+        border: none;
+        border-radius: 12px;
+        background: var(--c-fg-2);
+        color: var(--c-surface);
+        font-weight: 700;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        align-self: start;
+        margin-top: 2rem;
+    }
+
+    .settings-save-btn:hover {
+        background: var(--c-fg-2);
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-header {
+            padding: 1.25rem;
+        }
+
+        .dashboard-title {
+            font-size: 1.5rem;
+        }
+
+        .dashboard-title i {
+            width: 40px;
+            height: 40px;
+        }
+
+        .stat-card {
+            padding: 1.25rem;
+        }
+
+        .stat-info h3 {
+            font-size: 1.5rem;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            font-size: 1.35rem;
+        }
+
+        .section-body {
+            overflow-x: auto;
+        }
+
+        .settings-save-btn {
+            width: 100%;
+        }
+    }
+
+    .pagination-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.25rem;
+        border-top: 1px solid var(--c-border);
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .pagination-info {
+        color: var(--c-fg-muted);
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .pagination-center {
+        display: flex;
+        align-items: center;
+    }
+
+    .pagination-custom {
+        display: flex;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        gap: 4px;
+    }
+
+    .pagination-custom .page-item .page-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 34px;
+        height: 34px;
+        padding: 0 0.5rem;
+        border-radius: 8px;
+        background: var(--c-border);
+        border: 1px solid var(--c-border-strong);
+        color: var(--c-fg-2);
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+    .pagination-custom .page-item .page-link:hover {
+        background: var(--c-border-strong);
+        border-color: var(--c-fg-2);
+        color: var(--c-fg-2);
+    }
+
+    .pagination-custom .page-item.active .page-link {
+        background: var(--c-fg-2);
+        border-color: var(--c-fg-2);
+        color: var(--c-surface);
+    }
+
+    .pagination-custom .page-item.disabled .page-link {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+
+    .per-page-selector {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .per-page-selector label {
+        color: var(--c-fg-muted);
+        font-size: 0.85rem;
+        margin: 0;
+    }
+
+    .per-page-selector select {
+        background: var(--c-border);
+        border: 1px solid var(--c-border-strong);
+        border-radius: 8px;
+        color: var(--c-fg-2);
+        padding: 0.35rem 0.6rem;
+        font-size: 0.85rem;
+    }
+
+    /* ===== Hai card thống kê cân bằng chiều cao trên desktop ===== */
+    .dashboard-ranking-row {
+        align-items: stretch;
+    }
+
+    .dashboard-ranking-row > [class*="col-"] {
+        display: flex;
+    }
+
+    .dashboard-ranking-row .section-card {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 0;
+        height: 100%;
+    }
+
+    .dashboard-ranking-row .section-body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .dashboard-ranking-row .pagination-wrapper {
+        margin-top: auto;
+    }
+
+    /* Wrapper cuộn ngang nội bộ — tránh bị .section-card overflow:hidden cắt cột */
+    .section-table-responsive {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: visible;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .section-table-responsive .data-table {
+        width: 100%;
+    }
+
+    /* Bảng Top sản phẩm: đủ chỗ cho 6 cột, không ép tên/tiền vỡ dòng */
+    .section-table-responsive .top-products-table {
+        min-width: 780px;
+    }
+
+    /* Cột số liệu: giữ trên 1 dòng */
+    .top-products-table .column-rank,
+    .top-products-table .column-sold,
+    .top-products-table .column-revenue,
+    .top-products-table .column-cost,
+    .top-products-table .column-profit {
+        white-space: nowrap;
+        word-break: normal;
+        overflow-wrap: normal;
+    }
+
+    .top-products-table .column-rank { width: 60px; }
+    .top-products-table .column-sold { width: 84px; }
+    .top-products-table .column-revenue { width: 130px; }
+    .top-products-table .column-cost { width: 116px; }
+    .top-products-table .column-profit { width: 120px; }
+
+    /* Cột tên sản phẩm: xuống dòng tự nhiên, không bẻ từng ký tự */
+    .top-products-table .column-product {
+        min-width: 240px;
+        white-space: normal;
+        word-break: normal;
+        overflow-wrap: break-word;
+        line-height: 1.5;
+    }
+
+    /* Scrollbar gọn theo dark mode, chỉ trong wrapper 2 bảng */
+    .section-table-responsive::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .section-table-responsive::-webkit-scrollbar-track {
+        background: var(--c-card);
+    }
+
+    .section-table-responsive::-webkit-scrollbar-thumb {
+        background: var(--c-border-strong);
+        border-radius: 8px;
+    }
+
+    .section-table-responsive::-webkit-scrollbar-thumb:hover {
+        background: #4b5563;
+    }
+
+    /* Khi xếp dọc (dưới lg): trả card về chiều cao tự nhiên */
+    @media (max-width: 991.98px) {
+        .dashboard-ranking-row > [class*="col-"] {
+            display: block;
+        }
+
+        .dashboard-ranking-row .section-card {
+            height: auto;
+        }
+
+        .dashboard-ranking-row .section-body {
+            display: block;
+        }
+
+        .dashboard-ranking-row .pagination-wrapper {
+            margin-top: 0;
+        }
+    }
+</style>
+<style>
+    /* ===== Admin dashboard layout (ahwuoc style) ===== */
+    .admin-dash .ad-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px 24px;
+        margin-bottom: 20px;
+    }
+    .admin-dash .ad-head .dashboard-title { font-size: 1.75rem; margin-bottom: 4px; }
+    .admin-dash .ad-head .dashboard-title i { width: 40px; height: 40px; font-size: 1.15rem; }
+    .admin-dash .ad-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+    .admin-dash .ad-quick a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--c-border);
+        border-radius: 8px;
+        background: rgba(var(--c-card-rgb), 0.75);
+        color: var(--c-fg-soft) !important;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        transition: border-color .15s ease, background .15s ease, color .15s ease;
+    }
+    .admin-dash .ad-quick a:hover { border-color: var(--c-border-strong); background: var(--c-surface); color: var(--c-fg) !important; }
+
+    .admin-dash .ad-section-label {
+        margin: 0 0 10px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        color: var(--c-fg-subtle) !important;
+    }
+    .admin-dash .ad-kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+        margin-bottom: 28px;
+    }
+    .admin-dash .ad-kpi {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+        padding: 16px 18px;
+        border: 1px solid var(--c-border);
+        border-radius: 12px;
+        background: var(--c-card);
+        color: inherit;
+        text-decoration: none;
+        transition: border-color .15s ease, background .15s ease;
+    }
+    .admin-dash a.ad-kpi:hover { border-color: var(--c-border-strong); background: var(--c-card); }
+    .admin-dash .ad-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .admin-dash .ad-kpi-label {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--c-fg-muted) !important;
+    }
+    .admin-dash .ad-kpi-icon {
+        width: 30px;
+        height: 30px;
+        flex: 0 0 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        border: 1px solid var(--c-border);
+        background: var(--c-surface);
+        color: var(--c-fg-soft);
+        font-size: 15px;
+    }
+    .admin-dash .ad-kpi-value {
+        font-family: var(--bz-font-mono);
+        font-size: 1.55rem;
+        font-weight: 600;
+        line-height: 1.15;
+        letter-spacing: -.02em;
+        color: var(--c-fg);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .admin-dash .ad-kpi.is-positive .ad-kpi-value { color: var(--c-green); }
+    .admin-dash .ad-kpi.is-negative .ad-kpi-value { color: var(--c-red); }
+    .admin-dash .ad-kpi-hint {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--c-fg-subtle) !important;
+    }
+    .admin-dash a.ad-kpi:hover .ad-kpi-hint { color: var(--c-fg-soft) !important; }
+
+    .admin-dash .dashboard-ranking-row { margin-bottom: 0; }
+
+    .admin-dash .ad-settings { margin-top: 28px; }
+    .admin-dash .ad-settings-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .admin-dash .ad-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 0;
+        padding: 4px;
+        list-style: none;
+        border: 1px solid var(--c-border);
+        border-radius: 10px;
+        background: var(--c-surface);
+    }
+    .admin-dash .ad-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--c-fg-muted);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background .15s ease, color .15s ease;
+    }
+    .admin-dash .ad-tab:hover { color: var(--c-fg); }
+    .admin-dash .ad-tab i,
+    .admin-dash .ad-settings-head .section-title i { color: inherit !important; background: none !important; -webkit-text-fill-color: currentColor; }
+    .admin-dash .ad-tab.active { background: var(--c-bg); color: var(--c-fg); box-shadow: 0 0 0 1px var(--c-border); }
+    .admin-dash .ad-state {
+        padding: 1px 7px;
+        border: 1px solid var(--c-border-strong);
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.5;
+        color: var(--c-fg-muted) !important;
+    }
+    .admin-dash .ad-state.on {
+        border-color: rgba(var(--c-green-rgb), .35);
+        background: rgba(var(--c-green-rgb), .08);
+        color: var(--c-green) !important;
+    }
+    .admin-dash .ad-settings .settings-card-body { max-width: 980px; }
+    .admin-dash .ad-settings .settings-card-body.preorder-settings-body { max-width: none; }
+
+    @media (max-width: 767.98px) {
+        .admin-dash .ad-head { align-items: flex-start; }
+        .admin-dash .ad-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .admin-dash .ad-kpi-value { font-size: 1.25rem; }
+        .admin-dash .ad-tabs { width: 100%; }
+        .admin-dash .ad-tab { flex: 1 1 auto; justify-content: center; }
+    }
+</style>
+
+<div class="container py-4 admin-dash">
+    <div class="ad-head">
+        <div>
+            <h2 class="dashboard-title">
+                <i class="bi bi-speedometer2"></i>
+                Dashboard
+            </h2>
+            <p class="dashboard-subtitle">Tổng quan hoạt động hệ thống, đơn hàng, người dùng và doanh thu</p>
+        </div>
+    </div>
+
+    <!-- KPI -->
+    {% set profit_margin = (total_profit / total_revenue * 100) if total_revenue and total_revenue > 0 else none %}
+    <div class="ad-kpis">
+        <a class="ad-kpi" href="{{ url_for('admin.users') }}">
+            <div class="ad-kpi-top"><span class="ad-kpi-label">Người dùng</span><span class="ad-kpi-icon"><i class="bi bi-people"></i></span></div>
+            <div class="ad-kpi-value">{{ total_users }}</div>
+            <span class="ad-kpi-hint">Xem danh sách <i class="bi bi-arrow-right"></i></span>
+        </a>
+        <a class="ad-kpi" href="{{ url_for('admin.products') }}">
+            <div class="ad-kpi-top"><span class="ad-kpi-label">Sản phẩm</span><span class="ad-kpi-icon"><i class="bi bi-box-seam"></i></span></div>
+            <div class="ad-kpi-value">{{ total_products }}</div>
+            <span class="ad-kpi-hint">Quản lý sản phẩm <i class="bi bi-arrow-right"></i></span>
+        </a>
+        <a class="ad-kpi" href="{{ url_for('admin.orders') }}">
+            <div class="ad-kpi-top"><span class="ad-kpi-label">Đơn hàng</span><span class="ad-kpi-icon"><i class="bi bi-receipt"></i></span></div>
+            <div class="ad-kpi-value">{{ total_orders }}</div>
+            <span class="ad-kpi-hint">Xem đơn hàng <i class="bi bi-arrow-right"></i></span>
+        </a>
+        <div class="ad-kpi">
+            <div class="ad-kpi-top"><span class="ad-kpi-label">Doanh thu</span><span class="ad-kpi-icon"><i class="bi bi-currency-dollar"></i></span></div>
+            <div class="ad-kpi-value" title="{{ total_revenue|vn_currency }}đ">{{ total_revenue|vn_currency }}đ</div>
+            <span class="ad-kpi-hint">Từ trước đến nay</span>
+        </div>
+        <div class="ad-kpi">
+            <div class="ad-kpi-top"><span class="ad-kpi-label">Chi phí</span><span class="ad-kpi-icon"><i class="bi bi-wallet2"></i></span></div>
+            <div class="ad-kpi-value" title="{{ total_cost|vn_currency }}đ">{{ total_cost|vn_currency }}đ</div>
+            <span class="ad-kpi-hint">Từ trước đến nay</span>
+        </div>
+        <div class="ad-kpi {% if total_profit < 0 %}is-negative{% elif total_profit > 0 %}is-positive{% endif %}">
+            <div class="ad-kpi-top"><span class="ad-kpi-label">Lợi nhuận</span><span class="ad-kpi-icon"><i class="bi bi-graph-up-arrow"></i></span></div>
+            <div class="ad-kpi-value" title="{{ total_profit|vn_currency }}đ">{{ total_profit|vn_currency }}đ</div>
+            <span class="ad-kpi-hint">{% if profit_margin is not none %}Biên lợi nhuận {{ '%.1f'|format(profit_margin) }}%{% else %}Từ trước đến nay{% endif %}</span>
+        </div>
+    </div>
+
+    <h6 class="ad-section-label">Bảng xếp hạng</h6>
+    <div class="row dashboard-ranking-row">
+        <!-- Top Products -->
+        <div class="col-lg-6">
+            <div class="section-card">
+                <div class="section-header primary">
+                    <h6 class="section-title">
+                        <i class="bi bi-trophy"></i>
+                        Top sản phẩm bán chạy
+                    </h6>
+                </div>
+                <div class="section-body">
+                    <div class="section-filter-wrap">
+                        <form method="GET" action="{{ url_for('admin.dashboard') }}" class="section-filter-form">
+                            <input type="hidden" name="products_page" value="1">
+                            <input type="hidden" name="users_page" value="{{ users_page }}">
+                            <input type="hidden" name="per_page" value="{{ per_page }}">
+                            <div class="section-filter-field">
+                                <label class="section-filter-label" for="topProductsDateFrom">Từ ngày</label>
+                                <input type="date" id="topProductsDateFrom" name="date_from" class="section-filter-input" value="{{ date_from }}">
+                            </div>
+                            <div class="section-filter-field">
+                                <label class="section-filter-label" for="topProductsDateTo">Đến ngày</label>
+                                <input type="date" id="topProductsDateTo" name="date_to" class="section-filter-input" value="{{ date_to }}">
+                            </div>
+                            <div class="section-filter-actions">
+                                <button type="submit" class="section-filter-btn primary">
+                                    <i class="bi bi-funnel-fill"></i>
+                                    Lọc
+                                </button>
+                                <a href="{{ url_for('admin.dashboard', products_page=1, users_page=users_page, per_page=per_page) }}" class="section-filter-btn">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                    Từ trước đến nay
+                                </a>
+                            </div>
+                        </form>
+                        <div class="section-filter-help">Để trống 2 mốc ngày để xem dữ liệu bán chạy từ trước đến nay.</div>
+                    </div>
+                    {% if top_products %}
+                    <div class="section-table-responsive">
+                    <table class="table data-table top-products-table">
+                        <thead>
+                            <tr>
+                                <th class="column-rank">Hạng</th>
+                                <th class="column-product">Sản phẩm</th>
+                                <th class="text-center column-sold">Đã bán</th>
+                                <th class="text-end column-revenue">Doanh thu</th>
+                                <th class="text-end column-cost">Chi phí</th>
+                                <th class="text-end column-profit">Lợi nhuận</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in top_products %}
+                            {% set rank = (products_page - 1) * per_page + loop.index %}
+                            {% set prod_revenue = p[2] or 0 %}
+                            {% set prod_cost = p[3] or 0 %}
+                            {% set prod_profit = prod_revenue - prod_cost %}
+                            <tr>
+                                <td class="column-rank">
+                                    <span class="rank-badge {% if rank == 1 %}top-1{% elif rank == 2 %}top-2{% elif rank == 3 %}top-3{% else %}other{% endif %}">
+                                        {{ rank }}
+                                    </span>
+                                </td>
+                                <td class="column-product"><strong>{{ p[0] }}</strong></td>
+                                <td class="text-center column-sold">{{ p[1] }}</td>
+                                <td class="text-end revenue-text column-revenue">{{ prod_revenue|vn_currency }}đ</td>
+                                <td class="text-end column-cost" style="color: var(--c-fg-muted);">{{ prod_cost|vn_currency }}đ</td>
+                                <td class="text-end column-profit {% if prod_profit < 0 %}text-danger{% else %}text-success{% endif %}" style="font-weight: 700;">{{ prod_profit|vn_currency }}đ</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    </div>
+                    {% if top_products_pages > 1 %}
+                    <div class="pagination-wrapper">
+                        <div class="pagination-info">
+                            <i class="bi bi-list-ul"></i>
+                            <span>Tổng <strong>{{ total_top_products }}</strong> sản phẩm</span>
+                        </div>
+
+                        <div class="pagination-actions">
+                            <div class="page-size-control">
+                                <button type="button" class="page-size-toggle" aria-expanded="false">
+                                    <i class="bi bi-sliders"></i>
+                                    <span>{{ per_page }}</span>
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="page-size-menu" hidden>
+                                    <a href="{{ url_for('admin.dashboard', products_page=1, users_page=users_page, per_page=25, date_from=date_from, date_to=date_to) }}" class="page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                                    <a href="{{ url_for('admin.dashboard', products_page=1, users_page=users_page, per_page=50, date_from=date_from, date_to=date_to) }}" class="page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                                    <a href="{{ url_for('admin.dashboard', products_page=1, users_page=users_page, per_page=100, date_from=date_from, date_to=date_to) }}" class="page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                                    <a href="{{ url_for('admin.dashboard', products_page=1, users_page=users_page, per_page=200, date_from=date_from, date_to=date_to) }}" class="page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                                </div>
+                            </div>
+
+                            <ul class="pagination-custom">
+                                <li class="page-item{% if products_page <= 1 %} disabled{% endif %}">
+                                    {% if products_page > 1 %}
+                                    <a class="page-link" href="{{ url_for('admin.dashboard', products_page=products_page-1, users_page=users_page, per_page=per_page, date_from=date_from, date_to=date_to) }}"><i class="bi bi-chevron-left"></i></a>
+                                    {% else %}
+                                    <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                                    {% endif %}
+                                </li>
+                                {% for pg in range(1, top_products_pages + 1) %}
+                                {% if pg <= 3 or pg == top_products_pages or (pg >= products_page - 1 and pg <= products_page + 1) %}
+                                <li class="page-item{% if pg == products_page %} active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('admin.dashboard', products_page=pg, users_page=users_page, per_page=per_page, date_from=date_from, date_to=date_to) }}">{{ pg }}</a>
+                                </li>
+                                {% elif pg == 4 or pg == top_products_pages - 1 %}
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                                {% endif %}
+                                {% endfor %}
+                                <li class="page-item{% if products_page >= top_products_pages %} disabled{% endif %}">
+                                    {% if products_page < top_products_pages %}
+                                    <a class="page-link" href="{{ url_for('admin.dashboard', products_page=products_page+1, users_page=users_page, per_page=per_page, date_from=date_from, date_to=date_to) }}"><i class="bi bi-chevron-right"></i></a>
+                                    {% else %}
+                                    <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                                    {% endif %}
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <p class="text-muted text-center mb-0">Chưa có dữ liệu</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Users -->
+        <div class="col-lg-6">
+            <div class="section-card">
+                <div class="section-header success with-action">
+                    <h6 class="section-title">
+                        <i class="bi bi-star"></i>
+                        Top khách hàng
+                    </h6>
+                    <form method="POST" action="{{ url_for('admin.fix_negative_balance') }}"
+                          onsubmit="return confirm('Trừ phần chi vượt nạp khỏi số dư của các user bị lệch (không xuống dưới 0)?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="section-header-action">
+                            <i class="bi bi-arrow-counterclockwise"></i> Fix balance âm
+                        </button>
+                    </form>
+                </div>
+                <div class="section-body">
+                    {% if top_users %}
+                    <div class="section-table-responsive">
+                    <table class="table data-table top-users-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 60px;">Hạng</th>
+                                <th>Username</th>
+                                <th class="text-center" style="width: 100px;">Đơn hàng</th>
+                                <th class="text-end" style="width: 130px;">Tổng chi</th>
+                                <th class="text-end" style="width: 120px;">Số dư</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in top_users %}
+                            {% set rank = (users_page - 1) * per_page + loop.index %}
+                            <tr>
+                                <td>
+                                    <span class="rank-badge {% if rank == 1 %}top-1{% elif rank == 2 %}top-2{% elif rank == 3 %}top-3{% else %}other{% endif %}">
+                                        {{ rank }}
+                                    </span>
+                                </td>
+                                <td><strong>{{ u[0] }}</strong></td>
+                                <td class="text-center">{{ u[2] }}</td>
+                                <td class="text-end revenue-text">{{ u[1]|vn_currency }}đ</td>
+                                <td class="text-end" style="color: var(--c-fg-muted);">{% if u[4] == 'admin' %}Vô hạn{% else %}{{ u[3]|vn_currency }}đ{% endif %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    </div>
+                    {% if top_users_pages > 1 %}
+                    <div class="pagination-wrapper">
+                        <div class="pagination-info">
+                            <i class="bi bi-list-ul"></i>
+                            <span>Tổng <strong>{{ total_top_users }}</strong> khách hàng</span>
+                        </div>
+
+                        <div class="pagination-actions">
+                            <div class="page-size-control">
+                                <button type="button" class="page-size-toggle" aria-expanded="false">
+                                    <i class="bi bi-sliders"></i>
+                                    <span>{{ per_page }}</span>
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="page-size-menu" hidden>
+                                    <a href="{{ url_for('admin.dashboard', users_page=1, products_page=products_page, per_page=25, date_from=date_from, date_to=date_to) }}" class="page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                                    <a href="{{ url_for('admin.dashboard', users_page=1, products_page=products_page, per_page=50, date_from=date_from, date_to=date_to) }}" class="page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                                    <a href="{{ url_for('admin.dashboard', users_page=1, products_page=products_page, per_page=100, date_from=date_from, date_to=date_to) }}" class="page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                                    <a href="{{ url_for('admin.dashboard', users_page=1, products_page=products_page, per_page=200, date_from=date_from, date_to=date_to) }}" class="page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                                </div>
+                            </div>
+
+                            <ul class="pagination-custom">
+                                <li class="page-item{% if users_page <= 1 %} disabled{% endif %}">
+                                    {% if users_page > 1 %}
+                                    <a class="page-link" href="{{ url_for('admin.dashboard', users_page=users_page-1, products_page=products_page, per_page=per_page, date_from=date_from, date_to=date_to) }}"><i class="bi bi-chevron-left"></i></a>
+                                    {% else %}
+                                    <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                                    {% endif %}
+                                </li>
+                                {% for pg in range(1, top_users_pages + 1) %}
+                                {% if pg <= 3 or pg == top_users_pages or (pg >= users_page - 1 and pg <= users_page + 1) %}
+                                <li class="page-item{% if pg == users_page %} active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('admin.dashboard', users_page=pg, products_page=products_page, per_page=per_page, date_from=date_from, date_to=date_to) }}">{{ pg }}</a>
+                                </li>
+                                {% elif pg == 4 or pg == top_users_pages - 1 %}
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                                {% endif %}
+                                {% endfor %}
+                                <li class="page-item{% if users_page >= top_users_pages %} disabled{% endif %}">
+                                    {% if users_page < top_users_pages %}
+                                    <a class="page-link" href="{{ url_for('admin.dashboard', users_page=users_page+1, products_page=products_page, per_page=per_page, date_from=date_from, date_to=date_to) }}"><i class="bi bi-chevron-right"></i></a>
+                                    {% else %}
+                                    <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                                    {% endif %}
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <p class="text-muted text-center mb-0">Chưa có dữ liệu</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings (tabs) -->
+    <section class="section-card ad-settings" id="adminSettings">
+        <div class="section-header ad-settings-head">
+            <h6 class="section-title"><i class="bi bi-sliders"></i> Cài đặt hệ thống</h6>
+            <ul class="nav ad-tabs" role="tablist">
+                <li role="presentation"><button type="button" class="ad-tab active" role="tab" data-bs-toggle="tab" data-bs-target="#adTabDeposit" aria-controls="adTabDeposit" aria-selected="true"><i class="bi bi-key-fill"></i>Nạp tiền MB Bank</button></li>
+                <li role="presentation"><button type="button" class="ad-tab" role="tab" data-bs-toggle="tab" data-bs-target="#adTabTimeAcc" aria-controls="adTabTimeAcc" aria-selected="false"><i class="bi bi-hourglass-split"></i>Time acc <span class="ad-state {% if time_acc_config and time_acc_config.enabled %}on{% endif %}">{% if time_acc_config and time_acc_config.enabled %}Bật{% else %}Tắt{% endif %}</span></button></li>
+                <li role="presentation"><button type="button" class="ad-tab" role="tab" data-bs-toggle="tab" data-bs-target="#adTabPreorder" aria-controls="adTabPreorder" aria-selected="false"><i class="bi bi-clock-history"></i>Đặt trước <span class="ad-state {% if preorder_config and preorder_config.enabled %}on{% endif %}">{% if preorder_config and preorder_config.enabled %}Bật{% else %}Tắt{% endif %}</span></button></li>
+            </ul>
+        </div>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="adTabDeposit" role="tabpanel">
+        <div class="settings-card-body">
+            <form method="POST" action="{{ url_for('admin.update_deposit_token') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="time-acc-admin-stack">
+                    <div>
+                        <label for="depositApiToken" class="settings-label">Token API lịch sử giao dịch</label>
+                        <input
+                            type="text"
+                            class="settings-input"
+                            id="depositApiToken"
+                            name="deposit_api_token"
+                            value="{{ deposit_api_token }}"
+                            autocomplete="off"
+                            spellcheck="false"
+                            required
+                        >
+                        <div class="settings-help">Lưu xong sẽ áp dụng ngay cho phần nạp tiền.</div>
+                    </div>
+                    <button type="submit" class="settings-save-btn">
+                        <i class="bi bi-save me-2"></i>Lưu cài đặt
+                    </button>
+                </div>
+            </form>
+        </div>
+            </div>
+            <div class="tab-pane fade" id="adTabTimeAcc" role="tabpanel">
+        <div class="settings-card-body">
+            <form method="POST" action="{{ url_for('admin.update_time_acc_settings') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="time-acc-admin-stack">
+                    <label class="time-acc-admin-toggle">
+                        <span class="time-acc-admin-toggle-copy">
+                            <span class="settings-label mb-0">Bật bộ lọc Time acc</span>
+                            <span class="settings-help">Cho phép user lọc tuổi acc khi mua ngay.</span>
+                        </span>
+                        <input type="checkbox" name="time_acc_enabled" class="time-acc-admin-check"
+                               {% if time_acc_config and time_acc_config.enabled %}checked{% endif %}>
+                    </label>
+                    <div class="time-acc-admin-grid">
+                        <div>
+                            <label for="timeAccMinCfg" class="settings-label">Min mặc định (giờ)</label>
+                            <input type="number" step="any" min="0" max="720" class="settings-input"
+                                   id="timeAccMinCfg" name="time_acc_default_min"
+                                   value="{{ time_acc_config.default_min if time_acc_config else 0 }}">
+                            <div class="settings-help">0 = không giới hạn dưới.</div>
+                        </div>
+                        <div>
+                            <label for="timeAccMaxCfg" class="settings-label">Max mặc định (giờ)</label>
+                            <input type="number" step="any" min="1" max="720" class="settings-input"
+                                   id="timeAccMaxCfg" name="time_acc_default_max"
+                                   value="{{ time_acc_config.default_max if time_acc_config else 720 }}">
+                            <div class="settings-help">720 = 30 ngày (mức tối đa).</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="settings-save-btn">
+                        <i class="bi bi-save me-2"></i>Lưu cài đặt
+                    </button>
+                </div>
+            </form>
+        </div>
+            </div>
+            <div class="tab-pane fade" id="adTabPreorder" role="tabpanel">
+        <div class="settings-card-body preorder-settings-body">
+            <style>
+                .settings-card-body.preorder-settings-body {
+                    padding: 24px 28px;
+                    background: var(--c-surface);
+                }
+
+                .settings-card-body .preorder-settings-form,
+                .settings-card-body .preorder-settings-form * {
+                    box-sizing: border-box;
+                }
+
+                .settings-card-body .preorder-settings-form {
+                    width: 100%;
+                    color: var(--c-fg-2);
+                }
+
+                .settings-card-body .preorder-settings-stack {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 20px;
+                }
+
+                .settings-card-body .preorder-settings-section,
+                .settings-card-body .preorder-settings-toggle-card,
+                .settings-card-body .preorder-settings-field,
+                .settings-card-body .preorder-settings-limit-card {
+                    min-width: 0;
+                    border: 1px solid var(--c-border);
+                    border-radius: 16px;
+                    background: var(--c-card);
+                }
+
+                .settings-card-body .preorder-settings-section {
+                    padding: 18px;
+                }
+
+                .settings-card-body .preorder-settings-section-header {
+                    margin-bottom: 16px;
+                }
+
+                .settings-card-body .preorder-settings-section-title {
+                    margin: 0 0 6px;
+                    color: var(--c-fg-3);
+                    font-size: 14px;
+                    font-weight: 700;
+                    letter-spacing: 0.01em;
+                }
+
+                .settings-card-body .preorder-settings-section-description {
+                    margin: 0;
+                    color: var(--c-fg-muted);
+                    font-size: 12.5px;
+                    line-height: 1.6;
+                }
+
+                .settings-card-body .preorder-settings-toggle-card {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) auto;
+                    align-items: center;
+                    gap: 18px;
+                    width: 100%;
+                    padding: 20px;
+                    cursor: pointer;
+                    border-color: rgba(var(--c-fg-rgb), 0.28);
+                    background: rgba(var(--c-fg-rgb), 0.045);
+                    transition: border-color 0.18s ease, background-color 0.18s ease;
+                }
+
+                .settings-card-body .preorder-settings-toggle-card:hover {
+                    border-color: rgba(var(--c-fg-rgb), 0.45);
+                    background: rgba(var(--c-fg-rgb), 0.07);
+                }
+
+                .settings-card-body .preorder-settings-toggle-copy {
+                    min-width: 0;
+                }
+
+                .settings-card-body .preorder-settings-toggle-title,
+                .settings-card-body .preorder-settings-label {
+                    display: block;
+                    margin: 0;
+                    color: var(--c-fg-3);
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    line-height: 1.45;
+                }
+
+                .settings-card-body .preorder-settings-help {
+                    margin-top: 8px;
+                    color: var(--c-fg-muted);
+                    font-size: 12.5px;
+                    line-height: 1.6;
+                    overflow-wrap: anywhere;
+                }
+
+                .settings-card-body .preorder-settings-toggle-control {
+                    position: relative;
+                    display: inline-flex;
+                    flex: 0 0 auto;
+                    width: 46px;
+                    height: 26px;
+                }
+
+                .settings-card-body .preorder-settings-toggle-control input[type="checkbox"] {
+                    position: absolute;
+                    inset: 0;
+                    width: 100%;
+                    height: 100%;
+                    margin: 0;
+                    opacity: 0;
+                    cursor: pointer;
+                    z-index: 2;
+                }
+
+                .settings-card-body .preorder-settings-toggle-slider {
+                    position: absolute;
+                    inset: 0;
+                    border-radius: 999px;
+                    background: var(--c-border-strong);
+                    transition: background-color 0.18s ease, box-shadow 0.18s ease;
+                }
+
+                .settings-card-body .preorder-settings-toggle-slider::after {
+                    content: "";
+                    position: absolute;
+                    top: 3px;
+                    left: 3px;
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 50%;
+                    background: var(--c-fg-2);
+                    transition: transform 0.18s ease, background-color 0.18s ease;
+                }
+
+                .settings-card-body .preorder-settings-toggle-control input[type="checkbox"]:checked + .preorder-settings-toggle-slider {
+                    background: var(--c-fg);
+                }
+
+                .settings-card-body .preorder-settings-toggle-control input[type="checkbox"]:checked + .preorder-settings-toggle-slider::after {
+                    transform: translateX(20px);
+                    background: var(--c-surface);
+                }
+
+                .settings-card-body .preorder-settings-toggle-control input[type="checkbox"]:focus-visible + .preorder-settings-toggle-slider {
+                    box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.22);
+                }
+
+                .settings-card-body .preorder-settings-grid {
+                    display: grid;
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    gap: 16px;
+                }
+
+                .settings-card-body .preorder-settings-field,
+                .settings-card-body .preorder-settings-limit-card {
+                    padding: 17px;
+                    background: var(--c-surface);
+                }
+
+                .settings-card-body .preorder-settings-input {
+                    display: block;
+                    width: 100%;
+                    height: 46px;
+                    margin-top: 10px;
+                    padding: 0 13px;
+                    border: 1px solid var(--c-border-strong);
+                    border-radius: 11px;
+                    outline: none;
+                    background: var(--c-surface);
+                    color: var(--c-fg-2);
+                    font-size: 14px;
+                    line-height: 46px;
+                    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+                }
+
+                .settings-card-body .preorder-settings-input:focus {
+                    border-color: var(--c-fg);
+                    box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.12);
+                    background: var(--c-card);
+                }
+
+                .settings-card-body .preorder-settings-input:disabled {
+                    cursor: not-allowed;
+                    opacity: 0.62;
+                    background: var(--c-border);
+                }
+
+                .settings-card-body .preorder-settings-limit-grid {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 16px;
+                }
+
+                .settings-card-body .preorder-settings-field + .preorder-settings-field,
+                .settings-card-body .preorder-settings-limit-card + .preorder-settings-limit-card {
+                    margin-top: 0;
+                }
+
+                .settings-card-body .preorder-settings-limit-card {
+                    display: flex;
+                    flex-direction: column;
+                }
+
+                .settings-card-body .preorder-settings-limit-card > .number-stepper {
+                    margin-top: 10px;
+                }
+
+                .settings-card-body .preorder-settings-limit-card > .preorder-settings-help {
+                    margin-top: 8px;
+                    margin-bottom: 0;
+                }
+
+                .settings-card-body .preorder-settings-field {
+                    display: flex;
+                    flex-direction: column;
+                }
+
+                .settings-card-body .preorder-settings-field > .number-stepper {
+                    margin-top: 10px;
+                }
+
+                .settings-card-body .preorder-settings-field > .preorder-settings-help {
+                    margin-top: 8px;
+                    margin-bottom: 0;
+                }
+
+                .settings-card-body .preorder-settings-limit-header {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 14px;
+                    min-width: 0;
+                }
+
+                .settings-card-body .preorder-settings-limit-header .preorder-settings-label {
+                    min-width: 0;
+                    overflow-wrap: anywhere;
+                }
+
+                .settings-card-body .preorder-settings-actions {
+                    display: flex;
+                    justify-content: flex-end;
+                    padding-top: 2px;
+                }
+
+                .settings-card-body .preorder-settings-save-btn {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    min-height: 48px;
+                    padding: 0 26px;
+                    border: 0;
+                    border-radius: 11px;
+                    background: var(--c-fg);
+                    color: var(--c-surface);
+                    font-size: 14px;
+                    font-weight: 700;
+                    line-height: 1;
+                    transition: background-color 0.18s ease, transform 0.08s ease;
+                }
+
+                .settings-card-body .preorder-settings-save-btn:hover {
+                    background: var(--c-fg-2);
+                    color: var(--c-surface);
+                }
+
+                .settings-card-body .preorder-settings-save-btn:active {
+                    transform: translateY(1px);
+                }
+
+                .settings-card-body .preorder-settings-save-btn:focus-visible {
+                    outline: none;
+                    box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.2);
+                }
+
+                @media (max-width: 1199.98px) {
+                    .settings-card-body .preorder-settings-grid {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                    }
+                }
+
+                @media (max-width: 991.98px) {
+                    .settings-card-body .preorder-settings-grid {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                    }
+
+                    .settings-card-body .preorder-settings-toggle-card {
+                        width: 100%;
+                    }
+                }
+
+                @media (max-width: 767.98px) {
+                    .settings-card-body .preorder-settings-grid,
+                    .settings-card-body .preorder-settings-limit-grid {
+                        grid-template-columns: 1fr;
+                    }
+
+                    .settings-card-body .preorder-settings-toggle-card {
+                        grid-template-columns: minmax(0, 1fr) auto;
+                        align-items: start;
+                    }
+                }
+
+                @media (max-width: 575.98px) {
+                    .settings-card-body.preorder-settings-body {
+                        padding: 16px;
+                    }
+
+                    .settings-card-body .preorder-settings-stack {
+                        gap: 16px;
+                    }
+
+                    .settings-card-body .preorder-settings-section,
+                    .settings-card-body .preorder-settings-toggle-card,
+                    .settings-card-body .preorder-settings-field,
+                    .settings-card-body .preorder-settings-limit-card {
+                        border-radius: 14px;
+                    }
+
+                    .settings-card-body .preorder-settings-section,
+                    .settings-card-body .preorder-settings-toggle-card,
+                    .settings-card-body .preorder-settings-field,
+                    .settings-card-body .preorder-settings-limit-card {
+                        padding: 16px;
+                    }
+
+                    .settings-card-body .preorder-settings-actions,
+                    .settings-card-body .preorder-settings-save-btn {
+                        width: 100%;
+                    }
+                }
+            </style>
+
+            <form method="POST" action="/admin/settings/preorder" class="preorder-settings-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="preorder-settings-stack">
+                    <label class="preorder-settings-toggle-card">
+                        <span class="preorder-settings-toggle-copy">
+                            <span class="preorder-settings-toggle-title">Bật tính năng đặt trước</span>
+                            <span class="preorder-settings-help">Sản phẩm hết hàng sẽ hiện nút "Đặt trước".</span>
+                        </span>
+                        <span class="preorder-settings-toggle-control">
+                            <input type="checkbox" name="preorder_enabled" value="1"
+                                   {% if preorder_config and preorder_config.enabled %}checked{% endif %}>
+                            <span class="preorder-settings-toggle-slider"></span>
+                        </span>
+                    </label>
+
+                    <div class="preorder-settings-section">
+                        <div class="preorder-settings-grid">
+                            <div class="preorder-settings-field">
+                                <label for="preorderMinQty" class="preorder-settings-label">Số lượng đặt trước tối thiểu</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    class="settings-input preorder-settings-input"
+                                    id="preorderMinQty"
+                                    name="preorder_min_qty"
+                                    value="{{ preorder_config.min_qty if preorder_config else 1 }}"
+                                    required
+                                >
+                                <div class="preorder-settings-help">Mặc định 1. Áp dụng chung toàn hệ thống.</div>
+                            </div>
+                            <div class="preorder-settings-field">
+                                <label for="preorderMaxQty" class="preorder-settings-label">Số lượng đặt trước tối đa</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    class="settings-input preorder-settings-input"
+                                    id="preorderMaxQty"
+                                    name="preorder_max_qty"
+                                    value="{{ preorder_config.max_qty if preorder_config else 50 }}"
+                                    required
+                                >
+                                <div class="preorder-settings-help">Mặc định 50. Phải lớn hơn hoặc bằng số tối thiểu.</div>
+                            </div>
+                            <div class="preorder-settings-field">
+                                <label for="preorderMaxPerUser" class="preorder-settings-label">Số đơn đặt trước tối đa / người</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    class="settings-input preorder-settings-input"
+                                    id="preorderMaxPerUser"
+                                    name="preorder_max_per_user"
+                                    value="{{ preorder_config.max_per_user if preorder_config else 1 }}"
+                                    required
+                                >
+                                <div class="preorder-settings-help">Mặc định 1. Số đơn đặt trước đang chờ tối đa mỗi khách được giữ cùng lúc.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="preorder-settings-section">
+                        <div class="preorder-settings-limit-grid">
+                            <div class="preorder-settings-limit-card">
+                                <label class="preorder-settings-limit-header">
+                                    <span class="preorder-settings-label">Giới hạn theo TỔNG SỐ ĐƠN đang chờ</span>
+                                    <span class="preorder-settings-toggle-control">
+                                        <input type="checkbox" name="preorder_limit_orders_enabled" value="1"
+                                               {% if preorder_config and preorder_config.limit_orders_enabled %}checked{% endif %}>
+                                        <span class="preorder-settings-toggle-slider"></span>
+                                    </span>
+                                </label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    class="settings-input preorder-settings-input"
+                                    name="preorder_max_waiting_orders"
+                                    value="{{ preorder_config.max_waiting_orders if preorder_config else 5 }}"
+                                >
+                                <div class="preorder-settings-help">Mặc định 5. Khi tổng số đơn đặt trước đang chờ toàn hệ thống đạt mức này thì ngừng nhận đặt trước.</div>
+                            </div>
+                            <div class="preorder-settings-limit-card">
+                                <label class="preorder-settings-limit-header">
+                                    <span class="preorder-settings-label">Giới hạn theo TỔNG SỐ ACC đang chờ</span>
+                                    <span class="preorder-settings-toggle-control">
+                                        <input type="checkbox" name="preorder_limit_accounts_enabled" value="1"
+                                               {% if preorder_config and preorder_config.limit_accounts_enabled %}checked{% endif %}>
+                                        <span class="preorder-settings-toggle-slider"></span>
+                                    </span>
+                                </label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    class="settings-input preorder-settings-input"
+                                    name="preorder_max_waiting_accounts"
+                                    value="{{ preorder_config.max_waiting_accounts if preorder_config else 100 }}"
+                                >
+                                <div class="preorder-settings-help">Mặc định 100. Khi tổng số acc (chưa giao) của các đơn đặt trước đang chờ đạt mức này thì ngừng nhận đặt trước. Bật 1 trong 2 hoặc cả hai chế độ.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="preorder-settings-actions">
+                        <button type="submit" class="settings-save-btn preorder-settings-save-btn">
+                            <i class="bi bi-save me-2"></i>Lưu cấu hình đặt trước
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+            </div>
+        </div>
+    </section>
+</div>
+<script>
+    // Nhớ tab cài đặt đang mở (kể cả sau khi bấm Lưu và trang tải lại).
+    document.addEventListener('DOMContentLoaded', function () {
+        var KEY = 'adminSettingsTab';
+        var tabs = document.querySelectorAll('#adminSettings [data-bs-toggle="tab"]');
+        tabs.forEach(function (btn) {
+            btn.addEventListener('shown.bs.tab', function () {
+                try { localStorage.setItem(KEY, btn.getAttribute('data-bs-target')); } catch (e) {}
+            });
+        });
+        var saved = null;
+        try { saved = localStorage.getItem(KEY); } catch (e) {}
+        if (saved && window.bootstrap) {
+            var target = document.querySelector('#adminSettings [data-bs-target="' + saved + '"]');
+            if (target) bootstrap.Tab.getOrCreateInstance(target).show();
+        }
+    });
+</script>
+{% endblock %}

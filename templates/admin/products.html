@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản lý Sản phẩm - Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-box-seam"></i> Quản lý Sản phẩm</h2>
+        <a href="{{ url_for('admin.add_product') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Thêm Sản phẩm
+        </a>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 60px;">Ảnh</th>
+                            <th>Tên sản phẩm</th>
+                            <th>Danh mục</th>
+                            <th class="text-end">Giá</th>
+                            <th class="text-center">Tồn kho</th>
+                            <th>Ngày tạo</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products.items %}
+                        <tr>
+                            <td>
+                                {% if product.image %}
+                                <img src="{{ product.image }}" alt="{{ product.name }}" 
+                                     style="width: 50px; height: 50px; object-fit: cover;" class="rounded">
+                                {% else %}
+                                <div class="bg-light rounded d-flex align-items-center justify-content-center" 
+                                     style="width: 50px; height: 50px;">
+                                    <i class="bi bi-image text-muted"></i>
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ product.name }}</strong>
+                            </td>
+                            <td>
+                                {% if product.cat %}
+                                <span class="badge bg-secondary">{{ product.cat.name }}</span>
+                                {% elif product.category %}
+                                <span class="badge bg-secondary">{{ product.category }}</span>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-primary fw-bold">{{ product.price|vn_currency }}đ</td>
+                            <td class="text-center">
+                                {% if product.stock > 0 %}
+                                <span class="badge bg-success">{{ product.stock }}</span>
+                                {% else %}
+                                <span class="badge bg-danger">Hết</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ product.created_at|vn_date }}</td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('admin.edit_product', product_id=product.id) }}" 
+                                       class="btn btn-outline-primary" title="Sửa">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form method="POST" action="{{ url_for('admin.delete_product', product_id=product.id) }}"
+                                          class="d-inline" onsubmit="return confirm('Bạn có chắc muốn xóa sản phẩm này?')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-outline-danger" title="Xóa">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if products.pages > 1 %}
+            <div class="pagination-wrapper">
+                <div class="pagination-info">
+                    <i class="bi bi-list-ul"></i>
+                    <span>
+                        Hiển thị
+                        <strong>{{ (products.page - 1) * per_page + 1 }}</strong>–
+                        <strong>{{ [(products.page - 1) * per_page + products.items|length, products.total]|min }}</strong>
+                        /
+                        <strong>{{ products.total }}</strong>
+                        sản phẩm
+                    </span>
+                </div>
+
+                <div class="pagination-actions">
+                    <div class="page-size-control">
+                        <button type="button" class="page-size-toggle" aria-expanded="false">
+                            <i class="bi bi-sliders"></i>
+                            <span>{{ per_page }}</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                        <div class="page-size-menu" hidden>
+                            <a href="{{ url_for('admin.products', page=1, per_page=25) }}" class="page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                            <a href="{{ url_for('admin.products', page=1, per_page=50) }}" class="page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                            <a href="{{ url_for('admin.products', page=1, per_page=100) }}" class="page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                            <a href="{{ url_for('admin.products', page=1, per_page=200) }}" class="page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                        </div>
+                    </div>
+
+                    <ul class="pagination-custom">
+                        <li class="page-item{% if not products.has_prev %} disabled{% endif %}">
+                            {% if products.has_prev %}
+                            <a class="page-link" href="{{ url_for('admin.products', page=products.prev_num, per_page=per_page) }}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                            {% else %}
+                            <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                            {% endif %}
+                        </li>
+                        {% for p in range(1, products.pages + 1) %}
+                        <li class="page-item{% if products.page == p %} active{% endif %}">
+                            <a class="page-link" href="{{ url_for('admin.products', page=p, per_page=per_page) }}">{{ p }}</a>
+                        </li>
+                        {% endfor %}
+                        <li class="page-item{% if not products.has_next %} disabled{% endif %}">
+                            {% if products.has_next %}
+                            <a class="page-link" href="{{ url_for('admin.products', page=products.next_num, per_page=per_page) }}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                            {% else %}
+                            <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                            {% endif %}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

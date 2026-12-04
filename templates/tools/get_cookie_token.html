@@ -1,0 +1,1703 @@
+{% extends "base.html" %}
+
+{% block title %}Get Cookie|Token - Tools{% endblock %}
+
+{% block content %}
+<div class="tool-detail-page">
+    <div class="tool-shell">
+        <div class="tool-detail-card">
+            <a href="/tools" class="tool-back-link">
+                <i class="bi bi-arrow-left"></i> Quay lại Tools
+            </a>
+
+            <div class="tool-detail-header">
+                <div class="tool-title-wrap">
+                    <div class="tool-title-icon">
+                        <i class="bi bi-key"></i>
+                    </div>
+                    <div>
+                        <h1 class="tool-detail-title">Get Cookie|Token</h1>
+                        <p class="tool-detail-desc">Đăng nhập Facebook để lấy Token và Cookie. Hỗ trợ đăng nhập 2FA.</p>
+                    </div>
+                </div>
+                <span class="tool-status-badge">
+                    <i class="bi bi-shield-lock"></i>
+                    Tool
+                </span>
+            </div>
+
+            <div class="cookie-token-form">
+                <div class="account-mode-tabs" role="tablist" aria-label="Chế độ lấy Cookie và Token">
+                    <button type="button" class="account-mode-tab active" id="singleAccountTab"
+                        role="tab" aria-selected="true" aria-controls="singleAccountPanel"
+                        onclick="switchAccountMode('single')">
+                        <i class="bi bi-person"></i> Lấy 1 tài khoản
+                    </button>
+                    <button type="button" class="account-mode-tab" id="bulkAccountTab"
+                        role="tab" aria-selected="false" aria-controls="bulkAccountPanel"
+                        onclick="switchAccountMode('bulk')">
+                        <i class="bi bi-people"></i> Lấy nhiều tài khoản
+                    </button>
+                </div>
+
+                <!-- Proxy (giống tool Bình luận) -->
+                <div class="proxy-block">
+                    <div class="field-head-modern field-head-proxy">
+                        <label for="proxyKeys" class="field-title-main">
+                            <span class="field-title-text" id="proxyKeysTitle">KIOTPROXY KEYS:</span>
+                        </label>
+                        <div class="field-head-actions field-head-actions-wrap">
+                            <a href="https://app.kiotproxy.com/register?ref=VAK0MBYOFT" class="buy-link-inline" id="proxyBuyLink" target="_blank" rel="noopener noreferrer">Mua tại đây</a>
+                            <label class="toggle-wrap field-head-toggle" for="useProxy">
+                                <input type="checkbox" class="toggle-input" id="useProxy">
+                                <span class="toggle-track"></span>
+                                <span class="toggle-label">Dùng proxy</span>
+                            </label>
+                            <label class="toggle-wrap field-head-toggle" for="useStaticProxy">
+                                <input type="checkbox" class="toggle-input" id="useStaticProxy">
+                                <span class="toggle-track"></span>
+                                <span class="toggle-label">ip:port:user:pass</span>
+                            </label>
+                        </div>
+                    </div>
+                    <textarea class="form-control proxy-keys-input" id="proxyKeys" rows="3" placeholder="Mỗi key một dòng..."></textarea>
+                    <div class="form-text" id="proxyKeysHint">Nhập danh sách key KiotProxy, mỗi dòng một key. Khi bật Dùng proxy, các tài khoản được chia đều lần lượt cho từng key.</div>
+                </div>
+
+                <div class="account-mode-panel active" id="singleAccountPanel" role="tabpanel" aria-labelledby="singleAccountTab">
+                    <label for="inputStr" class="form-label">Dữ liệu đăng nhập</label>
+                    <textarea class="form-control" id="inputStr" rows="5"
+                        placeholder="uid hoặc email|password|c_user=...;xs=...;datr=...;fr=...
+uid hoặc email|password|2fa|c_user=...;xs=...;datr=...;fr=...
+
+Vẫn cho chạy nếu không có cookie:
+uid hoặc email|password
+uid hoặc email|password|2fa"></textarea>
+                    <div class="form-text">Khuyến nghị luôn nhập kèm cookie có datr để tăng tỉ lệ thành công. Vẫn có thể chạy nếu không có cookie.</div>
+
+                    <div class="tool-actions">
+                        <button type="button" class="btn-primary-action" id="btnLogin" onclick="handleLogin('single')">
+                            <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+                        </button>
+                        <button type="button" class="btn-secondary-action" onclick="clearResult('inputStr')">
+                            <i class="bi bi-arrow-clockwise"></i> Xóa
+                        </button>
+                    </div>
+                </div>
+
+                <div class="account-mode-panel" id="bulkAccountPanel" role="tabpanel" aria-labelledby="bulkAccountTab" hidden>
+                    <label for="bulkInputStr" class="form-label">Danh sách đăng nhập</label>
+                    <textarea class="form-control" id="bulkInputStr" rows="8"
+                        placeholder="uid1|password1|c_user=...;xs=...;datr=...;fr=...
+uid2|password2|2fa2|c_user=...;xs=...;datr=...;fr=...
+
+Vẫn cho chạy nếu không có cookie:
+uid3|password3
+uid4|password4|2fa4"></textarea>
+                    <div class="form-text">Mỗi tài khoản một dòng. Khuyến nghị luôn nhập kèm cookie có datr để tăng tỉ lệ thành công.</div>
+
+                    <div class="tool-actions">
+                        <button type="button" class="btn-primary-action" id="btnBulkLogin" onclick="handleLogin('bulk')">
+                            <i class="bi bi-people-fill"></i> Lấy nhiều tài khoản
+                        </button>
+                        <button type="button" class="btn-secondary-action" onclick="clearResult('bulkInputStr')">
+                            <i class="bi bi-arrow-clockwise"></i> Xóa
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="loading-panel" id="loadingSection" style="display: none;">
+                <div class="loading-content">
+                    <div class="loading-spinner"></div>
+                    <span class="loading-text">Đang đăng nhập... (có thể mất 30-60 giây nếu cần unlock)</span>
+                </div>
+            </div>
+
+            <div class="error-panel" id="errorSection" style="display: none;">
+                <div class="error-content">
+                    <div class="error-header">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>Lỗi</span>
+                    </div>
+                    <p class="error-message" id="errorMessage"></p>
+                </div>
+            </div>
+
+            <div class="result-panel" id="resultSection" style="display: none;">
+                <div class="result-header">
+                    <h5 class="result-title">
+                        <i class="bi bi-check-circle-fill"></i> Kết quả
+                    </h5>
+                </div>
+                <div id="resultContent"></div>
+            </div>
+
+            <div class="toast-container-custom" id="warningToastContainer"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* ============================================
+   BINANCE-STYLE TOOL PAGE
+   ============================================ */
+
+.tool-detail-page {
+    min-height: calc(100vh - 80px);
+    background: var(--c-bg);
+    color: var(--c-fg-2);
+    padding: 32px 0 56px;
+}
+
+.tool-shell {
+    width: min(1120px, calc(100% - 32px));
+    margin: 0 auto;
+}
+
+.tool-detail-card {
+    border: 1px solid rgba(234, 236, 239, 0.08);
+    border-radius: 16px;
+    background: var(--c-card);
+    color: var(--c-fg-2);
+    padding: 24px;
+}
+
+.tool-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--c-fg-muted-2);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 18px;
+    transition: color 0.16s ease;
+}
+
+.tool-back-link:hover {
+    color: var(--c-fg);
+}
+
+.tool-detail-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid rgba(234, 236, 239, 0.08);
+    margin-bottom: 22px;
+}
+
+.tool-title-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.tool-title-icon {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    color: var(--c-fg);
+    font-size: 22px;
+}
+
+.tool-detail-title {
+    color: var(--c-white);
+    font-size: 26px;
+    line-height: 1.25;
+    font-weight: 700;
+    margin: 0 0 6px;
+    letter-spacing: -0.2px;
+}
+
+.tool-detail-desc {
+    color: var(--c-fg-muted);
+    font-size: 14px;
+    line-height: 1.55;
+    margin: 0;
+    max-width: 720px;
+}
+
+.tool-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    padding: 7px 10px;
+    border-radius: 999px;
+    background: rgba(var(--c-fg-rgb), 0.1);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.18);
+    color: var(--c-fg);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Form Panel */
+.cookie-token-form {
+    border: 1px solid rgba(234, 236, 239, 0.08);
+    border-radius: 14px;
+    background: var(--c-surface);
+    padding: 18px;
+    margin-bottom: 22px;
+}
+
+.account-mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 20px;
+    padding: 4px;
+    background: var(--c-bg);
+    border: 1px solid var(--c-border);
+    border-radius: 10px;
+}
+
+.account-mode-tab {
+    display: inline-flex;
+    min-width: 0;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 12px;
+    color: var(--c-fg-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+}
+
+.account-mode-tab:hover {
+    color: var(--c-fg-2);
+    background: var(--c-surface);
+}
+
+.account-mode-tab.active {
+    color: var(--c-surface);
+    background: var(--c-fg);
+    border-color: var(--c-fg);
+}
+
+.account-mode-tab:focus-visible {
+    outline: 2px solid rgba(var(--c-fg-rgb), 0.35);
+    outline-offset: 2px;
+}
+
+.account-mode-panel:not(.active) {
+    display: none;
+}
+
+.cookie-token-form .form-label {
+    display: block;
+    color: var(--c-fg-2);
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.cookie-token-form .form-control {
+    width: 100%;
+    min-height: 120px;
+    background: var(--c-bg);
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+    color: var(--c-fg-2);
+    font-size: 13px;
+    line-height: 1.55;
+    font-family: "JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+    padding: 12px 14px;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.cookie-token-form .form-control::placeholder {
+    color: var(--c-fg-muted-2);
+}
+
+.cookie-token-form .form-control:focus {
+    background: var(--c-bg);
+    border-color: var(--c-fg);
+    color: var(--c-white);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.12);
+}
+
+.cookie-token-form .form-text {
+    color: var(--c-fg-muted-2);
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+/* ─── Proxy block (đồng bộ giao diện tool Bình luận) ─────────── */
+.proxy-block {
+    margin-bottom: 20px;
+}
+.field-head-proxy {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 8px;
+    box-sizing: border-box;
+    background: linear-gradient(135deg, var(--c-bg), rgba(var(--c-fg-rgb), .045));
+    border: 1px solid rgba(var(--c-white-rgb), .11);
+    border-radius: 12px;
+}
+.field-head-proxy > .field-title-main {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 0 6px;
+    margin: 0;
+    cursor: pointer;
+}
+.field-head-proxy .field-title-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--c-white);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .095em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+}
+.field-head-proxy .field-title-text::before {
+    content: '';
+    width: 4px;
+    height: 20px;
+    border-radius: 4px;
+    background: var(--c-fg);
+    box-shadow: 0 0 12px rgba(var(--c-fg-rgb), .5);
+}
+.field-head-proxy .field-head-actions-wrap {
+    flex: 1 1 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+    padding: 4px;
+    background: rgba(var(--c-bg-rgb), .22);
+    border: 1px solid rgba(var(--c-white-rgb), .06);
+    border-radius: 10px;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.field-head-proxy .field-head-actions-wrap::-webkit-scrollbar { display: none; }
+.field-head-proxy .field-head-actions-wrap > * { flex: 0 0 auto; }
+.field-head-proxy .field-head-actions-wrap > :first-child { margin-left: auto; }
+.field-head-proxy .buy-link-inline,
+.field-head-proxy .field-head-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 5px 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    white-space: nowrap;
+    font-size: 12px;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+.field-head-proxy .buy-link-inline {
+    gap: 5px;
+    color: var(--c-fg);
+    background: rgba(var(--c-fg-rgb), .1);
+    border-color: rgba(var(--c-fg-rgb), .2);
+    text-decoration: none;
+    font-weight: 600;
+}
+.field-head-proxy .buy-link-inline::before { content: '↗'; font-size: 14px; line-height: 1; }
+.field-head-proxy .buy-link-inline:hover {
+    background: rgba(var(--c-fg-rgb), .18);
+    border-color: rgba(var(--c-fg-rgb), .38);
+    transform: translateY(-1px);
+}
+.field-head-proxy .field-head-toggle {
+    gap: 7px;
+    margin: 0;
+    cursor: pointer;
+    background: rgba(var(--c-bg-rgb), .3);
+    border-color: rgba(var(--c-white-rgb), .08);
+}
+.field-head-proxy .field-head-toggle:hover {
+    background: rgba(var(--c-white-rgb), .06);
+}
+.field-head-proxy .field-head-toggle:has(.toggle-input:checked) {
+    background: rgba(var(--c-fg-rgb), .1);
+    border-color: rgba(var(--c-fg-rgb), .3);
+}
+.field-head-proxy .toggle-input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.field-head-proxy .toggle-track {
+    position: relative;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 18px;
+    border-radius: 999px;
+    background: rgba(var(--c-white-rgb), .14);
+    transition: background-color .18s ease;
+}
+.field-head-proxy .toggle-track::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--c-white);
+    transition: transform .18s ease;
+}
+.field-head-proxy .toggle-input:checked + .toggle-track { background: var(--c-fg); }
+.field-head-proxy .toggle-input:checked + .toggle-track::after { transform: translateX(14px); }
+.field-head-proxy .toggle-input:focus-visible + .toggle-track {
+    outline: 2px solid rgba(var(--c-fg-rgb), .35);
+    outline-offset: 2px;
+}
+.field-head-proxy .toggle-label {
+    color: var(--c-fg-2);
+    font-size: 11.5px;
+    line-height: 1.15;
+}
+.cookie-token-form .proxy-keys-input {
+    min-height: 76px;
+}
+.proxy-block.proxy-off .proxy-keys-input {
+    opacity: .6;
+}
+@media (max-width: 768px) {
+    .field-head-proxy { flex-wrap: wrap; }
+    .field-head-proxy > .field-title-main { flex-basis: 100%; }
+    .field-head-proxy .field-head-actions-wrap { width: 100%; }
+}
+
+/* Action Buttons */
+.tool-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+
+.btn-primary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid var(--c-fg);
+    background: var(--c-fg);
+    color: var(--c-surface);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-primary-action:hover {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+    color: var(--c-surface);
+}
+
+.btn-primary-action:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-secondary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid var(--c-border);
+    background: var(--c-card);
+    color: var(--c-fg-2);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-secondary-action:hover {
+    background: var(--c-border);
+    color: var(--c-white);
+    border-color: var(--c-border-strong);
+}
+
+/* Loading Panel */
+.loading-panel {
+    margin-bottom: 22px;
+}
+
+.loading-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    border-radius: 14px;
+    background: var(--c-surface);
+    border: 1px solid rgba(234, 236, 239, 0.08);
+}
+
+.loading-spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid rgba(var(--c-fg-rgb), 0.15);
+    border-top-color: var(--c-fg);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.loading-text {
+    color: var(--c-fg-muted);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Error Panel */
+.error-panel {
+    margin-bottom: 22px;
+}
+
+.error-content {
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: rgba(var(--c-red-rgb), 0.08);
+    border: 1px solid rgba(var(--c-red-rgb), 0.26);
+}
+
+.toast-container-custom {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.toast-custom {
+    min-width: 320px;
+    max-width: 420px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--c-fg-rgb), 0.28);
+    background: var(--c-card);
+    color: var(--c-fg-2);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    pointer-events: auto;
+}
+
+.toast-custom.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast-custom.warning {
+    border-color: rgba(var(--c-fg-rgb), 0.3);
+    background: #1f1a10;
+}
+
+.toast-custom-icon {
+    color: var(--c-fg);
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.toast-custom-body {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--c-fg-2);
+}
+
+.toast-custom-close {
+    border: 0;
+    background: transparent;
+    color: var(--c-fg-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+}
+
+.toast-custom-close:hover {
+    color: var(--c-white);
+}
+
+.error-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--c-red);
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.error-message {
+    color: #fecaca;
+    font-size: 14px;
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Result Panel */
+.result-panel {
+    margin-top: 24px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(234, 236, 239, 0.08);
+}
+
+.result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.result-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--c-white);
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.result-title i {
+    color: var(--c-green);
+}
+
+/* Token Result Card */
+.token-result {
+    border: 1px solid rgba(234, 236, 239, 0.08);
+    border-radius: 12px;
+    background: var(--c-surface);
+    padding: 14px;
+    margin-bottom: 12px;
+    transition: border-color 0.16s ease;
+}
+
+.token-result:hover {
+    border-color: rgba(var(--c-fg-rgb), 0.18);
+}
+
+.token-result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.token-label {
+    color: var(--c-fg-2);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.token-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(var(--c-fg-rgb), 0.28);
+    background: rgba(var(--c-fg-rgb), 0.08);
+    color: var(--c-fg);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.copy-btn:hover {
+    background: var(--c-fg);
+    border-color: var(--c-fg);
+    color: var(--c-surface);
+}
+
+.copy-btn.copied {
+    background: var(--c-green);
+    border-color: var(--c-green);
+    color: var(--c-surface);
+}
+
+.toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--c-border);
+    background: transparent;
+    color: var(--c-fg-muted-2);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.toggle-btn:hover {
+    background: var(--c-border);
+    border-color: var(--c-border-strong);
+    color: var(--c-fg-2);
+}
+
+.token-value {
+    position: relative;
+    width: 100%;
+    max-height: 112px;
+    overflow: auto;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--c-bg);
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-soft);
+    font-family: "JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+}
+
+.token-value::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.token-value::-webkit-scrollbar-track {
+    background: var(--c-bg);
+}
+
+.token-value::-webkit-scrollbar-thumb {
+    background: var(--c-border);
+    border-radius: 999px;
+}
+
+.token-value::-webkit-scrollbar-thumb:hover {
+    background: var(--c-border-strong);
+}
+
+.bulk-result-value {
+    max-height: 140px;
+    overflow: auto;
+    white-space: pre;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+.bulk-result-summary {
+    margin-bottom: 12px;
+}
+
+.bulk-result-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bulk-account-result {
+    min-width: 0;
+    padding: 12px;
+    background: var(--c-surface);
+    border: 1px solid rgba(234, 236, 239, 0.08);
+    border-radius: 10px;
+}
+
+.bulk-account-result .token-result-header {
+    margin-bottom: 8px;
+}
+
+.bulk-unlock-notice {
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(var(--c-green-rgb),0.08);
+    border: 1px solid rgba(var(--c-green-rgb),0.28);
+    color: var(--c-green);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.bulk-account-index {
+    overflow: hidden;
+    color: var(--c-fg-2);
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bulk-copy-btn {
+    padding: 0 8px;
+}
+
+.bulk-copy-btn i {
+    font-size: 13px;
+}
+
+.bulk-clipboard-source {
+    display: none;
+}
+
+.bulk-error-list {
+    margin-top: 12px;
+    padding: 12px 14px;
+    color: #fca5a5;
+    background: rgba(var(--c-red-rgb), 0.08);
+    border: 1px solid rgba(var(--c-red-rgb), 0.24);
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.bulk-error-list strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--c-red);
+}
+
+/* Converted Section */
+.converted-section {
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--c-surface);
+    border: 1px solid rgba(234, 236, 239, 0.08);
+}
+
+.converted-section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--c-white);
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 14px;
+}
+
+.converted-section-header i {
+    color: var(--c-fg);
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 768px) {
+    .tool-detail-page {
+        padding: 20px 0 40px;
+    }
+
+    .tool-shell {
+        width: min(100% - 20px, 1120px);
+    }
+
+    .tool-detail-card {
+        padding: 16px;
+        border-radius: 14px;
+    }
+
+    .tool-detail-header {
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .tool-detail-title {
+        font-size: 22px;
+    }
+
+    .tool-title-icon {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+        font-size: 20px;
+    }
+
+    .cookie-token-form {
+        padding: 14px;
+    }
+
+    .tool-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .btn-primary-action,
+    .btn-secondary-action {
+        width: 100%;
+    }
+
+    .token-result-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .token-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .copy-btn,
+    .toggle-btn {
+        flex: 0 0 auto;
+    }
+
+    .loading-content {
+        padding: 20px 16px;
+    }
+
+    .error-content {
+        padding: 14px 16px;
+    }
+
+    .converted-section {
+        padding: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .tool-detail-title {
+        font-size: 20px;
+    }
+
+    .tool-detail-desc {
+        font-size: 13px;
+    }
+
+    .tool-title-icon {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        font-size: 18px;
+    }
+
+    .toast-container-custom {
+        top: 12px;
+        right: 12px;
+        left: 12px;
+    }
+
+    .toast-custom {
+        min-width: 0;
+        max-width: none;
+        width: 100%;
+    }
+}
+</style>
+
+<script>
+const canUseTools = {{ can_use_tools|tojson }};
+const toolsAccessMessage = {{ tools_access_message|tojson }};
+const toolsRequiresLogin = {{ tools_requires_login|tojson }};
+const toolsLoginUrl = {{ tools_login_url|tojson }};
+
+function blockToolAction(message) {
+    showError(message);
+    if (toolsRequiresLogin) {
+        window.setTimeout(() => {
+            window.location.href = toolsLoginUrl;
+        }, 800);
+    }
+}
+
+// ─── Proxy: lưu trên trình duyệt + chia đều proxy cho từng tài khoản ───
+const PROXY_STORAGE_KEY = 'getCookieTokenProxySettings';
+const useProxyChk = document.getElementById('useProxy');
+const useStaticProxyChk = document.getElementById('useStaticProxy');
+const proxyKeysInput = document.getElementById('proxyKeys');
+let singleProxyCursor = 0;
+
+function getProxyEntries() {
+    const seen = new Set();
+    return (proxyKeysInput?.value || '')
+        .split(/\r?\n/)
+        .map(v => v.trim())
+        .filter(v => v && !seen.has(v) && seen.add(v));
+}
+
+function syncProxyUi() {
+    const isStatic = !!useStaticProxyChk?.checked;
+    const title = document.getElementById('proxyKeysTitle');
+    const hint = document.getElementById('proxyKeysHint');
+    const buyLink = document.getElementById('proxyBuyLink');
+    if (title) title.textContent = isStatic ? 'PROXY (IP:PORT:USER:PASS):' : 'KIOTPROXY KEYS:';
+    if (proxyKeysInput) {
+        proxyKeysInput.placeholder = isStatic
+            ? 'Mỗi proxy một dòng: ip:port hoặc ip:port:user:pass'
+            : 'Mỗi key một dòng...';
+    }
+    if (hint) {
+        hint.textContent = isStatic
+            ? 'Nhập proxy, mỗi dòng một proxy. Khi bật Dùng proxy, các tài khoản được chia đều lần lượt cho từng proxy và không chạy trực tiếp.'
+            : 'Nhập danh sách key KiotProxy, mỗi dòng một key. Khi bật Dùng proxy, các tài khoản được chia đều lần lượt cho từng key và không chạy trực tiếp.';
+    }
+    if (buyLink) buyLink.hidden = isStatic;
+    document.querySelector('.proxy-block')?.classList.toggle('proxy-off', !useProxyChk?.checked);
+}
+
+function saveProxySettings() {
+    try {
+        localStorage.setItem(PROXY_STORAGE_KEY, JSON.stringify({
+            use_proxy: !!useProxyChk?.checked,
+            static: !!useStaticProxyChk?.checked,
+            entries: proxyKeysInput?.value || '',
+        }));
+    } catch (e) { /* localStorage không khả dụng */ }
+}
+
+function loadProxySettings() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PROXY_STORAGE_KEY) || '{}');
+        if (useProxyChk) useProxyChk.checked = !!saved.use_proxy;
+        if (useStaticProxyChk) useStaticProxyChk.checked = !!saved.static;
+        if (proxyKeysInput && typeof saved.entries === 'string') proxyKeysInput.value = saved.entries;
+    } catch (e) { /* bỏ qua dữ liệu lỗi */ }
+    syncProxyUi();
+}
+
+function validateProxyBeforeRun() {
+    if (!useProxyChk?.checked) return true;
+    if (getProxyEntries().length) return true;
+    showError(useStaticProxyChk?.checked
+        ? 'Đã bật Dùng proxy: hãy nhập proxy ip:port:user:pass.'
+        : 'Đã bật Dùng proxy: hãy nhập key KiotProxy.');
+    proxyKeysInput?.focus();
+    return false;
+}
+
+// Trả về cấu hình proxy cho tài khoản thứ `index` (chia đều round-robin).
+function getProxyOptionsForIndex(index, entries) {
+    if (!useProxyChk?.checked || !entries.length) return null;
+    return {
+        use_proxy: true,
+        proxy_mode: useStaticProxyChk?.checked ? 'static' : 'kiot',
+        proxy_entry: entries[index % entries.length],
+    };
+}
+
+useProxyChk?.addEventListener('change', () => { syncProxyUi(); saveProxySettings(); });
+useStaticProxyChk?.addEventListener('change', () => { syncProxyUi(); saveProxySettings(); });
+proxyKeysInput?.addEventListener('input', saveProxySettings);
+loadProxySettings();
+
+function switchAccountMode(mode) {
+    const isBulk = mode === 'bulk';
+    const singleTab = document.getElementById('singleAccountTab');
+    const bulkTab = document.getElementById('bulkAccountTab');
+    const singlePanel = document.getElementById('singleAccountPanel');
+    const bulkPanel = document.getElementById('bulkAccountPanel');
+
+    singleTab.classList.toggle('active', !isBulk);
+    singleTab.setAttribute('aria-selected', String(!isBulk));
+    bulkTab.classList.toggle('active', isBulk);
+    bulkTab.setAttribute('aria-selected', String(isBulk));
+    singlePanel.classList.toggle('active', !isBulk);
+    singlePanel.hidden = isBulk;
+    bulkPanel.classList.toggle('active', isBulk);
+    bulkPanel.hidden = !isBulk;
+
+    document.getElementById('resultSection').style.display = 'none';
+    document.getElementById('errorSection').style.display = 'none';
+}
+
+function setLoginButtonsDisabled(disabled) {
+    const singleButton = document.getElementById('btnLogin');
+    const bulkButton = document.getElementById('btnBulkLogin');
+    if (singleButton) singleButton.disabled = disabled;
+    if (bulkButton) bulkButton.disabled = disabled;
+}
+
+function hasCookieInInputLine(inputLine) {
+    return /(?:^|\|)(?:c_user|xs|datr|fr)=/i.test((inputLine || '').trim());
+}
+
+function showWarningToast(message) {
+    const container = document.getElementById('warningToastContainer');
+    if (!container || !message) {
+        return;
+    }
+
+    const toast = document.createElement('div');
+    toast.className = 'toast-custom warning';
+    toast.innerHTML = `
+        <div class="toast-custom-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        <div class="toast-custom-body">${escapeHtml(message)}</div>
+        <button type="button" class="toast-custom-close" aria-label="Đóng">×</button>
+    `;
+
+    const closeButton = toast.querySelector('.toast-custom-close');
+    const removeToast = () => {
+        toast.classList.remove('show');
+        window.setTimeout(() => toast.remove(), 180);
+    };
+
+    closeButton?.addEventListener('click', removeToast);
+    container.appendChild(toast);
+    window.requestAnimationFrame(() => toast.classList.add('show'));
+    window.setTimeout(removeToast, 4000);
+}
+
+async function handleLogin(mode = 'single') {
+    if (!canUseTools) {
+        blockToolAction(toolsAccessMessage);
+        return;
+    }
+    const isBulk = mode === 'bulk';
+    const inputId = isBulk ? 'bulkInputStr' : 'inputStr';
+    const inputStr = document.getElementById(inputId).value.trim();
+    const inputLines = inputStr.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+
+    if (!inputStr) {
+        showError('Vui lòng nhập dữ liệu đăng nhập');
+        return;
+    }
+    if (!validateProxyBeforeRun()) {
+        return;
+    }
+
+    const missingCookieLines = inputLines.filter(line => !hasCookieInInputLine(line));
+    if (missingCookieLines.length) {
+        showWarningToast('Bạn chưa nhập cookie cho ' + missingCookieLines.length + ' tài khoản. Vẫn có thể chạy, nhưng tỉ lệ thành công sẽ thấp hơn.');
+    }
+
+    document.getElementById('resultSection').style.display = 'none';
+    document.getElementById('errorSection').style.display = 'none';
+    document.getElementById('loadingSection').style.display = 'block';
+    setLoginButtonsDisabled(true);
+
+    try {
+        if (isBulk) {
+            await handleBulkLogin(inputLines);
+            return;
+        }
+
+        if (inputLines.length > 1) {
+            showError('Tab Lấy 1 tài khoản chỉ nhận một dòng. Vui lòng dùng tab Lấy nhiều tài khoản.');
+            return;
+        }
+
+        const singleEntries = getProxyEntries();
+        const singleProxy = getProxyOptionsForIndex(singleProxyCursor, singleEntries);
+        if (singleProxy) singleProxyCursor = (singleProxyCursor + 1) % singleEntries.length;
+        const { response, data } = await requestLogin(inputLines[0], false, singleProxy);
+
+        if (response.status === 401 || response.status === 403) {
+            blockToolAction(data.message || data.error_user_msg || 'Bạn chưa thể dùng tools');
+            return;
+        }
+        if (response.status === 429) {
+            const waitSeconds = parseRetryAfterSeconds(response, data);
+            showError(data.message || `Bạn thao tác quá nhanh. Vui lòng thử lại sau ${waitSeconds} giây.`);
+            return;
+        }
+
+        if (data.success) {
+            displayResult(data);
+        } else {
+            showError(data.message || data.error_user_msg || 'Đăng nhập thất bại');
+        }
+    } catch (error) {
+        if (error.isAccessError) return;
+        if (error.name === 'AbortError') {
+            showError('Yêu cầu bị quá thời gian chờ. Vui lòng thử lại.');
+        } else {
+            showError('Lỗi kết nối: ' + error.message);
+        }
+    } finally {
+        document.getElementById('loadingSection').style.display = 'none';
+        setLoginButtonsDisabled(false);
+        setLoadingText();
+    }
+}
+
+function parseRetryAfterSeconds(response, data) {
+    const headerRaw = response?.headers?.get('Retry-After');
+    const raw = (headerRaw && headerRaw.trim()) ? headerRaw.trim() : data?.retry_after;
+    const candidate = Number(raw);
+    if (Number.isFinite(candidate) && candidate > 0) {
+        return Math.min(65, Math.max(1, Math.ceil(candidate)));
+    }
+    return 5;
+}
+
+function sleepMs(ms) {
+    return new Promise(resolve => window.setTimeout(resolve, ms));
+}
+
+async function requestLogin(inputLine, compact, proxyOptions = null) {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 120000);
+
+    try {
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        if (csrfMeta && csrfMeta.content) {
+            headers['X-CSRFToken'] = csrfMeta.content;
+        }
+        const payload = { input_str: inputLine, compact };
+        if (proxyOptions) Object.assign(payload, proxyOptions);
+        const response = await fetch('/tools/api/get-cookie-token', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(payload),
+            signal: controller.signal
+        });
+        let data = {};
+        try {
+            data = await response.json();
+        } catch (e) {
+            data = {};
+        }
+        return { response, data };
+    } finally {
+        window.clearTimeout(timeoutId);
+    }
+}
+
+function setLoadingText(current, total, waitSeconds = 0) {
+    const loadingText = document.querySelector('#loadingSection .loading-text');
+    if (!loadingText) return;
+
+    if (waitSeconds > 0 && total) {
+        loadingText.textContent = `Đang tạm chờ ${waitSeconds} giây do giới hạn tần suất (${current || 0}/${total})...`;
+        return;
+    }
+
+    loadingText.textContent = current && total
+        ? `Đang xử lý tài khoản ${current}/${total}...`
+        : 'Đang đăng nhập... (có thể mất 30-60 giây nếu cần unlock)';
+}
+
+async function handleBulkLogin(inputLines) {
+    const successfulResults = [];
+    const failures = [];
+    const concurrency = 3;
+    const maxRateLimitRetries = 3;
+    let nextIndex = 0;
+    let completedCount = 0;
+    let rateLimitUntil = 0;
+    let abortedByAccessError = false;
+    // Chốt danh sách proxy 1 lần cho cả lượt chạy để chia đều ổn định.
+    const bulkProxyEntries = getProxyEntries();
+
+    displayBulkResult(successfulResults, failures, inputLines.length);
+
+    async function waitIfRateLimited() {
+        while (!abortedByAccessError) {
+            const remainingMs = rateLimitUntil - Date.now();
+            if (remainingMs <= 0) return;
+            const remainingSec = Math.max(1, Math.ceil(remainingMs / 1000));
+            setLoadingText(completedCount, inputLines.length, remainingSec);
+            await sleepMs(Math.min(remainingMs, 1000));
+        }
+    }
+
+    async function processInputLine(index) {
+        const inputLine = inputLines[index];
+        const credentialParts = inputLine.split('|');
+        const accountName = credentialParts[0].trim() || `Dòng ${index + 1}`;
+        const thirdField = credentialParts.length >= 3 ? credentialParts[2].trim() : '';
+        const thirdFieldIsCookie = /(?:^|;\s*)(?:c_user|xs|datr|fr)=/i.test(thirdField);
+        const credentialText = thirdField && !thirdFieldIsCookie
+            ? credentialParts.slice(0, 3).join('|')
+            : credentialParts.slice(0, 2).join('|');
+        const proxyOptions = getProxyOptionsForIndex(index, bulkProxyEntries);
+        let processed = false;
+
+        try {
+            let response;
+            let data;
+            for (let attempt = 0; attempt <= maxRateLimitRetries; attempt += 1) {
+                await waitIfRateLimited();
+                if (abortedByAccessError) return;
+                ({ response, data } = await requestLogin(inputLine, true, proxyOptions));
+                if (response.status !== 429) {
+                    break;
+                }
+                const waitSeconds = parseRetryAfterSeconds(response, data);
+                const until = Date.now() + (waitSeconds * 1000) + 500;
+                if (until > rateLimitUntil) {
+                    rateLimitUntil = until;
+                }
+                if (attempt === maxRateLimitRetries) {
+                    break;
+                }
+            }
+            if (abortedByAccessError) return;
+            if (response.status === 401 || response.status === 403) {
+                abortedByAccessError = true;
+                const accessError = new Error(data.message || data.error_user_msg || 'Bạn chưa thể dùng tools');
+                accessError.isAccessError = true;
+                throw accessError;
+            }
+
+            processed = true;
+            const originalToken = data.original_token?.access_token || '';
+            const cookies = data.cookies_string || '';
+            const hasFullOriginalToken = originalToken.startsWith('EAAAAU') && originalToken.length > 6;
+
+            if (response.ok && data.success && cookies && hasFullOriginalToken) {
+                successfulResults.push({
+                    account: accountName,
+                    fullLine: `${credentialText}|${cookies}|${originalToken}`,
+                    token: originalToken,
+                    unlocked: Boolean(data.unlocked),
+                    checkpointDismissed: Boolean(data.checkpoint_dismissed)
+                });
+            } else {
+                const fallbackMsg = response.status === 429
+                    ? 'Quá nhiều yêu cầu (429), vui lòng thử lại sau.'
+                    : 'Không lấy được Cookie hoặc token gốc EAAAAU đầy đủ';
+                failures.push({
+                    account: accountName,
+                    message: normalizeLoginError(data.message || data.error_user_msg || fallbackMsg)
+                });
+            }
+        } catch (error) {
+            if (error.isAccessError) {
+                blockToolAction(error.message);
+                throw error;
+            }
+            processed = true;
+            failures.push({
+                account: accountName,
+                message: error.name === 'AbortError' ? 'Quá thời gian chờ' : 'Lỗi kết nối'
+            });
+        } finally {
+            if (processed) {
+                completedCount += 1;
+                setLoadingText(completedCount, inputLines.length);
+                displayBulkResult(successfulResults, failures, inputLines.length);
+            }
+        }
+    }
+
+    async function worker() {
+        while (!abortedByAccessError && nextIndex < inputLines.length) {
+            const index = nextIndex;
+            nextIndex += 1;
+            await processInputLine(index);
+        }
+    }
+
+    const workers = Array.from(
+        { length: Math.min(concurrency, inputLines.length) },
+        () => worker()
+    );
+    await Promise.all(workers);
+
+    displayBulkResult(successfulResults, failures, inputLines.length);
+}
+
+function displayBulkResult(successfulResults, failures, total) {
+    const allFullLines = successfulResults.map(result => result.fullLine).join('\n');
+    const allTokens = successfulResults.map(result => result.token).join('\n');
+    let html = '<div class="token-result bulk-result-summary">';
+    html += '<div class="token-result-header">';
+    html += `<span class="token-label">Đã lấy ${successfulResults.length}/${total} tài khoản</span>`;
+    if (successfulResults.length) {
+        html += '<div class="token-actions">';
+        html += '<button class="copy-btn bulk-copy-btn" title="Sao chép tất cả dòng đầy đủ" onclick="copyToClipboard(\'bulk-all-full\', this)"><i class="bi bi-copy"></i> Copy All</button>';
+        html += '<button class="copy-btn bulk-copy-btn" title="Sao chép tất cả token" onclick="copyToClipboard(\'bulk-all-tokens\', this)"><i class="bi bi-key-fill"></i> Copy token</button>';
+        html += '</div>';
+    }
+    html += '</div>';
+    html += `<div class="bulk-clipboard-source" id="bulk-all-full">${escapeHtml(allFullLines)}</div>`;
+    html += `<div class="bulk-clipboard-source" id="bulk-all-tokens">${escapeHtml(allTokens)}</div>`;
+    html += '</div>';
+
+    if (successfulResults.length) {
+        html += '<div class="bulk-result-list">';
+        html += successfulResults.map((result, index) => `
+            <div class="bulk-account-result">
+                <div class="token-result-header">
+                    <span class="bulk-account-index">${index + 1}. ${escapeHtml(result.account)}</span>
+                    <div class="token-actions">
+                        <button class="copy-btn bulk-copy-btn" title="Sao chép full dòng này" onclick="copyToClipboard('bulk-full-${index}', this)">
+                            <i class="bi bi-copy"></i> Full
+                        </button>
+                        <button class="copy-btn bulk-copy-btn" title="Chỉ sao chép token tài khoản này" onclick="copyToClipboard('bulk-token-${index}', this)">
+                            <i class="bi bi-key-fill"></i> Token
+                        </button>
+                    </div>
+                </div>
+                ${result.unlocked ? `<div class="unlock-notice bulk-unlock-notice"><i class="bi bi-shield-check"></i> ${result.checkpointDismissed ? 'Checkpoint 649 đã bị dismiss. Token và Cookie đã được cập nhật.' : 'Đã unlock dismiss thành công.'}</div>` : ''}
+                <div class="token-value bulk-result-value" id="bulk-full-${index}">${escapeHtml(result.fullLine)}</div>
+                <div class="bulk-clipboard-source" id="bulk-token-${index}">${escapeHtml(result.token)}</div>
+            </div>
+        `).join('');
+        html += '</div>';
+    }
+
+    if (failures.length) {
+        html += '<div class="bulk-error-list"><strong>Tài khoản chưa lấy được:</strong>';
+        html += failures.map((failure, index) =>
+            `<div>${index + 1}. ${escapeHtml(failure.account)}: ${escapeHtml(failure.message)}</div>`
+        ).join('');
+        html += '</div>';
+    }
+
+    document.getElementById('resultContent').innerHTML = html;
+    document.getElementById('resultSection').style.display = 'block';
+}
+
+function displayResult(data) {
+    let html = '';
+
+    // Unlock notice
+    if (data.unlocked && data.checkpoint_dismissed) {
+        html += '<div class="unlock-notice" style="margin-bottom:14px;padding:10px 14px;border-radius:10px;background:rgba(var(--c-green-rgb),0.08);border:1px solid rgba(var(--c-green-rgb),0.28);color:var(--c-green);font-size:13px;font-weight:600;">';
+        html += '<i class="bi bi-shield-check"></i> Checkpoint 649 đã bị dismiss. Token và Cookie đã được cập nhật.';
+        html += '</div>';
+    } else if (data.unlocked) {
+        html += '<div class="unlock-notice" style="margin-bottom:14px;padding:10px 14px;border-radius:10px;background:rgba(var(--c-green-rgb),0.08);border:1px solid rgba(var(--c-green-rgb),0.28);color:var(--c-green);font-size:13px;font-weight:600;">';
+        html += '<i class="bi bi-shield-check"></i> Đã unlock dismiss thành công.';
+        html += '</div>';
+    } else if (data.unlock_status) {
+        const statusMessages = {
+            'checkpoint': 'Tài khoản bị checkpoint. Không thể giải phóng tự động.',
+            'no_2fa': 'Tài khoản bị checkpoint nhưng không có mã 2FA để giải phóng.',
+            'wrong_password': 'Sai mật khẩu khi giải phóng checkpoint.',
+            'unlock_ok_but_relogin_failed': 'Giải phóng checkpoint thành công nhưng không thể đăng nhập lại để lấy token.'
+        };
+        const msg = statusMessages[data.unlock_status] || ('Unlock trả về: ' + String(data.unlock_status));
+        html += '<div class="unlock-notice" style="margin-bottom:14px;padding:10px 14px;border-radius:10px;background:rgba(var(--c-fg-rgb),0.08);border:1px solid rgba(var(--c-fg-rgb),0.28);color:var(--c-fg);font-size:13px;font-weight:600;">';
+        html += '<i class="bi bi-exclamation-triangle"></i> ' + escapeHtml(msg);
+        html += '</div>';
+    }
+
+    // Original Token
+    if (data.original_token) {
+        html += createTokenCard(
+            'token-goc',
+            'Token gốc (' + (data.original_token.token_prefix || '') + ')',
+            data.original_token.access_token || ''
+        );
+    }
+
+    // Cookies
+    if (data.cookies_string) {
+        html += createTokenCard(
+            'cookies',
+            'Cookie',
+            data.cookies_string
+        );
+    }
+
+    // Converted Tokens
+    if (data.converted_tokens) {
+        const appNames = {
+            'FB_ANDROID': 'Facebook Android',
+            'MESSENGER_ANDROID': 'Messenger Android',
+            'FB_LITE': 'Facebook Lite',
+            'MESSENGER_LITE': 'Messenger Lite',
+            'ADS_MANAGER_ANDROID': 'Ads Manager',
+            'PAGES_MANAGER_ANDROID': 'Pages Manager'
+        };
+
+        html += '<div class="converted-section">';
+        html += '<div class="converted-section-header">';
+        html += '<i class="bi bi-arrow-repeat"></i>';
+        html += '<span>Token đã convert</span>';
+        html += '</div>';
+
+        for (const [appKey, tokenData] of Object.entries(data.converted_tokens)) {
+            const appName = appNames[appKey] || appKey;
+            const safeAppId = 'token-' + String(appKey).replace(/[^A-Za-z0-9_-]/g, '_');
+            html += createTokenCard(
+                safeAppId,
+                appName + ' (' + (tokenData.token_prefix || '') + ')',
+                tokenData.access_token || ''
+            );
+        }
+        html += '</div>';
+    }
+
+    document.getElementById('resultContent').innerHTML = html;
+    document.getElementById('resultSection').style.display = 'block';
+}
+
+function createTokenCard(id, label, rawValue) {
+    const safeId = escapeHtml(id);
+    const safeLabel = escapeHtml(label);
+    return `
+        <div class="token-result">
+            <div class="token-result-header">
+                <span class="token-label">${safeLabel}</span>
+                <div class="token-actions">
+                    <button type="button" class="copy-btn" data-copy-target="${safeId}">
+                        <i class="bi bi-clipboard"></i> Copy
+                    </button>
+                </div>
+            </div>
+            <div class="token-value" id="${safeId}">${escapeHtml(rawValue)}</div>
+        </div>
+    `;
+}
+
+document.getElementById('resultContent')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-copy-target]');
+    if (!btn) return;
+    copyToClipboard(btn.dataset.copyTarget, btn);
+});
+
+function maskValue(value) {
+    if (!value || value.length < 12) return value || '';
+    
+    // For cookies - mask middle parts
+    if (value.includes('=')) {
+        const parts = value.split(';');
+        const maskedParts = parts.map(part => {
+            part = part.trim();
+            const eqIndex = part.indexOf('=');
+            if (eqIndex > 0) {
+                const key = part.substring(0, eqIndex);
+                const val = part.substring(eqIndex + 1);
+                if (val.length > 8) {
+                    return key + '=' + val.substring(0, 4) + '••••••••' + val.substring(val.length - 4);
+                }
+                return key + '=' + val;
+            }
+            return part;
+        });
+        return maskedParts.join('; ');
+    }
+    
+    // For tokens - mask middle
+    if (value.length > 12) {
+        return value.substring(0, 6) + '••••••••••••••••' + value.substring(value.length - 6);
+    }
+    
+    return value;
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML.replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+}
+
+function toggleValue(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    
+    const rawValue = el.dataset.rawValue || el.textContent;
+    const isMasked = el.classList.contains('masked');
+    const btn = el.parentElement.querySelector('.toggle-btn');
+    
+    if (isMasked) {
+        el.textContent = rawValue;
+        el.classList.remove('masked');
+        if (btn) btn.innerHTML = '<i class="bi bi-eye-slash"></i> Ẩn';
+    } else {
+        el.textContent = maskValue(rawValue);
+        el.classList.add('masked');
+        if (btn) btn.innerHTML = '<i class="bi bi-eye"></i> Hiện';
+    }
+}
+
+function copyToClipboard(elementId, triggerButton) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+
+    const value = el.dataset.rawValue || el.textContent || '';
+
+    navigator.clipboard.writeText(value).then(() => {
+        const btn = triggerButton || el.parentElement.querySelector('.copy-btn');
+        if (btn) {
+            const oldHtml = btn.innerHTML;
+            btn.classList.add('copied');
+            btn.innerHTML = '<i class="bi bi-check2"></i> Đã copy';
+            setTimeout(() => {
+                btn.classList.remove('copied');
+                btn.innerHTML = oldHtml;
+            }, 1200);
+        }
+    }).catch(err => {
+        console.error('Failed to copy:', err);
+    });
+}
+
+function normalizeLoginError(message) {
+    if (message === 'The action attempted has been deemed abusive or is otherwise disallowed') {
+        return 'Bị chặn login từ Facebook.';
+    }
+    return message;
+}
+
+function showError(message) {
+    document.getElementById('errorMessage').textContent = normalizeLoginError(message);
+    document.getElementById('errorSection').style.display = 'block';
+}
+
+function clearResult(inputId) {
+    const input = document.getElementById(inputId || 'inputStr');
+    if (input) input.value = '';
+    document.getElementById('resultSection').style.display = 'none';
+    document.getElementById('errorSection').style.display = 'none';
+    document.getElementById('loadingSection').style.display = 'none';
+    setLoginButtonsDisabled(false);
+}
+
+</script>
+{% endblock %}

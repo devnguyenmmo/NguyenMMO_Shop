@@ -1,0 +1,140 @@
+{% from 'partials/product_sale.html' import price_info_box %}
+<script type="application/json" id="productsPricingData">{{ (pricing_meta_map if pricing_meta_map is defined else {})|tojson }}</script>
+{% if grouped_products %}
+    {% for category, products in grouped_products.items() %}
+    <div class="category-section mb-4">
+        <div class="category-header d-flex align-items-center mb-0">
+            <i class="bi bi-folder-fill me-2"></i>
+            <span class="fw-bold text-uppercase">{{ category }}</span>
+        </div>
+
+        {% for product in products %}
+        {% set display_stock = stocks_map[product.id] if (stocks_map is defined and product.id in stocks_map) else product.available_stock_for_user(current_user.id if current_user.is_authenticated else none) %}
+        {% set vip_unlimited = vip_unlimited_map[product.id] if (vip_unlimited_map is defined and product.id in vip_unlimited_map) else (product.is_vip_tool_product and product.vip_stock_unlimited) %}
+        {% set p_meta = pricing_meta_map.get(product.id) if pricing_meta_map is defined else none %}
+        {% set promo_tiers = p_meta.promo_tiers if (p_meta and p_meta.promo_tiers is defined) else [] %}
+        <div class="product-card-horizontal">
+            <div class="product-left{% if promo_tiers %} has-promo-tiers{% endif %}">
+                <div class="product-left-layout">
+                    <div class="product-left-info">
+                        <h6 class="product-name">
+                            <a href="{{ url_for('products.detail', product_id=product.id) }}">
+                                {{ product.name }}
+                            </a>
+                        </h6>
+                        <div class="product-meta">
+                            <span class="product-id">ID: {{ product.id }}</span>
+                            <span class="product-category">{{ product.cat.name if product.cat else product.category or _('Other') }}</span>
+                            {% if p_meta and p_meta.tiers %}
+                            <span class="product-qty-tier-badge" title="Mua nhiều giảm thêm trong 1 lần mua">
+                                <i class="bi bi-layers-half"></i> Mua nhiều giảm thêm
+                            </span>
+                            {% endif %}
+                        </div>
+                        <div class="product-description-wrap">
+                            <p class="product-description">
+                                <i class="bi bi-info-circle" title="{{ product.description if product.description else _('Quality product') }}"></i>
+                                <span>{{ product.description if product.description else _('Quality product') }}</span>
+                            </p>
+                        </div>
+                    </div>
+                    {% if promo_tiers %}
+                    {% set visible_promo_tiers = promo_tiers[:4] %}
+                    <div class="product-promo-card" data-tier-count="{{ visible_promo_tiers|length }}" aria-label="Đang ưu đãi theo số lượng">
+                        <div class="product-promo-head">
+                            <span class="product-promo-head-left">
+                                <span class="product-promo-dot" aria-hidden="true"></span>
+                                <span class="product-promo-title">Đang ưu đãi</span>
+                            </span>
+                            <span class="product-promo-unit-hdr">Giá sỉ</span>
+                        </div>
+                        <div class="product-promo-list">
+                            {% for tier in visible_promo_tiers %}
+                            <div class="product-promo-row" title="Mua {{ tier.qty_full_label }} sản phẩm trong 1 lần mua: {{ tier.base_price|vn_currency }}đ → {{ tier.unit_price|vn_currency }}đ/SP{% if tier.note %} · {{ tier.note }}{% endif %}">
+                                <span class="product-promo-qty">{{ tier.qty_label }}</span>
+                                <span class="product-promo-val">
+                                    <strong class="product-promo-price">{{ tier.unit_price|vn_currency }}đ</strong>
+                                    {% if tier.type == 'percentage' and tier.value > 0 %}
+                                    <span class="product-promo-pct">-{{ '%g'|format(tier.value) }}%</span>
+                                    {% elif tier.pct_off > 0 %}
+                                    <span class="product-promo-pct">-{{ tier.pct_off }}%</span>
+                                    {% else %}
+                                    <span class="product-promo-pct is-empty" aria-hidden="true"></span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% endfor %}
+                            {% if promo_tiers|length > 4 %}
+                            <div class="product-promo-more">+{{ promo_tiers|length - 4 }} mức ưu đãi khác</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="product-center">
+                <!-- Stock Info Box -->
+                <div class="product-info-box stock-box">
+                    <div class="info-box-icon">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                    <div class="info-box-content">
+                        {% if product.is_vip_tool_product %}
+                        <span class="info-box-label">{{ _('Duration') }}</span>
+                        <span class="info-box-value vip-duration-value"><span class="vip-duration-number">{{ product.vip_days_per_unit }}</span><span class="vip-duration-unit">{{ _('days') }}</span></span>
+                        {% else %}
+                        <span class="info-box-label">{{ _('Stock') }}</span>
+                        <span class="info-box-value stock-value" data-product-id="{{ product.id }}">{{ "{:,}".format(display_stock)|replace(",", ".") }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Price Info Box -->
+                {{ price_info_box(product, _('Price'), user_prices_map.get(product.id, product.effective_price)) }}
+            </div>
+
+            <div class="product-right">
+                <a href="{{ url_for('products.detail', product_id=product.id) }}" class="btn-product-detail">
+                    <i class="bi bi-eye"></i> {{ _('Details') }}
+                </a>
+                {% if current_user.is_authenticated and current_user.is_admin() %}
+                <a href="{{ url_for('admin.edit_product', product_id=product.id) }}" class="btn-product-detail">
+                    <i class="bi bi-pencil-square"></i> {{ _('Edit') }}
+                </a>
+                {% endif %}
+                    {% if display_stock > 0 %}
+                    <button type="button" class="btn-product-buy" onclick='openBuyModal({{ product.id }}, {{ product.name|tojson }}, {{ product.effective_price }}, {{ user_prices_map.get(product.id, product.effective_price) }}, {{ display_stock }}, {{ (product.cat.name if product.cat else product.category or "")|tojson }}, {{ 'true' if vip_unlimited else 'false' }})'>
+                        <i class="bi bi-cart-plus"></i> {{ _('Buy now') }}
+                    </button>
+                    {% endif %}
+                    {% if preorder_config and preorder_config.enabled and not product.is_vip_tool_product %}
+                        {% if current_user.is_authenticated %}
+                        <button type="button" class="btn-product-buy" style="background:var(--c-fg-2); color:var(--c-card);" onclick='openPreorderModal({{ product.id }}, {{ product.name|tojson }}, {{ product.effective_price }}, {{ user_prices_map.get(product.id, product.effective_price) }})'>
+                            <i class="bi bi-clock-history"></i> {{ _('Preorder') }}
+                        </button>
+                        {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="btn-product-buy" style="background:var(--c-fg-2); color:var(--c-card); text-decoration:none;">
+                            <i class="bi bi-clock-history"></i> {{ _('Preorder') }}
+                        </a>
+                        {% endif %}
+                    {% elif display_stock <= 0 %}
+                    <button type="button" class="btn-product-buy disabled" disabled title="{{ _('Out of stock') }}">
+                        <i class="bi bi-x-circle"></i> {{ _('Out of stock') }}
+                    </button>
+                    {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+{% else %}
+<div class="alert alert-info text-center">
+    <i class="bi bi-info-circle"></i> {{ _('No products found.') }}
+</div>
+{% endif %}
+
+<!-- Recent Orders and Deposits -->
+<div class="row mt-5 recent-activity-row" id="recentActivityRealtime">
+    {% include 'partials/recent_activity.html' %}
+</div>

@@ -1,0 +1,899 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản lý nạp tiền - Admin{% endblock %}
+
+{% block content %}
+<style>
+.deposits-header {
+    background: var(--c-card);
+    color: var(--c-fg-3);
+    padding: 1.75rem;
+    border-radius: 16px;
+    margin-bottom: 2rem;
+    border: 1px solid var(--c-border);
+}
+
+.deposits-header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.deposits-header h1 i {
+    width: 46px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    color: var(--c-fg-2);
+}
+
+.deposits-header p {
+    margin: 0;
+    color: var(--c-fg-muted);
+    font-size: 0.95rem;
+}
+
+.stat-card-deposits {
+    background: var(--c-card);
+    border-radius: 14px;
+    padding: 1.4rem;
+    border: 1px solid var(--c-border);
+    height: 100%;
+}
+
+.stat-card-deposits .stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    color: var(--c-fg-2);
+}
+
+.stat-card-deposits .stat-label {
+    font-size: 0.875rem;
+    color: var(--c-fg-muted);
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.stat-card-deposits .stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--c-fg-3);
+}
+
+.deposits-card {
+    background: var(--c-card);
+    border-radius: 16px;
+    border: 1px solid var(--c-border);
+    overflow: hidden;
+}
+
+.deposits-card .card-header {
+    background: var(--c-card);
+    padding: 1.2rem 1.4rem;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.deposits-card .card-header h5 {
+    margin: 0;
+    font-weight: 700;
+    color: var(--c-fg-3);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.deposits-card .card-header h5 i {
+    color: var(--c-fg-2);
+}
+
+.filter-toolbar {
+    background: var(--c-border);
+    border-bottom: 1px solid var(--c-border);
+    padding: 1.35rem;
+}
+
+.filter-toolbar .filter-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--c-fg-soft);
+    margin-bottom: 0.5rem;
+}
+
+.filter-toolbar .form-control,
+.filter-toolbar .form-select,
+.per-page-selector select {
+    border-radius: 10px;
+    border: 1px solid var(--c-border-strong);
+    padding: 0.7rem 0.9rem;
+    font-size: 0.9375rem;
+    background: var(--c-card);
+    color: var(--c-fg-2);
+}
+
+.filter-toolbar .form-control:focus,
+.filter-toolbar .form-select:focus,
+.per-page-selector select:focus {
+    border-color: rgba(var(--c-fg2-rgb), 0.45);
+    box-shadow: 0 0 0 0.2rem rgba(var(--c-fg2-rgb), 0.12);
+    background: var(--c-card);
+    color: var(--c-fg-2);
+}
+
+.bonus-toolbar {
+    padding: 1.35rem;
+}
+
+.bonus-tier-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.bonus-tier-row .form-control {
+    border-radius: 10px;
+    border: 1px solid var(--c-border-strong);
+    padding: 0.6rem 0.9rem;
+    background: var(--c-card);
+    color: var(--c-fg-2);
+}
+
+.bonus-tier-row .form-control:focus {
+    border-color: rgba(var(--c-fg2-rgb), 0.45);
+    box-shadow: 0 0 0 0.2rem rgba(var(--c-fg2-rgb), 0.12);
+    background: var(--c-card);
+    color: var(--c-fg-2);
+}
+
+.bonus-tier-row .tier-min {
+    flex: 1 1 55%;
+}
+
+.bonus-tier-row .tier-pct {
+    flex: 1 1 30%;
+}
+
+.bonus-tier-remove {
+    flex: 0 0 auto;
+    border: none;
+    background: rgba(var(--c-red-rgb), 0.15);
+    color: var(--c-red);
+    border-radius: 10px;
+    padding: 0.55rem 0.75rem;
+    cursor: pointer;
+}
+
+.bonus-tier-remove:hover {
+    background: rgba(var(--c-red-rgb), 0.25);
+}
+
+.bonus-tier-head {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 0.6rem;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--c-fg-muted);
+    font-weight: 600;
+}
+
+.bonus-tier-head .h-min { flex: 1 1 55%; }
+.bonus-tier-head .h-pct { flex: 1 1 30%; }
+.bonus-tier-head .h-act { flex: 0 0 44px; }
+
+.table-deposits {
+    margin: 0;
+    color: var(--c-fg-2);
+}
+
+.table-deposits thead th {
+    background: var(--c-border);
+    border-bottom: 1px solid var(--c-border);
+    color: var(--c-fg-muted);
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 1rem;
+}
+
+.table-deposits tbody tr {
+    transition: background-color 0.2s ease;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.table-deposits tbody tr:hover {
+    background-color: var(--c-border-2);
+}
+
+.table-deposits tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    background: transparent;
+    color: var(--c-fg-2);
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+.transaction-code-cell {
+    width: 1%;
+    min-width: 100px;
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+.transaction-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    min-width: 82px;
+    min-height: 30px;
+    padding: 6px 10px;
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    line-height: 1;
+    background: var(--c-border);
+    color: var(--c-fg-2);
+    border-radius: 7px;
+    border: 1px solid var(--c-border-strong);
+}
+
+.source-action-form {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.source-select {
+    min-width: 130px;
+    border-radius: 8px;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-border);
+    color: var(--c-fg-2);
+    padding: 0.4rem 2rem 0.4rem 0.75rem;
+    font-size: 0.875rem;
+}
+
+.source-select:focus {
+    border-color: rgba(var(--c-fg2-rgb), 0.45);
+    box-shadow: 0 0 0 0.2rem rgba(var(--c-fg2-rgb), 0.12);
+    background: var(--c-border);
+    color: var(--c-fg-2);
+}
+
+.source-confirm-btn {
+    white-space: nowrap;
+    border: 1px solid var(--c-fg-2);
+    border-radius: 8px;
+    background: var(--c-fg-2);
+    color: var(--c-surface);
+    padding: 0.42rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.source-confirm-btn:hover {
+    background: var(--c-fg-3);
+    border-color: var(--c-fg-3);
+}
+
+.customer-info .customer-name {
+    font-weight: 600;
+    color: var(--c-fg-3);
+    margin-bottom: 0.25rem;
+}
+
+.customer-info .customer-email,
+.ref-text,
+.description-text,
+.bank-meta {
+    font-size: 0.8125rem;
+    color: var(--c-fg-muted);
+}
+
+.empty-state-deposits {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--c-fg-muted);
+}
+
+.empty-state-deposits i {
+    font-size: 5rem;
+    margin-bottom: 1.5rem;
+    opacity: 0.3;
+    color: var(--c-fg-2);
+}
+
+.pagination-wrapper {
+    background: var(--c-card);
+    border-top: 1px solid var(--c-border);
+    padding: 1.25rem 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.pagination-info {
+    color: var(--c-fg-soft);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.pagination-custom {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    gap: 0.35rem;
+}
+
+.pagination-custom .page-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--c-border-strong);
+    border-radius: 8px;
+    color: var(--c-fg-2);
+    text-decoration: none;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    background: var(--c-border);
+}
+
+.pagination-custom .page-link:hover {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+    color: var(--c-surface);
+}
+
+.pagination-custom .page-item.active .page-link {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+    color: var(--c-surface);
+}
+
+.pagination-custom .page-item.disabled .page-link {
+    background: var(--c-border);
+    border-color: var(--c-border);
+    color: #5f6b7a;
+    cursor: not-allowed;
+}
+
+.per-page-selector {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.per-page-selector label {
+    font-size: 0.875rem;
+    color: var(--c-fg-soft);
+    margin: 0;
+}
+
+.api-error-box {
+    margin: 1rem 1.35rem 0;
+    background: rgba(var(--c-red-rgb), 0.12);
+    border: 1px solid rgba(var(--c-red-rgb), 0.3);
+    color: var(--c-red);
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+}
+</style>
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+            <li class="breadcrumb-item active">Nạp tiền</li>
+        </ol>
+    </nav>
+
+    <div class="deposits-header d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <h1>
+                <i class="bi bi-wallet2"></i>
+                Quản lý nạp tiền
+                <span class="ms-auto d-flex align-items-center gap-2" style="font-size:0.875rem; font-weight:500;">
+                    <span id="depositToggleLabel" class="text-muted">Nạp tiền</span>
+                    <div class="form-check form-switch mb-0" style="padding-left:2.5em;">
+                        <input class="form-check-input" type="checkbox" role="switch" id="depositToggle" style="width:2.75rem;height:1.4rem;cursor:pointer;">
+                    </div>
+                </span>
+            </h1>
+            <p>Theo dõi lịch sử nạp nội bộ và đối chiếu giao dịch ngân hàng</p>
+        </div>
+        <button type="button" class="btn btn-outline-danger fw-semibold" data-bs-toggle="modal" data-bs-target="#deleteDepositsModal">
+            <i class="bi bi-trash3"></i> Xóa lịch sử nạp
+        </button>
+    </div>
+
+    <!-- Modal: Xóa lịch sử nạp -->
+    <div class="modal fade" id="deleteDepositsModal" tabindex="-1" aria-labelledby="deleteDepositsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background:var(--c-card); color:var(--c-fg-2); border:1px solid var(--c-border);">
+                <form method="POST" action="{{ url_for('admin.delete_deposits_history') }}" onsubmit="return confirm(this.querySelector('[name=delete_all]').checked ? 'XÁC NHẬN XÓA TOÀN BỘ LỊCH SỬ NAP? Không thể hoàn tác!' : 'Xác nhận xóa lịch sử nạp trong khoảng ngày đã chọn?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header" style="border-bottom:1px solid var(--c-border);">
+                        <h5 class="modal-title" id="deleteDepositsModalLabel">
+                            <i class="bi bi-exclamation-triangle text-danger"></i> Xóa lịch sử nạp tiền
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small mb-3" style="color:var(--c-fg-muted);">Chọn khoảng ngày (giờ VN) hoặc tích chọn xóa tất cả. Lưu ý: xóa lịch sử nạp chỉ xóa bản ghi giao dịch, KHÔNG trừ lại số dư ví đã cộng.</p>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small">Từ ngày</label>
+                                <input type="date" name="date_from" class="form-control" value="{{ date_from }}" style="background:var(--c-surface); color:var(--c-fg-2); border-color:var(--c-border);">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Đến ngày</label>
+                                <input type="date" name="date_to" class="form-control" value="{{ date_to }}" style="background:var(--c-surface); color:var(--c-fg-2); border-color:var(--c-border);">
+                            </div>
+                        </div>
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" name="delete_all" value="1" id="depositsDeleteAll" onchange="document.getElementById('depositsConfirmRow').style.display=this.checked?'block':'none'">
+                            <label class="form-check-label small text-danger fw-semibold" for="depositsDeleteAll">Xóa TẤT CẢ lịch sử nạp</label>
+                        </div>
+                        <div id="depositsConfirmRow" class="mt-2" style="display:none;">
+                            <label class="form-label small">Gõ <code>XOA TAT CA</code> để xác nhận:</label>
+                            <input type="text" name="confirm_text" class="form-control" placeholder="XOA TAT CA" style="background:var(--c-surface); color:var(--c-fg-2); border-color:var(--c-border);">
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="border-top:1px solid var(--c-border);">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-danger fw-semibold">
+                            <i class="bi bi-trash3"></i> Xóa
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-deposits">
+                <div class="stat-icon"><i class="bi bi-receipt-cutoff"></i></div>
+                <div class="stat-label">Tổng giao dịch</div>
+                <div class="stat-value">{{ total_transactions }}</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-deposits">
+                <div class="stat-icon"><i class="bi bi-check-circle"></i></div>
+                <div class="stat-label">Đã hoàn thành</div>
+                <div class="stat-value">{{ total_completed }}</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-deposits">
+                <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                <div class="stat-label">Chờ xử lý</div>
+                <div class="stat-value">{{ total_pending }}</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-deposits">
+                <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+                <div class="stat-label">Tổng tiền đã nạp</div>
+                <div class="stat-value">{{ total_completed_amount|vn_currency }}đ</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="deposits-card mb-4">
+        <div class="card-header">
+            <h5>
+                <i class="bi bi-gift"></i>
+                Cấu hình khuyến mãi nạp tiền
+            </h5>
+        </div>
+        <div class="bonus-toolbar">
+            <form id="bonusTiersForm" method="POST" action="{{ url_for('admin.update_deposit_bonus_tiers') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="bonus_tiers_json" id="bonusTiersJson">
+                <div class="bonus-tier-head">
+                    <div class="h-min">Số tiền nạp lớn hơn hoặc bằng</div>
+                    <div class="h-pct">Khuyến mãi thêm (%)</div>
+                    <div class="h-act"></div>
+                </div>
+                <div id="bonusTiersRows">
+                    {% for tier in bonus_tiers %}
+                    <div class="bonus-tier-row">
+                        <input type="number" class="form-control tier-min" value="{{ tier.min }}" min="0" step="1000" placeholder="Ví dụ: 500000">
+                        <input type="number" class="form-control tier-pct" value="{{ tier.bonus_pct }}" min="0" max="100" step="1" placeholder="Ví dụ: 2">
+                        <button type="button" class="bonus-tier-remove" title="Xóa mức"><i class="bi bi-trash"></i></button>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="d-flex gap-2 flex-wrap mt-3">
+                    <button type="button" class="btn btn-outline-light" id="addBonusTierRow">
+                        <i class="bi bi-plus-circle"></i> Thêm mức
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitBonusTiers()">
+                        <i class="bi bi-save"></i> Lưu khuyến mãi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="deposits-card mb-4">
+        <div class="card-header">
+            <h5>
+                <i class="bi bi-funnel"></i>
+                Bộ lọc giao dịch nạp
+            </h5>
+        </div>
+        <div class="filter-toolbar">
+            <form method="GET" action="{{ url_for('admin.deposits') }}" class="row g-3 align-items-end">
+                <div class="col-lg-2 col-md-6">
+                    <label class="filter-label"><i class="bi bi-calendar-range"></i> Từ ngày</label>
+                    <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <label class="filter-label"><i class="bi bi-calendar-check"></i> Đến ngày</label>
+                    <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="filter-label"><i class="bi bi-person"></i> User</label>
+                    <input type="text" name="user" class="form-control" value="{{ user_query }}" placeholder="Username, email hoặc ID">
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="filter-label"><i class="bi bi-chat-left-text"></i> Nội dung CK</label>
+                    <input type="text" name="description" class="form-control" value="{{ description }}" placeholder="Ví dụ: NDA...">
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <label class="filter-label"><i class="bi bi-cash"></i> Số tiền</label>
+                    <input type="text" name="amount" class="form-control" value="{{ amount }}" placeholder="Ví dụ: 50000">
+                </div>
+                <div class="col-12 d-flex gap-2 flex-wrap">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> Lọc nội bộ
+                    </button>
+                    <button type="submit" name="check_bank" value="1" class="btn btn-outline-warning">
+                        <i class="bi bi-bank"></i> Đối chiếu ngân hàng
+                    </button>
+                    <a href="{{ url_for('admin.deposits') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-clockwise"></i> Đặt lại
+                    </a>
+                </div>
+                <input type="hidden" name="per_page" value="{{ per_page }}">
+            </form>
+        </div>
+    </div>
+
+    <div class="deposits-card mb-4">
+        <div class="card-header">
+            <h5>
+                <i class="bi bi-list-ul"></i>
+                Lịch sử nạp nội bộ
+            </h5>
+        </div>
+
+        <div class="card-body p-0">
+            {% if transactions.items %}
+            <div class="table-responsive">
+                <table class="table table-deposits table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mã GD</th>
+                            <th>Người dùng</th>
+                            <th class="text-end">Số tiền</th>
+                            <th>Nội dung CK</th>
+                            <th>Mã tham chiếu</th>
+                            <th>Trạng thái</th>
+                            <th>Nguồn</th>
+                            <th>Thời gian</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions.items %}
+                        <tr>
+                            <td class="transaction-code-cell"><span class="transaction-code">{{ tx.transaction_code }}</span></td>
+                            <td>
+                                <div class="customer-info">
+                                    <div class="customer-name">{{ tx.user.username if tx.user else '—' }}</div>
+                                    <div class="customer-email">{{ tx.user.email if tx.user else '—' }}</div>
+                                </div>
+                            </td>
+                            <td class="text-end fw-bold text-success">{{ tx.amount|vn_currency }}đ</td>
+                            <td><div class="description-text">{{ tx.description or '—' }}</div></td>
+                            <td><div class="ref-text">{{ tx.transaction_ref or '—' }}</div></td>
+                            <td>
+                                {% if tx.status == 'completed' %}
+                                <span class="badge bg-success">Thành công</span>
+                                {% elif tx.status == 'pending' %}
+                                <span class="badge bg-warning text-dark">Chờ xử lý</span>
+                                {% elif tx.status == 'cancelled' %}
+                                <span class="badge bg-danger">Đã hủy</span>
+                                {% elif tx.status == 'expired' %}
+                                <span class="badge bg-secondary">Hết hạn</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ tx.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if tx.source == 'auto' %}
+                                <span class="badge bg-info text-dark">Auto</span>
+                                {% elif tx.source == 'manual' %}
+                                <span class="badge bg-primary">Manual</span>
+                                {% elif tx.status in ['pending', 'expired'] and not tx.credited %}
+                                <form method="POST" action="{{ url_for('admin.mark_deposit_received', transaction_id=tx.id) }}" class="source-action-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select name="manual_action" class="form-select form-select-sm source-select" required>
+                                        <option value="">Chọn thao tác</option>
+                                        <option value="received">Đã nhận</option>
+                                        <option value="rejected" {% if tx.status == 'expired' %}selected{% endif %}>Chưa nhận</option>
+                                    </select>
+                                    <button type="submit" class="source-confirm-btn">Xác nhận</button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                              <span class="deposit-time"
+                                    title="{{ tx.created_at|vn_iso }}"
+                                    data-time="{{ tx.created_at|vn_iso }}">
+                                {{ tx.created_at|vn_datetime_min }}
+                              </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state-deposits">
+                <i class="bi bi-wallet2"></i>
+                <p>Không tìm thấy giao dịch nạp nội bộ phù hợp.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if transactions.pages > 1 or transactions.total > per_page %}
+        <div class="pagination-wrapper">
+            <div class="pagination-info">
+                <i class="bi bi-list-ul"></i>
+                <span>
+                    Hiển thị
+                    <strong>{{ (transactions.page - 1) * per_page + 1 }}</strong>–
+                    <strong>{{ [(transactions.page - 1) * per_page + transactions.items|length, transactions.total]|min }}</strong>
+                    /
+                    <strong>{{ transactions.total }}</strong>
+                    giao dịch
+                </span>
+            </div>
+
+            <div class="pagination-actions">
+                <div class="page-size-control">
+                    <button type="button" class="page-size-toggle" aria-expanded="false">
+                        <i class="bi bi-sliders"></i>
+                        <span>{{ per_page }}</span>
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                    <div class="page-size-menu" hidden>
+                        <a href="{{ url_for('admin.deposits', page=1, per_page=25, date_from=date_from, date_to=date_to, user=user_query, description=description, amount=amount) }}" class="page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                        <a href="{{ url_for('admin.deposits', page=1, per_page=50, date_from=date_from, date_to=date_to, user=user_query, description=description, amount=amount) }}" class="page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                        <a href="{{ url_for('admin.deposits', page=1, per_page=100, date_from=date_from, date_to=date_to, user=user_query, description=description, amount=amount) }}" class="page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                        <a href="{{ url_for('admin.deposits', page=1, per_page=200, date_from=date_from, date_to=date_to, user=user_query, description=description, amount=amount) }}" class="page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                    </div>
+                </div>
+
+                <ul class="pagination-custom">
+                    <li class="page-item{% if not transactions.has_prev %} disabled{% endif %}">
+                        {% if transactions.has_prev %}
+                        <a class="page-link" href="{{ url_for('admin.deposits', page=transactions.prev_num, per_page=per_page, date_from=date_from, date_to=date_to, user=user_query, description=description, amount=amount) }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                        {% else %}
+                        <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                        {% endif %}
+                    </li>
+                    {% for page_num in transactions.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                    {% if page_num %}
+                    <li class="page-item{% if page_num == transactions.page %} active{% endif %}">
+                        <a class="page-link" href="{{ url_for('admin.deposits', page=page_num, per_page=per_page, date_from=date_from, date_to=date_to, user=user_query, description=description, amount=amount) }}">{{ page_num }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                    {% endif %}
+                    {% endfor %}
+                    <li class="page-item{% if not transactions.has_next %} disabled{% endif %}">
+                        {% if transactions.has_next %}
+                        <a class="page-link" href="{{ url_for('admin.deposits', page=transactions.next_num, per_page=per_page, date_from=date_from, date_to=date_to, user=user_query, description=description, amount=amount) }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                        {% else %}
+                        <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                        {% endif %}
+                    </li>
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="deposits-card">
+        <div class="card-header">
+            <h5>
+                <i class="bi bi-bank"></i>
+                Đối chiếu giao dịch ngân hàng
+            </h5>
+        </div>
+
+        {% if not request.args.get('check_bank') %}
+        <div class="empty-state-deposits">
+            <i class="bi bi-lightning-charge"></i>
+            <p>Bấm "Đối chiếu ngân hàng" để tải giao dịch từ API và so khớp với danh sách đã lọc.</p>
+        </div>
+        {% else %}
+            {% if bank_error %}
+            <div class="api-error-box">{{ bank_error }}</div>
+            {% endif %}
+
+            <div class="card-body p-0">
+                {% if bank_transactions %}
+                <div class="table-responsive">
+                    <table class="table table-deposits table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Thời gian</th>
+                                <th class="text-end">Số tiền</th>
+                                <th>Nội dung CK</th>
+                                <th>Mã tham chiếu</th>
+                                <th>Mã giao dịch</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in bank_transactions %}
+                            <tr>
+                                <td>{{ tx.transactionDate or tx.transaction_time or tx.transactionTime or tx.bookingDate or tx.createdAt or tx.date or '—' }}</td>
+                                <td class="text-end fw-bold text-success">{{ tx.creditAmount or 0 }}đ</td>
+                                <td><div class="description-text">{{ tx.addDescription or '—' }}</div></td>
+                                <td><div class="ref-text">{{ tx.refNo or tx.tranId or '—' }}</div></td>
+                                <td><div class="bank-meta">{{ tx.id or tx.tranId or '—' }}</div></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state-deposits">
+                    <i class="bi bi-bank"></i>
+                    <p>Không tìm thấy giao dịch ngân hàng phù hợp với bộ lọc hiện tại.</p>
+                </div>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function () {
+    const toggle = document.getElementById('depositToggle');
+    const label = document.getElementById('depositToggleLabel');
+    if (!toggle || !label) {
+        return;
+    }
+
+    const updateLabel = (enabled) => {
+        label.textContent = enabled ? 'Nạp tiền: Bật' : 'Nạp tiền: Tắt';
+        label.classList.toggle('text-success', enabled);
+        label.classList.toggle('text-warning', !enabled);
+        label.classList.toggle('text-muted', false);
+    };
+
+    try {
+        const response = await fetch("{{ url_for('admin.wallet_deposit_toggle') }}");
+        const data = await response.json();
+        toggle.checked = !!data.enabled;
+        updateLabel(toggle.checked);
+    } catch (error) {
+        updateLabel(false);
+        toggle.disabled = true;
+    }
+
+    toggle.addEventListener('change', async function () {
+        const enabled = toggle.checked;
+        toggle.disabled = true;
+
+        try {
+            const response = await fetch("{{ url_for('admin.wallet_deposit_toggle') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': "{{ csrf_token() }}"
+                },
+                body: JSON.stringify({ enabled })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'Không thể lưu cấu hình');
+            }
+            toggle.checked = !!data.enabled;
+            updateLabel(toggle.checked);
+            alert(data.message);
+        } catch (error) {
+            toggle.checked = !enabled;
+            updateLabel(toggle.checked);
+            alert(error.message || 'Không thể lưu cấu hình');
+        } finally {
+            toggle.disabled = false;
+        }
+    });
+});
+
+function createBonusTierRow(minValue = '', pctValue = '') {
+    const row = document.createElement('div');
+    row.className = 'bonus-tier-row';
+    row.innerHTML = `
+        <input type="number" class="form-control tier-min" value="${minValue}" min="0" step="1000" placeholder="Ví dụ: 500000">
+        <input type="number" class="form-control tier-pct" value="${pctValue}" min="0" max="100" step="1" placeholder="Ví dụ: 2">
+        <button type="button" class="bonus-tier-remove" title="Xóa mức"><i class="bi bi-trash"></i></button>
+    `;
+    return row;
+}
+
+function submitBonusTiers() {
+    const rows = document.querySelectorAll('.bonus-tier-row');
+    const tiers = [];
+    rows.forEach(row => {
+        const min = parseFloat(row.querySelector('.tier-min').value);
+        const bonusPct = parseInt(row.querySelector('.tier-pct').value, 10);
+        if (!Number.isNaN(min) && !Number.isNaN(bonusPct)) {
+            tiers.push({ min, bonus_pct: bonusPct });
+        }
+    });
+    tiers.sort((a, b) => b.min - a.min);
+    document.getElementById('bonusTiersJson').value = JSON.stringify(tiers);
+    document.getElementById('bonusTiersForm').submit();
+}
+
+document.getElementById('addBonusTierRow')?.addEventListener('click', function () {
+    document.getElementById('bonusTiersRows').appendChild(createBonusTierRow());
+});
+
+document.addEventListener('click', function (event) {
+    const removeBtn = event.target.closest('.bonus-tier-remove');
+    if (removeBtn) {
+        removeBtn.closest('.bonus-tier-row').remove();
+    }
+});
+</script>
+{% endblock %}

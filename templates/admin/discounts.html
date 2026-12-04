@@ -1,0 +1,2363 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản lý mã giảm giá - Admin{% endblock %}
+
+{% block content %}
+<style>
+/* ===== BINANCE DARK THEME - DISCOUNT PAGE ===== */
+.discount-page {
+    color: var(--c-fg-2);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.discount-page *, .discount-page *::before, .discount-page *::after { box-sizing: border-box; }
+.discount-page .page-header,
+.discount-stats,
+.discount-filter,
+.discount-table-wrap,
+.qty-discount-wrap,
+.user-discount-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* --- Header --- */
+.discount-page .page-header {
+    background: var(--c-card); border: 1px solid var(--c-border); border-radius: 18px;
+    padding: 1.75rem; margin-bottom: 1.5rem;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+}
+.discount-page .page-header-left { display: flex; flex-direction: column; gap: 0.3rem; }
+.discount-page .page-header-left h2 {
+    font-size: 1.6rem; font-weight: 700; color: var(--c-fg-3);
+    display: flex; align-items: center; gap: 0.75rem; margin: 0; line-height: 1.3;
+}
+.discount-page .page-header-icon {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: rgba(var(--c-fg2-rgb),0.12); border: 1px solid rgba(var(--c-fg2-rgb),0.2);
+    color: var(--c-fg-2); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    font-size: 1.3rem;
+}
+.discount-page .page-header-left p { color: var(--c-fg-muted); font-size: 0.88rem; margin: 0; }
+.discount-page .btn-create {
+    background: var(--c-fg-2); color: var(--c-surface); border: none;
+    padding: 0.7rem 1.4rem; border-radius: 12px;
+    font-weight: 700; font-size: 0.9rem;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    text-decoration: none; transition: background 0.2s, transform 0.15s; cursor: pointer; white-space: nowrap;
+}
+.discount-page .btn-create:hover { background: var(--c-fg-2); color: var(--c-surface); transform: translateY(-1px); }
+.discount-page .btn-create:active { background: #e6a800; transform: translateY(0); }
+
+/* --- Stats --- */
+.discount-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.discount-stat-card {
+    background: var(--c-card); border: 1px solid var(--c-border); border-radius: 16px;
+    padding: 1.25rem; display: flex; align-items: center; gap: 1rem; min-width: 0;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.discount-stat-card:hover { transform: translateY(-2px); border-color: rgba(var(--c-fg2-rgb),0.3); box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+.discount-stat-icon {
+    width: 50px; height: 50px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0;
+}
+.discount-stat-icon.icon-yellow { background: rgba(var(--c-fg2-rgb),0.12); color: var(--c-fg-2); border: 1px solid rgba(var(--c-fg2-rgb),0.2); }
+.discount-stat-icon.icon-green { background: rgba(var(--c-green-rgb),0.12); color: var(--c-green); border: 1px solid rgba(var(--c-green-rgb),0.2); }
+.discount-stat-icon.icon-red { background: rgba(var(--c-red-rgb),0.12); color: var(--c-red); border: 1px solid rgba(var(--c-red-rgb),0.2); }
+.discount-stat-icon.icon-blue { background: rgba(96,165,250,0.12); color: #60a5fa; border: 1px solid rgba(96,165,250,0.2); }
+.discount-stat-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.discount-stat-value { font-size: 1.5rem; font-weight: 700; color: var(--c-fg-3); line-height: 1.2; }
+.discount-stat-label { font-size: 0.8rem; color: var(--c-fg-muted); font-weight: 500; }
+.discount-stat-sub { font-size: 0.72rem; color: var(--c-fg-muted-2); margin-top: 1px; }
+
+/* --- Filter --- */
+.discount-filter {
+    background: var(--c-card); border: 1px solid var(--c-border); border-radius: 16px;
+    padding: 1.25rem; margin-bottom: 1.5rem;
+}
+.discount-filter .row { align-items: flex-end; }
+.discount-filter .row > * { min-width: 0; }
+.discount-filter .filter-group { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.discount-filter .filter-label {
+    font-size: 0.72rem; font-weight: 700; color: var(--c-fg-muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+}
+.discount-filter .form-control, .discount-filter .form-select {
+    background: var(--c-surface); border: 1px solid var(--c-border-strong); color: var(--c-fg-3);
+    border-radius: 10px; min-height: 42px; font-size: 0.875rem; padding: 0.5rem 0.85rem;
+    transition: border-color 0.18s, box-shadow 0.18s;
+}
+.discount-filter .form-control::placeholder { color: #5f6875; }
+.discount-filter .form-control:focus, .discount-filter .form-select:focus {
+    border-color: rgba(var(--c-fg2-rgb),0.55); box-shadow: 0 0 0 3px rgba(var(--c-fg2-rgb),0.08);
+    outline: none;
+}
+.discount-filter .form-select { cursor: pointer; }
+.discount-filter .form-select option { background: var(--c-card); color: var(--c-fg-3); }
+.discount-filter .filter-actions { display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; min-width: 0; }
+.discount-filter .btn-filter {
+    background: var(--c-fg-2); color: var(--c-surface); border: none; border-radius: 10px;
+    padding: 0.5rem 1rem; font-weight: 700; font-size: 0.875rem;
+    display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer;
+    transition: background 0.18s, transform 0.15s; white-space: nowrap;
+}
+.discount-filter .btn-filter:hover { background: var(--c-fg-2); transform: translateY(-1px); }
+.discount-filter .btn-reset {
+    background: var(--c-border); color: var(--c-fg-2); border: 1px solid var(--c-border-strong); border-radius: 10px;
+    padding: 0.5rem 0.9rem; font-weight: 600; font-size: 0.875rem;
+    display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none;
+    transition: border-color 0.18s, color 0.18s, background 0.18s; white-space: nowrap;
+}
+.discount-filter .btn-reset:hover { border-color: #4a5563; color: var(--c-fg-3); background: var(--c-border-strong); }
+
+/* --- Table wrapper --- */
+.discount-table-wrap {
+    background: var(--c-card); border: 1px solid var(--c-border); border-radius: 18px; overflow: hidden;
+}
+.discount-table-header {
+    background: var(--c-card); padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--c-border);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+}
+.discount-table-header-left { display: flex; align-items: center; gap: 0.6rem; }
+.discount-table-header-left i { color: var(--c-fg-2); font-size: 1.05rem; }
+.discount-table-header h5 { margin: 0; font-weight: 700; color: var(--c-fg-3); font-size: 1rem; }
+.discount-table-count { font-size: 0.8rem; color: var(--c-fg-muted); }
+
+/* --- Table --- */
+.discount-table-wrap .table-responsive { overflow-x: auto; }
+.table-discounts { margin: 0; color: var(--c-fg-2); }
+.table-discounts thead th {
+    background: var(--c-border-2); border-bottom: 1px solid var(--c-border); color: var(--c-fg-muted);
+    font-weight: 700; font-size: 0.75rem; text-transform: uppercase;
+    letter-spacing: 0.06em; padding: 0.9rem 1rem; white-space: nowrap;
+}
+.table-discounts tbody tr { transition: background-color 0.18s; border-bottom: 1px solid var(--c-border); }
+.table-discounts tbody tr:last-child { border-bottom: none; }
+.table-discounts tbody tr:hover { background-color: var(--c-border-2); }
+.table-discounts tbody td { padding: 0.8rem 1rem; vertical-align: middle; background: transparent; border-bottom: none; }
+
+/* Badges */
+.discount-code-badge {
+    font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 0.78rem; font-weight: 700;
+    background: rgba(var(--c-fg2-rgb),0.1); color: var(--c-fg-2); padding: 0.3rem 0.65rem; border-radius: 8px;
+    border: 1px solid rgba(var(--c-fg2-rgb),0.2); display: inline-block; letter-spacing: 0.02em;
+}
+.discount-desc-cell {
+    max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--c-fg-muted); font-size: 0.82rem;
+}
+.discount-value-cell { font-weight: 600; color: var(--c-fg-3); font-size: 0.85rem; white-space: nowrap; }
+.discount-value-cell small { color: var(--c-fg-muted-2); font-size: 0.72rem; font-weight: 400; }
+.discount-used-cell { font-size: 0.82rem; white-space: nowrap; }
+.discount-used-total { color: var(--c-fg-3); font-weight: 600; }
+.discount-used-sep { color: #5f6875; margin: 0 2px; }
+.discount-used-limit { color: var(--c-fg-muted); }
+.discount-date-cell { font-size: 0.78rem; color: var(--c-fg-muted); white-space: nowrap; }
+.badge-status {
+    padding: 0.28rem 0.62rem; border-radius: 8px; font-size: 0.73rem; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+}
+.badge-status .badge-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.badge-status.active { background: rgba(var(--c-green-rgb),0.1); color: var(--c-green); border: 1px solid rgba(var(--c-green-rgb),0.2); }
+.badge-status.active .badge-dot { background: var(--c-green); }
+.badge-status.inactive { background: rgba(132,142,156,0.1); color: var(--c-fg-muted); border: 1px solid rgba(132,142,156,0.2); }
+.badge-status.inactive .badge-dot { background: var(--c-fg-muted); }
+.badge-status.expired { background: rgba(var(--c-red-rgb),0.1); color: var(--c-red); border: 1px solid rgba(var(--c-red-rgb),0.2); }
+.badge-status.expired .badge-dot { background: var(--c-red); }
+.badge-status.scheduled { background: rgba(96,165,250,0.1); color: #60a5fa; border: 1px solid rgba(96,165,250,0.2); }
+.badge-status.scheduled .badge-dot { background: #60a5fa; }
+.badge-status.exhausted { background: rgba(251,191,36,0.1); color: #fbbf24; border: 1px solid rgba(251,191,36,0.2); }
+.badge-status.exhausted .badge-dot { background: #fbbf24; }
+.badge-type {
+    padding: 0.22rem 0.5rem; border-radius: 6px; font-size: 0.7rem; font-weight: 700;
+    background: rgba(var(--c-fg2-rgb),0.08); color: var(--c-fg-2); border: 1px solid rgba(var(--c-fg2-rgb),0.18);
+}
+
+/* Action buttons */
+.action-btns { display: flex; gap: 5px; align-items: center; justify-content: center; }
+.action-btn-sm {
+    width: 34px; height: 34px; padding: 0; border-radius: 9px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--c-border-strong); background: var(--c-surface); color: var(--c-fg-muted);
+    transition: all 0.18s; cursor: pointer; font-size: 0.82rem; text-decoration: none;
+}
+.action-btn-sm:hover { border-color: var(--c-fg-2); color: var(--c-fg-2); background: rgba(var(--c-fg2-rgb),0.07); }
+.action-btn-sm.btn-danger { color: var(--c-fg-muted); }
+.action-btn-sm.btn-danger:hover { border-color: var(--c-red); color: var(--c-red); background: rgba(var(--c-red-rgb),0.07); }
+.action-btn-sm.btn-toggle-on { border-color: rgba(var(--c-green-rgb),0.3); color: var(--c-green); background: rgba(var(--c-green-rgb),0.06); }
+.action-btn-sm.btn-toggle-on:hover { border-color: var(--c-green); color: var(--c-green); background: rgba(var(--c-green-rgb),0.1); }
+.action-btn-sm .bi { font-size: 0.88rem; }
+
+/* --- User discount panel --- */
+.user-discount-wrap { margin-top: 1.5rem; max-width: 100%; }
+.user-discount-form {
+    padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--c-border);
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 160px) auto; gap: 1rem; align-items: end;
+    background: linear-gradient(180deg, rgba(var(--c-fg2-rgb),0.035), rgba(24,26,32,0));
+    max-width: 100%; overflow: hidden;
+}
+.user-discount-form .discount-field { margin-bottom: 0; min-width: 0; }
+.user-discount-form .discount-input-group { min-width: 0; max-width: 100%; }
+.user-discount-form .discount-control { min-width: 0; }
+.user-discount-form .number-stepper { flex: 1 1 auto; min-width: 0; width: auto; max-width: 100%; }
+.user-discount-chip {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    padding: 0.34rem 0.7rem; border-radius: 999px;
+    background: rgba(var(--c-fg2-rgb),0.1); color: var(--c-fg-2);
+    border: 1px solid rgba(var(--c-fg2-rgb),0.2); font-weight: 800; font-size: 0.78rem;
+}
+.user-discount-user { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+.user-discount-avatar {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(96,165,250,0.1); color: #60a5fa; border: 1px solid rgba(96,165,250,0.2);
+}
+.user-discount-name { font-weight: 750; color: var(--c-fg-3); line-height: 1.2; }
+.user-discount-meta { color: var(--c-fg-muted); font-size: 0.76rem; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-discount-empty { padding: 2.25rem 1.5rem; }
+.user-discount-empty .empty-state-icon { width: 58px; height: 58px; border-radius: 16px; font-size: 1.55rem; margin-bottom: 1rem; }
+@media (max-width: 768px) {
+    .user-discount-form { grid-template-columns: 1fr; }
+    .user-discount-form .btn-create { width: 100%; justify-content: center; }
+}
+
+/* --- Quantity discount panel --- */
+.qty-discount-wrap { margin-top: 1.5rem; max-width: 100%; }
+.qty-discount-form {
+    padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--c-border);
+    background: linear-gradient(180deg, rgba(var(--c-fg2-rgb),0.035), rgba(24,26,32,0));
+    display: flex; flex-direction: column; gap: 1rem;
+}
+.qty-discount-grid {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.35fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr);
+    gap: 0.9rem; align-items: end;
+}
+.qty-discount-grid-row2 {
+    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(150px, 1fr) minmax(0, 1.5fr) auto;
+    gap: 0.9rem; align-items: end;
+}
+.qty-discount-form .discount-field { margin-bottom: 0; min-width: 0; }
+.qty-discount-form .discount-input-group { min-width: 0; max-width: 100%; }
+.qty-discount-form .discount-control,
+.qty-discount-form .discount-select { min-width: 0; width: 100%; }
+.qty-discount-form .number-stepper { flex: 1 1 auto; min-width: 0; width: auto; max-width: 100%; }
+.qty-max-hidden { opacity: 0.45; }
+.qty-discount-submit-row {
+    display: flex; align-items: center; gap: 0.9rem; justify-content: flex-end; flex-wrap: wrap;
+}
+.qty-preview-bar {
+    display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;
+    padding: 0.72rem 1rem; border-radius: 12px;
+    background: var(--c-surface); border: 1px solid var(--c-border);
+    font-size: 0.82rem; color: var(--c-fg-muted); line-height: 1.45;
+}
+.qty-preview-bar i { color: var(--c-fg-2); font-size: 0.95rem; flex-shrink: 0; }
+.qty-preview-bar strong { color: var(--c-fg-3); }
+.qty-preview-bar .qty-preview-warn { color: #fbbf24; font-weight: 600; }
+.qty-range-chip {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.28rem 0.62rem; border-radius: 8px;
+    background: rgba(96,165,250,0.1); color: #60a5fa;
+    border: 1px solid rgba(96,165,250,0.22);
+    font-weight: 700; font-size: 0.76rem; white-space: nowrap;
+}
+.qty-benefit-chip {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.28rem 0.65rem; border-radius: 8px;
+    background: rgba(var(--c-green-rgb),0.1); color: var(--c-green);
+    border: 1px solid rgba(var(--c-green-rgb),0.22);
+    font-weight: 800; font-size: 0.78rem; white-space: nowrap;
+}
+.qty-benefit-chip.is-price {
+    background: rgba(var(--c-fg2-rgb),0.1); color: var(--c-fg-2);
+    border-color: rgba(var(--c-fg2-rgb),0.22);
+}
+.qty-prod-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 280px; }
+.qty-prod-name {
+    font-weight: 700; color: var(--c-fg-3); font-size: 0.86rem;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.qty-prod-meta { font-size: 0.74rem; color: var(--c-fg-muted); }
+.qty-target-label-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem;
+}
+.qty-target-label-row .discount-label { margin-bottom: 0; }
+.qty-scope-toggle {
+    display: inline-flex; padding: 2px; border-radius: 8px;
+    background: var(--c-surface); border: 1px solid var(--c-border-strong); gap: 2px;
+}
+.qty-scope-btn {
+    border: 0; background: transparent; color: var(--c-fg-muted);
+    font-size: 0.72rem; font-weight: 600; padding: 0.16rem 0.52rem; border-radius: 6px;
+    cursor: pointer; transition: background 0.15s, color 0.15s; white-space: nowrap;
+}
+.qty-scope-btn:hover { color: var(--c-fg-3); }
+.qty-scope-btn.is-active {
+    background: var(--c-fg); color: var(--c-bg);
+}
+.qty-scope-badge {
+    display: inline-flex; align-items: center; gap: 0.25rem;
+    padding: 0.1rem 0.45rem; border-radius: 6px; font-size: 0.68rem; font-weight: 700;
+    margin-right: 0.35rem; vertical-align: 1px;
+    background: rgba(168,85,247,0.14); color: #c084fc; border: 1px solid rgba(168,85,247,0.28);
+}
+.qty-unit-price-after { font-weight: 700; color: var(--c-green); font-size: 0.85rem; white-space: nowrap; }
+.qty-unit-price-orig { color: var(--c-fg-muted-2); font-size: 0.74rem; text-decoration: line-through; margin-left: 4px; }
+.qty-note-sub { display: block; font-size: 0.72rem; color: var(--c-fg-muted); margin-top: 3px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qty-header-filter {
+    display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;
+}
+.qty-header-filter select {
+    background: var(--c-surface); border: 1px solid var(--c-border-strong); color: var(--c-fg-3);
+    border-radius: 9px; padding: 0.32rem 0.7rem; font-size: 0.8rem; max-width: 240px;
+}
+@media (max-width: 992px) {
+    .qty-discount-grid,
+    .qty-discount-grid-row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 576px) {
+    .qty-discount-grid,
+    .qty-discount-grid-row2 { grid-template-columns: 1fr; }
+    .qty-discount-form .btn-create { width: 100%; justify-content: center; }
+}
+
+/* --- Empty State --- */
+.empty-state {
+    text-align: center; padding: 4rem 1.5rem;
+}
+.empty-state-icon {
+    width: 72px; height: 72px; border-radius: 20px;
+    background: rgba(var(--c-fg2-rgb),0.08); border: 1px solid rgba(var(--c-fg2-rgb),0.15);
+    color: var(--c-fg-2); display: inline-flex; align-items: center; justify-content: center;
+    font-size: 2rem; margin-bottom: 1.25rem;
+}
+.empty-state h4 { color: var(--c-fg-3); font-weight: 700; font-size: 1.1rem; margin-bottom: 0.5rem; }
+.empty-state p { color: var(--c-fg-muted); font-size: 0.88rem; margin-bottom: 1.5rem; max-width: 380px; margin-left: auto; margin-right: auto; line-height: 1.5; }
+.empty-state .btn-create { font-size: 0.9rem; padding: 0.65rem 1.25rem; }
+
+/* --- Pagination --- */
+.discount-pagination {
+    padding: 1rem 1.5rem; border-top: 1px solid var(--c-border);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;
+}
+.discount-pagination .pagination { margin: 0; gap: 4px; display: flex; align-items: center; }
+.discount-pagination .page-link {
+    background: var(--c-surface); border: 1px solid var(--c-border-strong); color: var(--c-fg-muted);
+    border-radius: 9px; padding: 0.4rem 0.75rem; font-size: 0.85rem; transition: all 0.18s;
+    display: inline-flex; align-items: center; justify-content: center; min-width: 36px;
+}
+.discount-pagination .page-link:hover { border-color: var(--c-fg-2); color: var(--c-fg-2); background: rgba(var(--c-fg2-rgb),0.06); }
+.discount-pagination .page-item.active .page-link { background: var(--c-fg-2); border-color: var(--c-fg-2); color: var(--c-surface); font-weight: 700; }
+.discount-pagination .page-item.disabled .page-link { opacity: 0.35; pointer-events: none; }
+.discount-pagination .pagination-info { font-size: 0.8rem; color: var(--c-fg-muted); }
+
+/* ===== MODAL STYLES ===== */
+.modal-discount .modal-content {
+    background: var(--c-card); border: 1px solid var(--c-border); border-radius: 20px; color: var(--c-fg-2);
+    overflow: hidden;
+}
+.modal-discount .modal-header {
+    background: var(--c-card); border-bottom: 1px solid var(--c-border);
+    padding: 1.5rem 1.75rem; display: flex; align-items: flex-start;
+    justify-content: space-between; gap: 1rem;
+}
+.modal-discount .modal-header-left { display: flex; align-items: flex-start; gap: 0.9rem; }
+.modal-discount .modal-icon {
+    width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
+    background: rgba(var(--c-fg2-rgb),0.12); border: 1px solid rgba(var(--c-fg2-rgb),0.2);
+    color: var(--c-fg-2); display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem;
+}
+.modal-discount .modal-icon.icon-edit { background: rgba(96,165,250,0.1); border-color: rgba(96,165,250,0.2); color: #60a5fa; }
+.modal-discount .modal-icon.icon-delete { background: rgba(var(--c-red-rgb),0.1); border-color: rgba(var(--c-red-rgb),0.2); color: var(--c-red); }
+.modal-discount .modal-title-group { display: flex; flex-direction: column; gap: 2px; }
+.modal-discount .modal-title { color: var(--c-fg-3); font-weight: 700; font-size: 1.05rem; margin: 0; }
+.modal-discount .modal-subtitle { color: var(--c-fg-muted); font-size: 0.8rem; margin: 0; }
+.modal-discount .btn-close-modal {
+    background: var(--c-border); border: 1px solid var(--c-border-strong); border-radius: 9px; color: var(--c-fg-muted);
+    width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.18s; flex-shrink: 0; font-size: 0.9rem;
+}
+.modal-discount .btn-close-modal:hover { background: var(--c-border-strong); color: var(--c-fg-3); border-color: #4a5563; }
+.modal-discount .modal-body { padding: 1.5rem 1.75rem; max-height: 70vh; overflow-y: auto; }
+.modal-discount .modal-body::-webkit-scrollbar { width: 6px; }
+.modal-discount .modal-body::-webkit-scrollbar-track { background: var(--c-surface); }
+.modal-discount .modal-body::-webkit-scrollbar-thumb { background: var(--c-border-strong); border-radius: 3px; }
+.modal-discount .modal-footer {
+    border-top: 1px solid var(--c-border); padding: 1rem 1.75rem;
+    display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap;
+}
+
+/* Form sections */
+.discount-form-section {
+    background: rgba(24,26,32,0.6); border: 1px solid var(--c-border); border-radius: 16px;
+    padding: 1.25rem; margin-bottom: 1rem;
+}
+.discount-section-title {
+    color: var(--c-fg-3); font-weight: 700; font-size: 0.88rem; margin-bottom: 3px;
+    display: flex; align-items: center; gap: 0.5rem;
+}
+.discount-section-title i { color: var(--c-fg-2); font-size: 0.82rem; }
+.discount-section-desc { color: var(--c-fg-muted); font-size: 0.75rem; margin-bottom: 1rem; line-height: 1.4; }
+
+/* Form fields */
+.discount-field { margin-bottom: 0.9rem; }
+.discount-field:last-child { margin-bottom: 0; }
+.discount-label {
+    color: var(--c-fg-2); font-size: 0.78rem; font-weight: 700;
+    display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem;
+}
+.discount-label i { color: var(--c-fg-muted-2); font-size: 0.82rem; }
+.discount-label .label-required { color: var(--c-red); margin-left: 2px; }
+
+/* Input group */
+.discount-input-group {
+    display: flex; align-items: stretch;
+    background: var(--c-surface); border: 1px solid var(--c-border-strong); border-radius: 10px;
+    overflow: hidden; min-height: 44px;
+    transition: border-color 0.18s, box-shadow 0.18s;
+}
+.discount-input-group:focus-within {
+    border-color: rgba(var(--c-fg2-rgb),0.55); box-shadow: 0 0 0 3px rgba(var(--c-fg2-rgb),0.07);
+}
+.discount-input-group.is-disabled { opacity: 0.45; pointer-events: none; }
+.discount-input-group .input-icon {
+    width: 42px; display: inline-flex; align-items: center; justify-content: center;
+    color: var(--c-fg-muted-2); border-right: 1px solid var(--c-border); flex-shrink: 0; font-size: 0.88rem;
+}
+.discount-control {
+    background: transparent !important; border: 0 !important; color: var(--c-fg-3) !important;
+    box-shadow: none !important; min-height: 44px; font-size: 0.875rem; padding: 0.5rem 0.75rem;
+    flex: 1; outline: none; width: 100%;
+}
+.discount-control::placeholder { color: #5f6875; }
+.discount-select {
+    background: var(--c-surface) !important; border: 0 !important; color: var(--c-fg-3) !important;
+    box-shadow: none !important; min-height: 44px; font-size: 0.875rem; padding: 0.5rem 0.75rem;
+    cursor: pointer; appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23848e9c' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important; background-position: right 0.7rem center !important;
+    background-size: 16px 12px !important; padding-right: 2.2rem !important;
+}
+.discount-select:focus { outline: none; }
+.discount-select option { background: var(--c-card); color: var(--c-fg-3); }
+.discount-suffix {
+    min-width: 44px; padding: 0 0.75rem; border-left: 1px solid var(--c-border);
+    color: var(--c-fg-muted); display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.82rem; flex-shrink: 0;
+}
+.discount-inline-btn {
+    border: 0; border-left: 1px solid var(--c-border); background: rgba(var(--c-fg2-rgb),0.08);
+    color: var(--c-fg-2); font-weight: 700; font-size: 0.8rem; padding: 0 0.85rem;
+    display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;
+    transition: background 0.18s; white-space: nowrap; flex-shrink: 0;
+}
+.discount-inline-btn:hover { background: rgba(var(--c-fg2-rgb),0.15); }
+.discount-help { color: var(--c-fg-muted); font-size: 0.72rem; line-height: 1.4; margin-top: 0.35rem; }
+.discount-error { color: var(--c-red); font-size: 0.72rem; margin-top: 0.35rem; display: none; }
+.discount-error.show { display: block; }
+
+/* Switch */
+.discount-switch-wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.discount-switch-content { display: flex; flex-direction: column; gap: 2px; }
+.discount-switch-label { color: var(--c-fg-2); font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+.discount-switch-label i { color: var(--c-fg-muted); font-size: 0.88rem; }
+.discount-switch-desc { color: var(--c-fg-muted); font-size: 0.72rem; }
+.discount-switch { position: relative; width: 48px; height: 26px; flex-shrink: 0; }
+.discount-switch input { opacity: 0; width: 0; height: 0; }
+.discount-switch-slider {
+    position: absolute; inset: 0; background: var(--c-border-strong); border-radius: 999px;
+    cursor: pointer; transition: background 0.2s, border-color 0.2s;
+    border: 1px solid #4a5563;
+}
+.discount-switch-slider::before {
+    content: ''; position: absolute; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--c-fg-muted); left: 2px; top: 2px; transition: transform 0.2s, background 0.2s;
+}
+.discount-switch input:checked + .discount-switch-slider { background: rgba(var(--c-green-rgb),0.15); border-color: var(--c-green); }
+.discount-switch input:checked + .discount-switch-slider::before { transform: translateX(22px); background: var(--c-green); }
+
+/* Modal footer buttons */
+.discount-btn-primary {
+    background: var(--c-fg-2); color: var(--c-surface); border: 0; border-radius: 11px;
+    padding: 0.65rem 1.5rem; font-weight: 800; font-size: 0.875rem;
+    display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer;
+    transition: background 0.18s, transform 0.15s;
+}
+.discount-btn-primary:hover { background: var(--c-fg-2); color: var(--c-surface); transform: translateY(-1px); }
+.discount-btn-secondary {
+    background: var(--c-border); color: var(--c-fg-2); border: 1px solid var(--c-border-strong); border-radius: 11px;
+    padding: 0.65rem 1.25rem; font-weight: 700; font-size: 0.875rem;
+    display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer;
+    transition: border-color 0.18s, color 0.18s, background 0.18s;
+}
+.discount-btn-secondary:hover { border-color: #4a5563; color: var(--c-fg-3); background: var(--c-border-strong); }
+.discount-btn-danger {
+    background: rgba(var(--c-red-rgb),0.12); color: var(--c-red); border: 1px solid rgba(var(--c-red-rgb),0.25); border-radius: 11px;
+    padding: 0.65rem 1.25rem; font-weight: 800; font-size: 0.875rem;
+    display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer;
+    transition: background 0.18s, border-color 0.18s, transform 0.15s;
+}
+.discount-btn-danger:hover { background: rgba(var(--c-red-rgb),0.2); border-color: var(--c-red); transform: translateY(-1px); }
+
+/* Delete modal specific */
+.delete-warning-icon {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: rgba(var(--c-red-rgb),0.1); border: 1px solid rgba(var(--c-red-rgb),0.2);
+    color: var(--c-red); display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.6rem; margin-bottom: 1rem;
+}
+.delete-modal-body { text-align: center; padding: 1.5rem 1.5rem 0.5rem; }
+.delete-modal-body h5 { color: var(--c-fg-3); font-weight: 700; font-size: 1.05rem; margin-bottom: 0.5rem; }
+.delete-modal-body p { color: var(--c-fg-muted); font-size: 0.85rem; line-height: 1.5; margin-bottom: 0.75rem; }
+.delete-modal-body .code-highlight { color: var(--c-fg-2); font-weight: 700; }
+.delete-modal-body .delete-tip {
+    background: rgba(var(--c-red-rgb),0.06); border: 1px solid rgba(var(--c-red-rgb),0.15);
+    border-radius: 10px; padding: 0.65rem 0.85rem; font-size: 0.78rem;
+    color: var(--c-fg-muted); text-align: left; margin-top: 0.75rem; line-height: 1.4;
+    display: flex; align-items: flex-start; gap: 0.5rem;
+}
+.delete-modal-body .delete-tip i { color: #fbbf24; margin-top: 2px; flex-shrink: 0; }
+
+/* Preview card */
+.discount-preview-card {
+    background: rgba(24,26,32,0.8); border: 1px solid rgba(var(--c-fg2-rgb),0.15); border-radius: 14px;
+    padding: 1rem; margin-top: 1rem;
+}
+.discount-preview-title { color: var(--c-fg-muted); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.6rem; }
+.discount-preview-badge {
+    font-family: 'JetBrains Mono', monospace; font-size: 1.2rem; font-weight: 800;
+    color: var(--c-fg-2); background: rgba(var(--c-fg2-rgb),0.1); border: 1px solid rgba(var(--c-fg2-rgb),0.2);
+    border-radius: 10px; padding: 0.4rem 0.9rem; display: inline-block; margin-bottom: 0.6rem;
+}
+.discount-preview-row { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--c-fg-muted); margin-bottom: 0.3rem; }
+.discount-preview-row i { color: var(--c-fg-muted-2); font-size: 0.75rem; }
+.discount-preview-row span { color: var(--c-fg-2); font-weight: 600; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 992px) {
+    .discount-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+    .modal-discount .modal-header { padding: 1.25rem 1.25rem; }
+    .modal-discount .modal-body { padding: 1.25rem; max-height: 65vh; }
+    .modal-discount .modal-footer { padding: 1rem 1.25rem; }
+    .discount-filter .filter-group { margin-bottom: 0.5rem; }
+}
+@media (max-width: 576px) {
+    .discount-stats { grid-template-columns: 1fr; }
+    .discount-page .page-header { padding: 1.25rem; }
+    .discount-page .page-header-left h2 { font-size: 1.3rem; }
+    .discount-page .btn-create { width: 100%; justify-content: center; }
+    .discount-filter .filter-actions { width: 100%; }
+    .discount-filter .btn-filter { flex: 1; justify-content: center; }
+    .discount-filter .btn-reset { flex: 0; }
+    .modal-discount .modal-body { max-height: 60vh; }
+    .discount-inline-btn span { display: none; }
+    .discount-inline-btn { padding: 0 0.6rem; }
+    .modal-discount .modal-footer { flex-direction: column-reverse; width: 100%; }
+    .modal-discount .modal-footer > * { width: 100%; justify-content: center; }
+    .discount-table-wrap .table-responsive { font-size: 0.82rem; }
+    .discount-pagination { flex-direction: column; align-items: flex-start; }
+    .discount-table-header { flex-direction: column; align-items: flex-start; }
+}
+</style>
+
+<div class="container py-4 discount-page">
+    <!-- ========== HEADER ========== -->
+    <div class="page-header">
+        <div class="page-header-left">
+            <h2>
+                <span class="page-header-icon"><i class="bi bi-ticket-perforated"></i></span>
+                Quản lý mã giảm giá
+            </h2>
+            <p>Tạo, cấu hình và theo dõi các mã ưu đãi dành cho khách hàng</p>
+        </div>
+        <button class="btn-create" data-bs-toggle="modal" data-bs-target="#createModal">
+            <i class="bi bi-plus-lg"></i>
+            Tạo mã mới
+        </button>
+    </div>
+
+    <!-- ========== STATS CARDS ========== -->
+    <div class="discount-stats">
+        <div class="discount-stat-card">
+            <div class="discount-stat-icon icon-yellow"><i class="bi bi-tags"></i></div>
+            <div class="discount-stat-body">
+                <div class="discount-stat-value">{{ stats.total }}</div>
+                <div class="discount-stat-label">Tổng mã</div>
+                <div class="discount-stat-sub">Tất cả mã đã tạo</div>
+            </div>
+        </div>
+        <div class="discount-stat-card">
+            <div class="discount-stat-icon icon-green"><i class="bi bi-check-circle"></i></div>
+            <div class="discount-stat-body">
+                <div class="discount-stat-value">{{ stats.active }}</div>
+                <div class="discount-stat-label">Đang hoạt động</div>
+                <div class="discount-stat-sub">Có thể sử dụng ngay</div>
+            </div>
+        </div>
+        <div class="discount-stat-card">
+            <div class="discount-stat-icon icon-red"><i class="bi bi-clock-history"></i></div>
+            <div class="discount-stat-body">
+                <div class="discount-stat-value">{{ stats.expired }}</div>
+                <div class="discount-stat-label">Đã hết hạn</div>
+                <div class="discount-stat-sub">Không còn hiệu lực</div>
+            </div>
+        </div>
+        <div class="discount-stat-card">
+            <div class="discount-stat-icon icon-blue"><i class="bi bi-receipt"></i></div>
+            <div class="discount-stat-body">
+                <div class="discount-stat-value">{{ stats.total_used }}</div>
+                <div class="discount-stat-label">Tổng lượt dùng</div>
+                <div class="discount-stat-sub">Tổng số lần áp dụng</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== FILTER ========== -->
+    <div class="discount-filter">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <div class="filter-group">
+                    <div class="filter-label"><i class="bi bi-search" style="font-size:0.65rem;"></i> Tìm kiếm</div>
+                    <input type="text" class="form-control" name="search" placeholder="Nhập mã hoặc mô tả..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="filter-group">
+                    <div class="filter-label"><i class="bi bi-circle-fill" style="font-size:0.5rem;"></i> Trạng thái</div>
+                    <select class="form-select" name="status">
+                        <option value="">Tất cả</option>
+                        <option value="active" {{ 'selected' if status_filter=='active' }}>Hoạt động</option>
+                        <option value="inactive" {{ 'selected' if status_filter=='inactive' }}>Đã tắt</option>
+                        <option value="expired" {{ 'selected' if status_filter=='expired' }}>Hết hạn</option>
+                        <option value="scheduled" {{ 'selected' if status_filter=='scheduled' }}>Chờ kích hoạt</option>
+                        <option value="exhausted" {{ 'selected' if status_filter=='exhausted' }}>Hết lượt</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="filter-group">
+                    <div class="filter-label"><i class="bi bi-sliders" style="font-size:0.65rem;"></i> Loại giảm</div>
+                    <select class="form-select" name="discount_type">
+                        <option value="">Tất cả</option>
+                        <option value="percentage" {{ 'selected' if type_filter=='percentage' }}>Phần trăm (%)</option>
+                        <option value="fixed" {{ 'selected' if type_filter=='fixed' }}>Số tiền cố định</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="filter-group">
+                    <div class="filter-label"><i class="bi bi-layout-sidebar" style="font-size:0.65rem;"></i> Hiển thị</div>
+                    <select class="form-select" name="per_page">
+                        <option value="10" {{ 'selected' if per_page==10 }}>10 / trang</option>
+                        <option value="20" {{ 'selected' if per_page==20 }}>20 / trang</option>
+                        <option value="50" {{ 'selected' if per_page==50 }}>50 / trang</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-2 filter-actions">
+                <button type="submit" class="btn-filter">
+                    <i class="bi bi-funnel"></i> Lọc
+                </button>
+                <a href="{{ url_for('discounts.index') }}" class="btn-reset" title="Đặt lại bộ lọc">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    <span>Đặt lại</span>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- ========== TABLE ========== -->
+    <div class="discount-table-wrap">
+        <div class="discount-table-header">
+            <div class="discount-table-header-left">
+                <i class="bi bi-list-ul"></i>
+                <h5>Danh sách mã giảm giá</h5>
+            </div>
+            <span class="discount-table-count">Tổng: {{ discounts.total }} mã</span>
+        </div>
+
+        {% if discounts.items %}
+        <div class="table-responsive">
+            <table class="table table-discounts">
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Mã</th>
+                        <th>Mô tả</th>
+                        <th>Loại</th>
+                        <th>Giá trị</th>
+                        <th>Đã dùng</th>
+                        <th>Thời hạn</th>
+                        <th>Trạng thái</th>
+                        <th style="text-align:center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for d in discounts.items %}
+                <tr>
+                    <td style="color:var(--c-fg-muted-2);font-size:0.78rem;">{{ loop.index + (discounts.page - 1) * discounts.per_page }}</td>
+                    <td><span class="discount-code-badge">{{ d.code }}</span></td>
+                    <td><span class="discount-desc-cell" title="{{ d.description or '' }}">{{ d.description or '—' }}</span></td>
+                    <td><span class="badge-type">{{ 'Phần trăm' if d.discount_type=='percentage' else 'Cố định' }}</span></td>
+                    <td>
+                        <div class="discount-value-cell">
+                        {% if d.discount_type == 'percentage' %}
+                            {{ d.discount_value|int }}%
+                            {% if d.max_discount_amount %}<br><small>tối đa {{ d.max_discount_amount|int|vn_currency }}</small>{% endif %}
+                        {% else %}
+                            {{ d.discount_value|int|vn_currency }}
+                        {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="discount-used-cell">
+                            <span class="discount-used-total">{{ d.used_count }}</span>
+                            <span class="discount-used-sep">/</span>
+                            <span class="discount-used-limit">{{ d.usage_limit if d.usage_limit else '∞' }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="discount-date-cell">
+                            {% if d.start_date %}{{ d.start_date|vn_date }}{% else %}—{% endif %}
+                            <i class="bi bi-arrow-right-short" style="margin:0 2px;font-size:0.7rem;"></i>
+                            {% if d.end_date %}{{ d.end_date|vn_date }}{% else %}∞{% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        {% set st = d.status_label %}
+                        {% if st == 'active' %}
+                            <span class="badge-status active"><span class="badge-dot"></span>Hoạt động</span>
+                        {% elif st == 'inactive' %}
+                            <span class="badge-status inactive"><span class="badge-dot"></span>Đã tắt</span>
+                        {% elif st == 'expired' %}
+                            <span class="badge-status expired"><span class="badge-dot"></span>Hết hạn</span>
+                        {% elif st == 'scheduled' %}
+                            <span class="badge-status scheduled"><span class="badge-dot"></span>Chờ kích hoạt</span>
+                        {% elif st == 'exhausted' %}
+                            <span class="badge-status exhausted"><span class="badge-dot"></span>Hết lượt</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="action-btns">
+                            <button type="button" class="action-btn-sm js-edit-discount" data-discount-id="{{ d.id }}" title="Sửa mã">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <form method="POST" action="{{ url_for('discounts.toggle', discount_id=d.id) }}" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="action-btn-sm {{ 'btn-toggle-on' if d.is_active }}" title="{{ 'Tắt mã' if d.is_active else 'Bật mã' }}">
+                                    <i class="bi {{ 'bi-toggle-on' if d.is_active else 'bi-toggle-off' }}"></i>
+                                </button>
+                            </form>
+                            <button type="button" class="action-btn-sm btn-danger js-delete-discount" data-discount-id="{{ d.id }}" data-discount-code="{{ d.code }}" title="Xóa mã">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-ticket-perforated"></i></div>
+            <h4>Chưa có mã giảm giá nào</h4>
+            <p>Tạo mã đầu tiên để khách hàng có thể áp dụng ưu đãi khi đặt hàng</p>
+            <button class="btn-create" data-bs-toggle="modal" data-bs-target="#createModal">
+                <i class="bi bi-plus-lg"></i>
+                Tạo mã đầu tiên
+            </button>
+        </div>
+        {% endif %}
+
+        <!-- Pagination -->
+        {% if discounts.pages > 1 %}
+        <div class="pagination-wrapper">
+            <div class="pagination-info">
+                <i class="bi bi-list-ul"></i>
+                <span>
+                    Hiển thị
+                    <strong>{{ (discounts.page - 1) * per_page + 1 }}</strong>–
+                    <strong>{{ [(discounts.page - 1) * per_page + discounts.items|length, discounts.total]|min }}</strong>
+                    /
+                    <strong>{{ discounts.total }}</strong>
+                    mã
+                </span>
+            </div>
+
+            <div class="pagination-actions">
+                <div class="page-size-control">
+                    <button type="button" class="page-size-toggle" aria-expanded="false">
+                        <i class="bi bi-sliders"></i>
+                        <span>{{ per_page }}</span>
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                    <div class="page-size-menu" hidden>
+                        <a href="{{ url_for('discounts.index', page=1, per_page=25, search=search, status=status_filter, discount_type=type_filter) }}" class="page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                        <a href="{{ url_for('discounts.index', page=1, per_page=50, search=search, status=status_filter, discount_type=type_filter) }}" class="page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                        <a href="{{ url_for('discounts.index', page=1, per_page=100, search=search, status=status_filter, discount_type=type_filter) }}" class="page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                        <a href="{{ url_for('discounts.index', page=1, per_page=200, search=search, status=status_filter, discount_type=type_filter) }}" class="page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                    </div>
+                </div>
+
+                <ul class="pagination-custom">
+                    <li class="page-item{% if not discounts.has_prev %} disabled{% endif %}">
+                        {% if discounts.has_prev %}
+                        <a class="page-link" href="{{ url_for('discounts.index', page=discounts.prev_num, per_page=per_page, search=search, status=status_filter, discount_type=type_filter) }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                        {% else %}
+                        <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                        {% endif %}
+                    </li>
+                    {% for p in discounts.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if p %}
+                    <li class="page-item{% if p == discounts.page %} active{% endif %}">
+                        <a class="page-link" href="{{ url_for('discounts.index', page=p, per_page=per_page, search=search, status=status_filter, discount_type=type_filter) }}">{{ p }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                    {% endif %}
+                    {% endfor %}
+                    <li class="page-item{% if not discounts.has_next %} disabled{% endif %}">
+                        {% if discounts.has_next %}
+                        <a class="page-link" href="{{ url_for('discounts.index', page=discounts.next_num, per_page=per_page, search=search, status=status_filter, discount_type=type_filter) }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                        {% else %}
+                        <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                        {% endif %}
+                    </li>
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ========== GIẢM GIÁ THEO SỐ LƯỢNG TỪNG SẢN PHẨM ========== -->
+    <div class="discount-table-wrap qty-discount-wrap" id="quantity-discounts">
+        <div class="discount-table-header">
+            <div class="discount-table-header-left">
+                <i class="bi bi-layers-half"></i>
+                <h5>Giảm giá theo số lượng sản phẩm (1 lần mua)</h5>
+            </div>
+            <div class="qty-header-filter">
+                {% if quantity_discounts %}
+                <select id="qtyProductTableFilter" aria-label="Lọc theo danh mục hoặc sản phẩm">
+                    <option value="">Tất cả ({{ quantity_discounts|length }} mức)</option>
+                    {% if categories %}
+                    <optgroup label="Theo danh mục">
+                        {% for c in categories %}
+                        {% set cmeta = categories_meta_map.get(c.id, {}) %}
+                        <option value="cat:{{ c.id }}">Danh mục: {{ c.name }} ({{ cmeta.get('product_count', 0) }} SP)</option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endif %}
+                    <optgroup label="Theo sản phẩm">
+                        {% for p in all_products %}
+                        <option value="prod:{{ p.id }}">#{{ p.id }} {{ p.name }}</option>
+                        {% endfor %}
+                    </optgroup>
+                </select>
+                {% else %}
+                <span class="discount-table-count">Áp dụng tự động cho từng sản phẩm hoặc toàn bộ danh mục trong 1 lần mua</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('discounts.create_quantity_discount') }}" class="qty-discount-form" id="qtyCreateForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="scope_type" id="qtyCreateScope" value="product">
+
+            <div class="qty-discount-grid">
+                <div class="discount-field">
+                    <div class="qty-target-label-row">
+                        <label class="discount-label" for="qtyCreateProduct" id="qtyCreateTargetLabel">
+                            <i class="bi bi-box-seam" id="qtyCreateTargetIcon"></i>
+                            <span id="qtyCreateTargetLabelText">Sản phẩm</span> <span class="label-required">*</span>
+                        </label>
+                        <div class="qty-scope-toggle" role="group" aria-label="Phạm vi áp dụng">
+                            <button type="button" class="qty-scope-btn is-active" data-qty-scope-prefix="qtyCreate" data-qty-scope="product">Sản phẩm</button>
+                            <button type="button" class="qty-scope-btn" data-qty-scope-prefix="qtyCreate" data-qty-scope="category">Danh mục</button>
+                        </div>
+                    </div>
+                    <div class="discount-input-group" id="qtyCreateProductGroup">
+                        <span class="input-icon"><i class="bi bi-bag"></i></span>
+                        <select class="discount-select" id="qtyCreateProduct" name="product_id" required>
+                            <option value="">-- Chọn sản phẩm --</option>
+                            {% for cat_name, prods in products_by_category.items() %}
+                            <optgroup label="{{ cat_name }}">
+                                {% for p in prods %}
+                                <option value="{{ p.id }}">#{{ p.id }} — {{ p.name }} ({{ p.effective_price|int|vn_currency }}đ)</option>
+                                {% endfor %}
+                            </optgroup>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="discount-input-group d-none" id="qtyCreateCategoryGroup">
+                        <span class="input-icon"><i class="bi bi-folder2-open"></i></span>
+                        <select class="discount-select" id="qtyCreateCategory" name="category_id" disabled>
+                            <option value="">-- Chọn danh mục (áp mọi SP) --</option>
+                            {% for c in categories %}
+                            {% set cmeta = categories_meta_map.get(c.id, {}) %}
+                            <option value="{{ c.id }}">{{ c.name }} ({{ cmeta.get('product_count', 0) }} SP)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="discount-field">
+                    <label class="discount-label" for="qtyCreateMode">
+                        <i class="bi bi-sliders2"></i> Điều kiện SL (1 lần mua) <span class="label-required">*</span>
+                    </label>
+                    <div class="discount-input-group">
+                        <span class="input-icon"><i class="bi bi-funnel"></i></span>
+                        <select class="discount-select" id="qtyCreateMode" name="qty_mode">
+                            <option value="from_up">Từ SL trở lên (≥)</option>
+                            <option value="range">Khoảng (Từ ... đến ...)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="discount-field">
+                    <label class="discount-label" for="qtyCreateMin">
+                        <i class="bi bi-arrow-up-right"></i> Từ SL (≥) <span class="label-required">*</span>
+                    </label>
+                    <div class="discount-input-group">
+                        <input type="number" class="discount-control" id="qtyCreateMin" name="min_quantity"
+                               min="1" max="1000000" step="1" value="10" required placeholder="VD: 10">
+                        <span class="discount-suffix">SP</span>
+                    </div>
+                </div>
+
+                <div class="discount-field" id="qtyCreateMaxField">
+                    <label class="discount-label" for="qtyCreateMax">
+                        <i class="bi bi-arrow-down-right"></i> Đến SL (≤)
+                    </label>
+                    <div class="discount-input-group" id="qtyCreateMaxGroup">
+                        <input type="number" class="discount-control" id="qtyCreateMax" name="max_quantity"
+                               min="1" max="1000000" step="1" placeholder="Không giới hạn">
+                        <span class="discount-suffix">SP</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="qty-discount-grid-row2">
+                <div class="discount-field">
+                    <label class="discount-label" for="qtyCreateType">
+                        <i class="bi bi-tag"></i> Hình thức ưu đãi <span class="label-required">*</span>
+                    </label>
+                    <div class="discount-input-group">
+                        <span class="input-icon"><i class="bi bi-percent"></i></span>
+                        <select class="discount-select" id="qtyCreateType" name="discount_type">
+                            <option value="percentage">Giảm theo phần trăm (%)</option>
+                            <option value="unit_price">Mua với giá cố định (đ/SP)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="discount-field">
+                    <label class="discount-label" for="qtyCreateValue">
+                        <i class="bi bi-calculator"></i> <span id="qtyCreateValueLabel">% giảm</span> <span class="label-required">*</span>
+                    </label>
+                    <div class="discount-input-group">
+                        <input type="number" class="discount-control" id="qtyCreateValue" name="discount_value"
+                               min="0.01" max="100" step="0.01" value="10" required placeholder="VD: 10">
+                        <span class="discount-suffix" id="qtyCreateValueSuffix">%</span>
+                    </div>
+                </div>
+
+                <div class="discount-field">
+                    <label class="discount-label" for="qtyCreateNote">
+                        <i class="bi bi-chat-left-text"></i> Ghi chú (tùy chọn)
+                    </label>
+                    <div class="discount-input-group">
+                        <input type="text" class="discount-control" id="qtyCreateNote" name="note"
+                               maxlength="255" placeholder="VD: Giá sỉ, Combo 50 acc">
+                    </div>
+                </div>
+
+                <div class="qty-discount-submit-row">
+                    <label class="discount-switch" title="Kích hoạt ngay">
+                        <input type="checkbox" name="is_active" id="qtyCreateActive" checked>
+                        <span class="discount-switch-slider"></span>
+                    </label>
+                    <button type="submit" class="btn-create">
+                        <i class="bi bi-plus-lg"></i> Thêm mức giảm
+                    </button>
+                </div>
+            </div>
+
+            <div class="qty-preview-bar" id="qtyCreatePreview">
+                <i class="bi bi-eye"></i>
+                <span id="qtyCreatePreviewText">Chọn sản phẩm và số lượng để xem trước ưu đãi áp dụng trong 1 lần mua. Nếu các khoảng chạm đầu mốc (VD: 5000–10000 và 10000–20000), hệ thống tự tách thành 5000–9999 và 10000–20000 để không trùng.</span>
+            </div>
+        </form>
+
+        {% if quantity_discounts %}
+        <div class="table-responsive">
+            <table class="table table-discounts" id="qtyDiscountTable">
+                <thead>
+                    <tr>
+                        <th>Áp dụng cho</th>
+                        <th>Điều kiện (1 lần mua)</th>
+                        <th>Ưu đãi</th>
+                        <th>Đơn giá sau áp dụng</th>
+                        <th>Trạng thái</th>
+                        <th style="text-align:center;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in quantity_discounts %}
+                    {% set p = r.product %}
+                    {% set c = r.category %}
+                    {% set cmeta = categories_meta_map.get(r.category_id, {}) if r.is_category_scope else {} %}
+                    {% set orig_unit = p.effective_price if p else 0 %}
+                    {% if r.discount_type == 'percentage' %}
+                        {% set after_unit = (orig_unit * (1 - r.discount_value / 100))|round|int %}
+                    {% else %}
+                        {% set after_unit = [orig_unit, r.discount_value]|min|round|int %}
+                    {% endif %}
+                    <tr data-scope-type="{{ r.scope_type }}"
+                        data-product-id="{{ r.product_id or '' }}"
+                        data-category-id="{{ r.category_id if r.is_category_scope else (p.category_id if p and p.category_id else '') }}">
+                        <td>
+                            <div class="qty-prod-cell">
+                                {% if r.is_category_scope %}
+                                <div class="qty-prod-name" title="{{ r.target_label }}">
+                                    <span class="qty-scope-badge"><i class="bi bi-folder2-open"></i> Danh mục</span>{{ c.name if c else '#' ~ r.category_id }}
+                                </div>
+                                <div class="qty-prod-meta">
+                                    Áp dụng mọi sản phẩm trong danh mục ({{ cmeta.get('product_count', 0) }} SP)
+                                </div>
+                                {% else %}
+                                <div class="qty-prod-name" title="{{ p.name if p else 'SP #' ~ r.product_id }}">
+                                    {{ p.name if p else 'SP #' ~ r.product_id }}
+                                    {% if p and p.is_deleted %}<span class="badge-status inactive" style="margin-left:4px;">Đã xóa</span>{% endif %}
+                                </div>
+                                <div class="qty-prod-meta">
+                                    ID: #{{ r.product_id }}{% if p %} · Giá gốc: {{ orig_unit|int|vn_currency }}đ{% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="qty-range-chip">
+                                <i class="bi bi-layers"></i> {{ r.quantity_range_label }}
+                            </span>
+                            {% if r.note %}
+                            <span class="qty-note-sub" title="{{ r.note }}">{{ r.note }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if r.discount_type == 'percentage' %}
+                            <span class="qty-benefit-chip">
+                                <i class="bi bi-percent"></i> Giảm {{ '%g'|format(r.discount_value) }}%
+                            </span>
+                            {% else %}
+                            <span class="qty-benefit-chip is-price">
+                                <i class="bi bi-cash-coin"></i> Giá {{ r.discount_value|round|int|vn_currency }}đ/SP
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if r.is_category_scope %}
+                                {% if r.discount_type == 'percentage' %}
+                                    {% if cmeta.get('product_count', 0) > 0 %}
+                                        {% set cat_min_after = (cmeta['min_price'] * (1 - r.discount_value / 100))|round|int %}
+                                        {% set cat_max_after = (cmeta['max_price'] * (1 - r.discount_value / 100))|round|int %}
+                                        <span class="qty-unit-price-after">
+                                            {% if cat_min_after == cat_max_after %}{{ cat_min_after|vn_currency }}đ/SP{% else %}{{ cat_min_after|vn_currency }}đ – {{ cat_max_after|vn_currency }}đ/SP{% endif %}
+                                        </span>
+                                        <span class="qty-note-sub">Mọi SP trong danh mục</span>
+                                    {% else %}
+                                        <span class="qty-unit-price-after">−{{ '%g'|format(r.discount_value) }}% / SP</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="qty-unit-price-after">{{ r.discount_value|round|int|vn_currency }}đ/SP</span>
+                                    <span class="qty-note-sub">Mọi SP trong danh mục</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="qty-unit-price-after">{{ after_unit|vn_currency }}đ/SP</span>
+                                {% if orig_unit > after_unit %}
+                                <span class="qty-unit-price-orig">{{ orig_unit|int|vn_currency }}đ</span>
+                                {% elif r.discount_type == 'unit_price' and r.discount_value >= orig_unit %}
+                                <span class="qty-note-sub" style="color:#fbbf24;">≥ giá hiện tại</span>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if r.is_active %}
+                            <span class="badge-status active"><span class="badge-dot"></span>Hoạt động</span>
+                            {% else %}
+                            <span class="badge-status inactive"><span class="badge-dot"></span>Đã tắt</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-btns">
+                                <button type="button" class="action-btn-sm js-edit-qty-discount" data-rule-id="{{ r.id }}" title="Sửa mức giảm">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                                <form method="POST" action="{{ url_for('discounts.toggle_quantity_discount', rule_id=r.id) }}" style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="action-btn-sm {{ 'btn-toggle-on' if r.is_active }}" title="{{ 'Tắt mức giảm' if r.is_active else 'Bật mức giảm' }}">
+                                        <i class="bi {{ 'bi-toggle-on' if r.is_active else 'bi-toggle-off' }}"></i>
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('discounts.delete_quantity_discount', rule_id=r.id) }}"
+                                      class="js-confirm-form" style="display:inline;"
+                                      data-confirm="Xóa mức giảm '{{ r.quantity_range_label }}' của {{ r.target_label }}?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="action-btn-sm btn-danger" title="Xóa mức giảm">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state user-discount-empty">
+            <div class="empty-state-icon"><i class="bi bi-layers-half"></i></div>
+            <h4>Chưa có cấu hình giảm giá theo số lượng</h4>
+            <p>Chọn sản phẩm hoặc danh mục ở form trên để cài mức mua từ số lượng trở lên hoặc từ A đến B sản phẩm trong 1 lần mua sẽ được giảm % hoặc mua với giá cố định.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ========== GIẢM GIÁ THEO USER ========== -->
+    <div class="discount-table-wrap user-discount-wrap">
+        <div class="discount-table-header">
+            <div class="discount-table-header-left">
+                <i class="bi bi-person-badge"></i>
+                <h5>Giảm giá theo user</h5>
+            </div>
+            <span class="discount-table-count">User được gán sẽ tự động giảm % khi mua mọi sản phẩm</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('discounts.set_user_discount') }}" class="user-discount-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="discount-field">
+                <label class="discount-label" for="userDiscountName">
+                    <i class="bi bi-person"></i> Tên đăng nhập <span class="label-required">*</span>
+                </label>
+                <div class="discount-input-group">
+                    <span class="input-icon"><i class="bi bi-at"></i></span>
+                    <input type="text" class="discount-control" id="userDiscountName" name="username"
+                           placeholder="Nhập username" autocomplete="off" required>
+                </div>
+            </div>
+            <div class="discount-field">
+                <label class="discount-label" for="userDiscountPct">
+                    <i class="bi bi-percent"></i> % giảm <span class="label-required">*</span>
+                </label>
+                <div class="discount-input-group">
+                    <span class="input-icon"><i class="bi bi-percent"></i></span>
+                    <input type="number" class="discount-control" id="userDiscountPct" name="discount_percent"
+                           min="0" max="100" step="0.1" value="5" required>
+                    <span class="discount-suffix">%</span>
+                </div>
+            </div>
+            <button type="submit" class="btn-create">
+                <i class="bi bi-plus-lg"></i> Thêm / Cập nhật
+            </button>
+        </form>
+
+        {% if user_discounts %}
+        <div class="table-responsive">
+            <table class="table table-discounts">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>% giảm</th>
+                        <th style="text-align:center;">Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in user_discounts %}
+                    <tr>
+                        <td>
+                            <div class="user-discount-user">
+                                <span class="user-discount-avatar"><i class="bi bi-person-fill"></i></span>
+                                <div style="min-width:0;">
+                                    <div class="user-discount-name">{{ u.username }}</div>
+                                    <div class="user-discount-meta">{{ u.email }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="user-discount-chip">
+                                <i class="bi bi-tag-fill"></i> {{ '%g'|format(u.discount_percent) }}%
+                            </span>
+                        </td>
+                        <td style="text-align:center;">
+                            <form method="POST" action="{{ url_for('discounts.remove_user_discount', user_id=u.id) }}"
+                                  class="js-confirm-form"
+                                  style="display:inline;" data-confirm="Bỏ giảm giá cho {{ u.username }}?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="action-btn-sm btn-danger" title="Bỏ giảm giá">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state user-discount-empty">
+            <div class="empty-state-icon"><i class="bi bi-person-badge"></i></div>
+            <h4>Chưa có user nào được giảm giá</h4>
+            <p>Nhập username và mức % ở trên để user đó được giảm giá tự động khi mua mọi sản phẩm.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ========== CREATE MODAL ========== -->
+    <div class="modal fade modal-discount" id="createModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <form method="POST" action="{{ url_for('discounts.create') }}" id="createForm" novalidate>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header">
+                        <div class="modal-header-left">
+                            <div class="modal-icon"><i class="bi bi-plus-circle-dotted"></i></div>
+                            <div class="modal-title-group">
+                                <h4 class="modal-title">Tạo mã giảm giá</h4>
+                                <p class="modal-subtitle">Thiết lập mã ưu đãi, điều kiện áp dụng và thời gian hiệu lực</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close-modal" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="modal-body">
+
+                        <!-- Section 1: Thông tin mã -->
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-tag"></i> Thông tin mã</div>
+                            <div class="discount-section-desc">Đặt mã dễ nhớ để khách hàng nhập khi thanh toán</div>
+
+                            <div class="discount-field">
+                                <label class="discount-label" for="createCode">
+                                    <i class="bi bi-ticket-perforated"></i>
+                                    Mã giảm giá
+                                    <span class="label-required">*</span>
+                                </label>
+                                <div class="discount-input-group">
+                                    <span class="input-icon"><i class="bi bi-ticket"></i></span>
+                                    <input type="text" class="discount-control" id="createCode" name="code"
+                                        placeholder="VD: SALE50, NEWUSER, TET2026" required autocomplete="off">
+                                    <button type="button" class="discount-inline-btn" id="generateCreateCode">
+                                        <i class="bi bi-magic"></i>
+                                        <span>Tạo</span>
+                                    </button>
+                                </div>
+                                <div class="discount-help">Chỉ dùng chữ cái, số, dấu gạch ngang hoặc gạch dưới. Mã sẽ tự động viết hoa.</div>
+                                <div class="discount-error" id="createCodeError">Vui lòng nhập mã giảm giá</div>
+                            </div>
+
+                            <div class="discount-field">
+                                <label class="discount-label" for="createDescription">
+                                    <i class="bi bi-card-heading"></i>
+                                    Mô tả
+                                </label>
+                                <div class="discount-input-group">
+                                    <span class="input-icon"><i class="bi bi-chat-left"></i></span>
+                                    <input type="text" class="discount-control" id="createDescription" name="description"
+                                        placeholder="VD: Giảm 50% cho đơn hàng đầu tiên">
+                                </div>
+                                <div class="discount-help">Mô tả chỉ hiển thị trong trang quản trị, giúp admin dễ phân biệt mã.</div>
+                            </div>
+                        </div>
+
+                        <!-- Section 2: Cấu hình giảm giá -->
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-sliders"></i> Cấu hình giảm giá</div>
+                            <div class="discount-section-desc">Chọn cách hệ thống tính số tiền được giảm cho đơn hàng</div>
+
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="createType">
+                                            <i class="bi bi-graph-up"></i>
+                                            Loại giảm
+                                            <span class="label-required">*</span>
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-list-ul"></i></span>
+                                            <select class="discount-select" id="createType" name="discount_type">
+                                                <option value="percentage">Phần trăm (%)</option>
+                                                <option value="fixed">Số tiền cố định (đ)</option>
+                                            </select>
+                                        </div>
+                                        <div class="discount-help">Chọn phần trăm nếu muốn giảm theo tỷ lệ đơn hàng, chọn cố định nếu muốn trừ trực tiếp một số tiền.</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="createValue">
+                                            <i class="bi bi-percent"></i>
+                                            Giá trị giảm
+                                            <span class="label-required">*</span>
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-calculator"></i></span>
+                                            <input type="number" class="discount-control" id="createValue" name="discount_value"
+                                                step="0.01" min="0.01" required placeholder="VD: 10">
+                                            <span class="discount-suffix" id="createValueSuffix">%</span>
+                                        </div>
+                                        <div class="discount-help" id="createValueHelp">Nhập từ 1 đến 100. Có thể cấu hình mức giảm tối đa bên cạnh.</div>
+                                        <div class="discount-error" id="createValueError">Giá trị không hợp lệ</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4" id="createMaxDiscountGroup">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="createMaxDiscount">
+                                            <i class="bi bi-arrow-down-circle"></i>
+                                            Giảm tối đa
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-currency-exchange"></i></span>
+                                            <input type="number" class="discount-control" id="createMaxDiscount" name="max_discount_amount"
+                                                min="0" placeholder="VD: 50000">
+                                            <span class="discount-suffix">đ</span>
+                                        </div>
+                                        <div class="discount-help">Chỉ áp dụng khi loại giảm là phần trăm. Để trống nếu không giới hạn.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 3: Điều kiện và giới hạn -->
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-shield-check"></i> Điều kiện và giới hạn</div>
+                            <div class="discount-section-desc">Giới hạn phạm vi sử dụng để tránh mã bị lạm dụng</div>
+
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="createMinOrder">
+                                            <i class="bi bi-cart-check"></i>
+                                            Đơn tối thiểu
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-cart2"></i></span>
+                                            <input type="number" class="discount-control" id="createMinOrder" name="min_order_value"
+                                                min="0" value="0" placeholder="VD: 100000">
+                                            <span class="discount-suffix">đ</span>
+                                        </div>
+                                        <div class="discount-help">Đơn hàng phải đạt giá trị này mới được áp dụng mã.</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="createUsageLimit">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                            Tổng lượt dùng
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-stack"></i></span>
+                                            <input type="number" class="discount-control" id="createUsageLimit" name="usage_limit"
+                                                min="1" placeholder="Trống = không giới hạn">
+                                        </div>
+                                        <div class="discount-help">Tổng số lần mã được sử dụng trên toàn hệ thống.</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="createPerUser">
+                                            <i class="bi bi-person-check"></i>
+                                            Lượt / người
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-person-badge"></i></span>
+                                            <input type="number" class="discount-control" id="createPerUser" name="per_user_limit"
+                                                min="1" value="1" placeholder="VD: 1">
+                                        </div>
+                                        <div class="discount-help">Số lần tối đa mỗi tài khoản được dùng mã này.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 4: Thời gian hiệu lực -->
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-calendar-week"></i> Thời gian hiệu lực</div>
+                            <div class="discount-section-desc">Cấu hình khoảng thời gian mã có thể sử dụng</div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="createStartDate">
+                                            <i class="bi bi-calendar-plus"></i>
+                                            Ngày bắt đầu
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-calendar-event"></i></span>
+                                            <input type="datetime-local" class="discount-control" id="createStartDate" name="start_date">
+                                        </div>
+                                        <div class="discount-help">Để trống nếu muốn mã có hiệu lực ngay.</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="createEndDate">
+                                            <i class="bi bi-calendar-x"></i>
+                                            Ngày kết thúc
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-calendar-event-fill"></i></span>
+                                            <input type="datetime-local" class="discount-control" id="createEndDate" name="end_date">
+                                        </div>
+                                        <div class="discount-help">Để trống nếu mã không hết hạn.</div>
+                                        <div class="discount-error" id="createEndDateError">Ngày kết thúc phải lớn hơn ngày bắt đầu</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 5: Trạng thái và ghi chú -->
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-gear-wide-connected"></i> Trạng thái và ghi chú</div>
+                            <div class="discount-section-desc">Kích hoạt mã và thêm ghi chú nội bộ</div>
+
+                            <div class="discount-field">
+                                <label class="discount-label" for="createNote">
+                                    <i class="bi bi-journal-text"></i>
+                                    Ghi chú nội bộ
+                                </label>
+                                <div class="discount-input-group">
+                                    <span class="input-icon"><i class="bi bi-pencil-square"></i></span>
+                                    <input type="text" class="discount-control" id="createNote" name="internal_note"
+                                        placeholder="VD: Mã dành cho chiến dịch tháng này">
+                                </div>
+                                <div class="discount-help">Chỉ admin nhìn thấy, không hiển thị cho khách hàng.</div>
+                            </div>
+
+                            <div class="discount-field">
+                                <div class="discount-switch-wrap">
+                                    <div class="discount-switch-content">
+                                        <label class="discount-switch-label" for="createActive">
+                                            <i class="bi bi-lightning-charge"></i>
+                                            Kích hoạt ngay
+                                        </label>
+                                        <span class="discount-switch-desc">Khi bật, mã có thể được sử dụng nếu thỏa mãn điều kiện và thời gian hiệu lực.</span>
+                                    </div>
+                                    <label class="discount-switch">
+                                        <input type="checkbox" name="is_active" id="createActive" checked>
+                                        <span class="discount-switch-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Preview -->
+                        <div class="discount-preview-card" id="createPreview">
+                            <div class="discount-preview-title"><i class="bi bi-eye"></i> Xem trước</div>
+                            <div class="discount-preview-badge" id="previewCode">—</div>
+                            <div class="discount-preview-row">
+                                <i class="bi bi-tag"></i>
+                                Giảm <span id="previewValue">—</span>
+                            </div>
+                            <div class="discount-preview-row">
+                                <i class="bi bi-circle-fill" style="font-size:0.5rem;color:var(--c-fg-muted);"></i>
+                                Trạng thái: <span id="previewStatus">Đang bật</span>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="discount-btn-secondary" data-bs-dismiss="modal">
+                            <i class="bi bi-x-lg"></i> Hủy
+                        </button>
+                        <button type="submit" class="discount-btn-primary">
+                            <i class="bi bi-check-lg"></i> Tạo mã
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== EDIT MODAL ========== -->
+    <div class="modal fade modal-discount" id="editModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <form method="POST" id="editForm" novalidate>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header">
+                        <div class="modal-header-left">
+                            <div class="modal-icon icon-edit"><i class="bi bi-pencil-square"></i></div>
+                            <div class="modal-title-group">
+                                <h4 class="modal-title">Sửa mã giảm giá</h4>
+                                <p class="modal-subtitle">Cập nhật thông tin, điều kiện và thời gian hiệu lực của mã</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close-modal" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="modal-body">
+
+                        <!-- Section 1: Thông tin mã -->
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-tag"></i> Thông tin mã</div>
+                            <div class="discount-section-desc">Đặt mã dễ nhớ để khách hàng nhập khi thanh toán</div>
+
+                            <div class="discount-field">
+                                <label class="discount-label" for="editCode">
+                                    <i class="bi bi-ticket-perforated"></i>
+                                    Mã giảm giá
+                                    <span class="label-required">*</span>
+                                </label>
+                                <div class="discount-input-group">
+                                    <span class="input-icon"><i class="bi bi-ticket"></i></span>
+                                    <input type="text" class="discount-control" id="editCode" name="code"
+                                        required autocomplete="off">
+                                    <button type="button" class="discount-inline-btn" id="generateEditCode">
+                                        <i class="bi bi-magic"></i>
+                                        <span>Tạo</span>
+                                    </button>
+                                </div>
+                                <div class="discount-help">Chỉ dùng chữ cái, số, dấu gạch ngang hoặc gạch dưới. Mã sẽ tự động viết hoa.</div>
+                                <div class="discount-error" id="editCodeError">Vui lòng nhập mã giảm giá</div>
+                            </div>
+
+                            <div class="discount-field">
+                                <label class="discount-label" for="editDescription">
+                                    <i class="bi bi-card-heading"></i>
+                                    Mô tả
+                                </label>
+                                <div class="discount-input-group">
+                                    <span class="input-icon"><i class="bi bi-chat-left"></i></span>
+                                    <input type="text" class="discount-control" id="editDescription" name="description">
+                                </div>
+                                <div class="discount-help">Mô tả chỉ hiển thị trong trang quản trị, giúp admin dễ phân biệt mã.</div>
+                            </div>
+                        </div>
+
+                        <!-- Section 2: Cấu hình giảm giá -->
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-sliders"></i> Cấu hình giảm giá</div>
+                            <div class="discount-section-desc">Chọn cách hệ thống tính số tiền được giảm cho đơn hàng</div>
+
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="editType">
+                                            <i class="bi bi-graph-up"></i>
+                                            Loại giảm
+                                            <span class="label-required">*</span>
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-list-ul"></i></span>
+                                            <select class="discount-select" id="editType" name="discount_type">
+                                                <option value="percentage">Phần trăm (%)</option>
+                                                <option value="fixed">Số tiền cố định (đ)</option>
+                                            </select>
+                                        </div>
+                                        <div class="discount-help">Chọn phần trăm nếu muốn giảm theo tỷ lệ đơn hàng, chọn cố định nếu muốn trừ trực tiếp một số tiền.</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="editValue">
+                                            <i class="bi bi-percent"></i>
+                                            Giá trị giảm
+                                            <span class="label-required">*</span>
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-calculator"></i></span>
+                                            <input type="number" class="discount-control" id="editValue" name="discount_value"
+                                                step="0.01" min="0.01" required placeholder="VD: 10">
+                                            <span class="discount-suffix" id="editValueSuffix">%</span>
+                                        </div>
+                                        <div class="discount-help" id="editValueHelp">Nhập từ 1 đến 100. Có thể cấu hình mức giảm tối đa bên cạnh.</div>
+                                        <div class="discount-error" id="editValueError">Giá trị không hợp lệ</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4" id="editMaxDiscountGroup">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="editMaxDiscount">
+                                            <i class="bi bi-arrow-down-circle"></i>
+                                            Giảm tối đa
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-currency-exchange"></i></span>
+                                            <input type="number" class="discount-control" id="editMaxDiscount" name="max_discount_amount"
+                                                min="0" placeholder="VD: 50000">
+                                            <span class="discount-suffix">đ</span>
+                                        </div>
+                                        <div class="discount-help">Chỉ áp dụng khi loại giảm là phần trăm. Để trống nếu không giới hạn.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 3: Điều kiện và giới hạn -->
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-shield-check"></i> Điều kiện và giới hạn</div>
+                            <div class="discount-section-desc">Giới hạn phạm vi sử dụng để tránh mã bị lạm dụng</div>
+
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="editMinOrder">
+                                            <i class="bi bi-cart-check"></i>
+                                            Đơn tối thiểu
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-cart2"></i></span>
+                                            <input type="number" class="discount-control" id="editMinOrder" name="min_order_value"
+                                                min="0" placeholder="VD: 100000">
+                                            <span class="discount-suffix">đ</span>
+                                        </div>
+                                        <div class="discount-help">Đơn hàng phải đạt giá trị này mới được áp dụng mã.</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="editUsageLimit">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                            Tổng lượt dùng
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-stack"></i></span>
+                                            <input type="number" class="discount-control" id="editUsageLimit" name="usage_limit"
+                                                min="1" placeholder="Trống = không giới hạn">
+                                        </div>
+                                        <div class="discount-help">Tổng số lần mã được sử dụng trên toàn hệ thống.</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="editPerUser">
+                                            <i class="bi bi-person-check"></i>
+                                            Lượt / người
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-person-badge"></i></span>
+                                            <input type="number" class="discount-control" id="editPerUser" name="per_user_limit"
+                                                min="1" placeholder="VD: 1">
+                                        </div>
+                                        <div class="discount-help">Số lần tối đa mỗi tài khoản được dùng mã này.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 4: Thời gian hiệu lực -->
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-calendar-week"></i> Thời gian hiệu lực</div>
+                            <div class="discount-section-desc">Cấu hình khoảng thời gian mã có thể sử dụng</div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="editStartDate">
+                                            <i class="bi bi-calendar-plus"></i>
+                                            Ngày bắt đầu
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-calendar-event"></i></span>
+                                            <input type="datetime-local" class="discount-control" id="editStartDate" name="start_date">
+                                        </div>
+                                        <div class="discount-help">Để trống nếu muốn mã có hiệu lực ngay.</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="editEndDate">
+                                            <i class="bi bi-calendar-x"></i>
+                                            Ngày kết thúc
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <span class="input-icon"><i class="bi bi-calendar-event-fill"></i></span>
+                                            <input type="datetime-local" class="discount-control" id="editEndDate" name="end_date">
+                                        </div>
+                                        <div class="discount-help">Để trống nếu mã không hết hạn.</div>
+                                        <div class="discount-error" id="editEndDateError">Ngày kết thúc phải lớn hơn ngày bắt đầu</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 5: Trạng thái và ghi chú -->
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-gear-wide-connected"></i> Trạng thái và ghi chú</div>
+                            <div class="discount-section-desc">Kích hoạt mã và thêm ghi chú nội bộ</div>
+
+                            <div class="discount-field">
+                                <label class="discount-label" for="editNote">
+                                    <i class="bi bi-journal-text"></i>
+                                    Ghi chú nội bộ
+                                </label>
+                                <div class="discount-input-group">
+                                    <span class="input-icon"><i class="bi bi-pencil-square"></i></span>
+                                    <input type="text" class="discount-control" id="editNote" name="internal_note"
+                                        placeholder="VD: Mã dành cho chiến dịch tháng này">
+                                </div>
+                                <div class="discount-help">Chỉ admin nhìn thấy, không hiển thị cho khách hàng.</div>
+                            </div>
+
+                            <div class="discount-field">
+                                <div class="discount-switch-wrap">
+                                    <div class="discount-switch-content">
+                                        <label class="discount-switch-label" for="editActive">
+                                            <i class="bi bi-lightning-charge"></i>
+                                            Kích hoạt
+                                        </label>
+                                        <span class="discount-switch-desc">Bật để mã có thể được sử dụng nếu thỏa mãn điều kiện và thời gian.</span>
+                                    </div>
+                                    <label class="discount-switch">
+                                        <input type="checkbox" name="is_active" id="editActive">
+                                        <span class="discount-switch-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="discount-btn-secondary" data-bs-dismiss="modal">
+                            <i class="bi bi-x-lg"></i> Hủy
+                        </button>
+                        <button type="submit" class="discount-btn-primary">
+                            <i class="bi bi-check-lg"></i> Lưu thay đổi
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== EDIT QUANTITY DISCOUNT MODAL ========== -->
+    <div class="modal fade modal-discount" id="editQtyDiscountModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <form method="POST" id="qtyEditForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header">
+                        <div class="modal-header-left">
+                            <div class="modal-icon icon-edit"><i class="bi bi-layers-half"></i></div>
+                            <div class="modal-title-group">
+                                <h4 class="modal-title">Sửa giảm giá theo số lượng</h4>
+                                <p class="modal-subtitle">Điều chỉnh sản phẩm, mốc số lượng trong 1 lần mua và mức ưu đãi</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close-modal" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="scope_type" id="qtyEditScope" value="product">
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-box-seam"></i> Phạm vi & điều kiện số lượng</div>
+                            <div class="discount-section-desc">Ưu đãi tự động áp dụng khi khách mua đủ số lượng trong 1 lần mua (1 sản phẩm hoặc toàn bộ danh mục)</div>
+
+                            <div class="discount-field">
+                                <div class="qty-target-label-row">
+                                    <label class="discount-label" for="qtyEditProduct" id="qtyEditTargetLabel">
+                                        <i class="bi bi-bag" id="qtyEditTargetIcon"></i>
+                                        <span id="qtyEditTargetLabelText">Sản phẩm</span> <span class="label-required">*</span>
+                                    </label>
+                                    <div class="qty-scope-toggle" role="group" aria-label="Phạm vi áp dụng">
+                                        <button type="button" class="qty-scope-btn is-active" data-qty-scope-prefix="qtyEdit" data-qty-scope="product">Sản phẩm</button>
+                                        <button type="button" class="qty-scope-btn" data-qty-scope-prefix="qtyEdit" data-qty-scope="category">Danh mục</button>
+                                    </div>
+                                </div>
+                                <div class="discount-input-group" id="qtyEditProductGroup">
+                                    <span class="input-icon"><i class="bi bi-box"></i></span>
+                                    <select class="discount-select" id="qtyEditProduct" name="product_id" required>
+                                        {% for cat_name, prods in products_by_category.items() %}
+                                        <optgroup label="{{ cat_name }}">
+                                            {% for p in prods %}
+                                            <option value="{{ p.id }}">#{{ p.id }} — {{ p.name }} ({{ p.effective_price|int|vn_currency }}đ)</option>
+                                            {% endfor %}
+                                        </optgroup>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="discount-input-group d-none" id="qtyEditCategoryGroup">
+                                    <span class="input-icon"><i class="bi bi-folder2-open"></i></span>
+                                    <select class="discount-select" id="qtyEditCategory" name="category_id" disabled>
+                                        <option value="">-- Chọn danh mục (áp mọi SP) --</option>
+                                        {% for c in categories %}
+                                        {% set cmeta = categories_meta_map.get(c.id, {}) %}
+                                        <option value="{{ c.id }}">{{ c.name }} ({{ cmeta.get('product_count', 0) }} SP)</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="qtyEditMode">
+                                            <i class="bi bi-sliders2"></i> Kiểu điều kiện
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <select class="discount-select" id="qtyEditMode" name="qty_mode">
+                                                <option value="from_up">Từ SL trở lên (≥)</option>
+                                                <option value="range">Khoảng (Từ ... đến ...)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="qtyEditMin">
+                                            <i class="bi bi-arrow-up-right"></i> Từ SL (≥) <span class="label-required">*</span>
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <input type="number" class="discount-control" id="qtyEditMin" name="min_quantity"
+                                                   min="1" max="1000000" step="1" required>
+                                            <span class="discount-suffix">SP</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4" id="qtyEditMaxField">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="qtyEditMax">
+                                            <i class="bi bi-arrow-down-right"></i> Đến SL (≤)
+                                        </label>
+                                        <div class="discount-input-group" id="qtyEditMaxGroup">
+                                            <input type="number" class="discount-control" id="qtyEditMax" name="max_quantity"
+                                                   min="1" max="1000000" step="1" placeholder="Không giới hạn">
+                                            <span class="discount-suffix">SP</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="discount-form-section">
+                            <div class="discount-section-title"><i class="bi bi-tag"></i> Mức ưu đãi</div>
+                            <div class="discount-section-desc">Giảm theo phần trăm hoặc áp dụng đơn giá cố định cho từng sản phẩm</div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="qtyEditType">
+                                            <i class="bi bi-percent"></i> Hình thức ưu đãi <span class="label-required">*</span>
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <select class="discount-select" id="qtyEditType" name="discount_type">
+                                                <option value="percentage">Giảm theo phần trăm (%)</option>
+                                                <option value="unit_price">Mua với giá cố định (đ/SP)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="discount-field">
+                                        <label class="discount-label" for="qtyEditValue">
+                                            <i class="bi bi-calculator"></i> <span id="qtyEditValueLabel">% giảm</span> <span class="label-required">*</span>
+                                        </label>
+                                        <div class="discount-input-group">
+                                            <input type="number" class="discount-control" id="qtyEditValue" name="discount_value"
+                                                   min="0.01" step="0.01" required>
+                                            <span class="discount-suffix" id="qtyEditValueSuffix">%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="discount-field mt-3">
+                                <label class="discount-label" for="qtyEditNote">
+                                    <i class="bi bi-chat-left-text"></i> Ghi chú
+                                </label>
+                                <div class="discount-input-group">
+                                    <input type="text" class="discount-control" id="qtyEditNote" name="note" maxlength="255" placeholder="VD: Giá sỉ">
+                                </div>
+                            </div>
+
+                            <div class="discount-field mt-3">
+                                <div class="discount-switch-wrap">
+                                    <div class="discount-switch-content">
+                                        <label class="discount-switch-label" for="qtyEditActive">
+                                            <i class="bi bi-lightning-charge"></i> Kích hoạt
+                                        </label>
+                                        <span class="discount-switch-desc">Bật để tự động áp dụng khi khách mua đủ số lượng trong 1 lần mua.</span>
+                                    </div>
+                                    <label class="discount-switch">
+                                        <input type="checkbox" name="is_active" id="qtyEditActive">
+                                        <span class="discount-switch-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="qty-preview-bar" id="qtyEditPreview">
+                            <i class="bi bi-eye"></i>
+                            <span id="qtyEditPreviewText"></span>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="discount-btn-secondary" data-bs-dismiss="modal">
+                            <i class="bi bi-x-lg"></i> Hủy
+                        </button>
+                        <button type="submit" class="discount-btn-primary">
+                            <i class="bi bi-check-lg"></i> Lưu thay đổi
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== DELETE MODAL ========== -->
+    <div class="modal fade modal-discount" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" id="deleteForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header">
+                        <div class="modal-header-left">
+                            <div class="modal-icon icon-delete"><i class="bi bi-exclamation-triangle"></i></div>
+                            <div class="modal-title-group">
+                                <h4 class="modal-title">Xác nhận xóa mã</h4>
+                                <p class="modal-subtitle">Hành động này không thể hoàn tác</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close-modal" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="modal-body delete-modal-body">
+                        <div class="delete-warning-icon"><i class="bi bi-trash3-fill"></i></div>
+                        <h5>Bạn có chắc muốn xóa mã này?</h5>
+                        <p>Mã <span class="code-highlight" id="deleteCodeName"></span> sẽ bị xóa vĩnh viễn khỏi hệ thống.</p>
+                        <div class="delete-tip">
+                            <i class="bi bi-lightbulb"></i>
+                            Nếu mã đã từng được sử dụng, nên <strong>tắt mã</strong> thay vì xóa để giữ lịch sử đơn hàng.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="discount-btn-secondary" data-bs-dismiss="modal">
+                            <i class="bi bi-x-lg"></i> Hủy
+                        </button>
+                        <button type="submit" class="discount-btn-danger">
+                            <i class="bi bi-trash3"></i> Xóa mã
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ===== Discount Page JavaScript =====
+(function() {
+    'use strict';
+
+    // Generate random discount code
+    function generateDiscountCode(prefix) {
+        var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        var result = prefix || 'SALE';
+        var i = 0;
+        while (i < 5) {
+            result += chars.charAt(Math.floor(Math.random() * chars.length));
+            i++;
+        }
+        return result;
+    }
+
+    // Sync type UI (suffix, helper, max discount state)
+    function syncTypeUI(prefix) {
+        var typeSelect = document.getElementById(prefix + 'Type');
+        var valueInput = document.getElementById(prefix + 'Value');
+        var valueSuffix = document.getElementById(prefix + 'ValueSuffix');
+        var valueHelp = document.getElementById(prefix + 'ValueHelp');
+        var maxGroup = document.getElementById(prefix + 'MaxDiscountGroup');
+        var maxInput = document.getElementById(prefix + 'MaxDiscount');
+
+        if (!typeSelect) return;
+        var isPercent = typeSelect.value === 'percentage';
+
+        if (valueSuffix) valueSuffix.textContent = isPercent ? '%' : 'đ';
+        if (valueInput) {
+            valueInput.placeholder = isPercent ? 'VD: 10' : 'VD: 50000';
+            valueInput.min = isPercent ? '0.01' : '1';
+            valueInput.max = isPercent ? '100' : '';
+            valueInput.step = isPercent ? '0.01' : '1';
+        }
+        if (valueHelp) {
+            if (isPercent) {
+                valueHelp.textContent = 'Nhập từ 1 đến 100. Có thể cấu hình mức giảm tối đa bên cạnh.';
+            } else {
+                valueHelp.textContent = 'Nhập số tiền giảm trực tiếp cho đơn hàng.';
+            }
+        }
+        if (maxInput) {
+            maxInput.disabled = !isPercent;
+            if (!isPercent) maxInput.value = '';
+        }
+        if (maxGroup) {
+            if (isPercent) {
+                maxGroup.classList.remove('is-disabled');
+            } else {
+                maxGroup.classList.add('is-disabled');
+            }
+        }
+    }
+
+    // Setup modal interactions
+    function setupModal(prefix) {
+        var codeInput = document.getElementById(prefix + 'Code');
+        var typeSelect = document.getElementById(prefix + 'Type');
+        var valueInput = document.getElementById(prefix + 'Value');
+        var startInput = document.getElementById(prefix + 'StartDate');
+        var endInput = document.getElementById(prefix + 'EndDate');
+        var generateBtn = document.getElementById('generate' + prefix.charAt(0).toUpperCase() + prefix.slice(1) + 'Code');
+
+        // Uppercase code input
+        if (codeInput) {
+            codeInput.addEventListener('input', function() {
+                this.value = this.value.toUpperCase().replace(/\s+/g, '');
+                // Update preview
+                var previewCode = document.getElementById('previewCode');
+                if (previewCode) previewCode.textContent = this.value || '—';
+            });
+        }
+
+        // Type change
+        if (typeSelect) {
+            typeSelect.addEventListener('change', function() {
+                syncTypeUI(prefix);
+                updatePreviewValue(prefix);
+            });
+        }
+
+        // Value change for preview
+        if (valueInput) {
+            valueInput.addEventListener('input', function() {
+                updatePreviewValue(prefix);
+            });
+        }
+
+        // Date validation
+        if (startInput && endInput) {
+            endInput.addEventListener('change', function() {
+                var errEl = document.getElementById(prefix + 'EndDateError');
+                if (startInput.value && endInput.value && endInput.value < startInput.value) {
+                    endInput.style.borderColor = 'rgba(239,68,68,0.5)';
+                    if (errEl) errEl.classList.add('show');
+                } else {
+                    endInput.style.borderColor = '';
+                    if (errEl) errEl.classList.remove('show');
+                }
+            });
+        }
+
+        // Generate code button
+        if (generateBtn) {
+            generateBtn.addEventListener('click', function() {
+                var code = generateDiscountCode('SALE');
+                if (codeInput) {
+                    codeInput.value = code;
+                    var previewCode = document.getElementById('previewCode');
+                    if (previewCode) previewCode.textContent = code;
+                }
+            });
+        }
+
+        // Sync type on load
+        syncTypeUI(prefix);
+    }
+
+    // Update preview value
+    function updatePreviewValue(prefix) {
+        var typeSelect = document.getElementById(prefix + 'Type');
+        var valueInput = document.getElementById(prefix + 'Value');
+        var previewValue = document.getElementById('previewValue');
+        if (!typeSelect || !valueInput || !previewValue) return;
+        var v = valueInput.value;
+        if (!v) { previewValue.textContent = '—'; return; }
+        if (typeSelect.value === 'percentage') {
+            previewValue.textContent = v + '%';
+        } else {
+            previewValue.textContent = formatCurrency(v);
+        }
+    }
+
+    // Format currency
+    function formatCurrency(num) {
+        if (!num) return '0đ';
+        return parseInt(num).toLocaleString('vi-VN') + 'đ';
+    }
+
+    // Initialize
+    setupModal('create');
+    setupModal('edit');
+
+    // Active switch for preview
+    var createActive = document.getElementById('createActive');
+    var previewStatus = document.getElementById('previewStatus');
+    if (createActive && previewStatus) {
+        createActive.addEventListener('change', function() {
+            previewStatus.textContent = this.checked ? 'Đang bật' : 'Đã tắt';
+        });
+    }
+
+    // Discount data for edit modal
+    var discountData = {{ discounts_data|tojson }};
+    var qtyDiscountData = {{ quantity_discounts_data|tojson }};
+    var productsPriceMap = {{ products_price_map|tojson }};
+    var categoriesMetaMap = {{ categories_meta_map|tojson }};
+
+    function setQtyScope(prefix, scope) {
+        scope = scope === 'category' ? 'category' : 'product';
+        var scopeEl = document.getElementById(prefix + 'Scope');
+        var prodGroup = document.getElementById(prefix + 'ProductGroup');
+        var catGroup = document.getElementById(prefix + 'CategoryGroup');
+        var prodEl = document.getElementById(prefix + 'Product');
+        var catEl = document.getElementById(prefix + 'Category');
+        var labelEl = document.getElementById(prefix + 'TargetLabel');
+        var labelText = document.getElementById(prefix + 'TargetLabelText');
+        var iconEl = document.getElementById(prefix + 'TargetIcon');
+
+        if (scopeEl) scopeEl.value = scope;
+        var isCat = scope === 'category';
+        if (prodGroup) prodGroup.classList.toggle('d-none', isCat);
+        if (catGroup) catGroup.classList.toggle('d-none', !isCat);
+        if (prodEl) { prodEl.disabled = isCat; prodEl.required = !isCat; }
+        if (catEl) { catEl.disabled = !isCat; catEl.required = isCat; }
+        if (labelEl) labelEl.setAttribute('for', prefix + (isCat ? 'Category' : 'Product'));
+        if (labelText) labelText.textContent = isCat ? 'Danh mục' : 'Sản phẩm';
+        if (iconEl) iconEl.className = isCat ? 'bi bi-folder2-open' : 'bi bi-box-seam';
+
+        document.querySelectorAll('.qty-scope-btn[data-qty-scope-prefix="' + prefix + '"]').forEach(function(btn) {
+            btn.classList.toggle('is-active', btn.getAttribute('data-qty-scope') === scope);
+        });
+        syncQtyFormUI(prefix);
+    }
+
+    function syncQtyFormUI(prefix) {
+        var scopeEl = document.getElementById(prefix + 'Scope');
+        var scope = scopeEl && scopeEl.value === 'category' ? 'category' : 'product';
+        var prodEl = document.getElementById(prefix + 'Product');
+        var catEl = document.getElementById(prefix + 'Category');
+        var modeEl = document.getElementById(prefix + 'Mode');
+        var minEl = document.getElementById(prefix + 'Min');
+        var maxEl = document.getElementById(prefix + 'Max');
+        var maxGroup = document.getElementById(prefix + 'MaxGroup');
+        var maxField = document.getElementById(prefix + 'MaxField');
+        var typeEl = document.getElementById(prefix + 'Type');
+        var valEl = document.getElementById(prefix + 'Value');
+        var valLabel = document.getElementById(prefix + 'ValueLabel');
+        var valSuffix = document.getElementById(prefix + 'ValueSuffix');
+        var previewText = document.getElementById(prefix + 'PreviewText');
+
+        var isRange = modeEl && modeEl.value === 'range';
+        if (maxEl) {
+            maxEl.disabled = !isRange;
+            maxEl.required = isRange;
+            if (!isRange) {
+                maxEl.value = '';
+                maxEl.placeholder = 'Không giới hạn';
+            } else {
+                maxEl.placeholder = 'VD: 50';
+            }
+        }
+        if (maxGroup) maxGroup.classList.toggle('is-disabled', !isRange);
+        if (maxField) maxField.classList.toggle('qty-max-hidden', !isRange);
+
+        var isPercent = !typeEl || typeEl.value === 'percentage';
+        if (valLabel) valLabel.textContent = isPercent ? '% giảm' : 'Giá mua / SP';
+        if (valSuffix) valSuffix.textContent = isPercent ? '%' : 'đ/SP';
+        if (valEl) {
+            valEl.placeholder = isPercent ? 'VD: 10' : 'VD: 4000';
+            valEl.min = isPercent ? '0.01' : '1';
+            valEl.max = isPercent ? '100' : '';
+            valEl.step = isPercent ? '0.01' : '1';
+        }
+
+        if (!previewText) return;
+        var minQ = parseInt(minEl ? minEl.value : '', 10);
+        var maxQ = isRange ? parseInt(maxEl ? maxEl.value : '', 10) : null;
+        var val = parseFloat(valEl ? valEl.value : '');
+
+        if (!Number.isFinite(minQ) || minQ < 1 || !Number.isFinite(val) || val <= 0) {
+            previewText.textContent = 'Chọn sản phẩm hoặc danh mục, mốc số lượng và mức ưu đãi để xem trước kết quả áp dụng trong 1 lần mua.';
+            return;
+        }
+        var rangeDesc;
+        if (!isRange) {
+            rangeDesc = 'từ ' + minQ + ' SP trở lên (≥ ' + minQ + ')';
+        } else if (!Number.isFinite(maxQ) || maxQ < minQ) {
+            previewText.textContent = 'Nhập số lượng tối đa ≥ ' + minQ + ' cho khoảng số lượng.';
+            return;
+        } else if (maxQ === minQ) {
+            rangeDesc = 'đúng ' + minQ + ' SP';
+        } else {
+            rangeDesc = 'từ ' + minQ + ' đến ' + maxQ + ' SP';
+        }
+
+        if (scope === 'category') {
+            var cid = catEl ? catEl.value : '';
+            var catInfo = cid ? categoriesMetaMap[cid] : null;
+            if (!catInfo) {
+                previewText.textContent = 'Chọn danh mục để áp dụng tự động cho toàn bộ sản phẩm thuộc danh mục đó.';
+                return;
+            }
+            var catBenefit = isPercent
+                ? 'giảm ' + val + '% cho từng sản phẩm'
+                : 'mua với giá ' + formatCurrency(val) + '/SP (không tăng giá sản phẩm rẻ hơn)';
+            previewText.textContent = 'Áp dụng cho toàn bộ ' + catInfo.product_count + ' sản phẩm trong danh mục "' + catInfo.name + '" khi mua ' + rangeDesc + ' trong 1 lần mua → ' + catBenefit + '.';
+            return;
+        }
+
+        var pid = prodEl ? prodEl.value : '';
+        var prodInfo = pid ? productsPriceMap[pid] : null;
+        if (!prodInfo) {
+            previewText.textContent = 'Chọn sản phẩm hoặc danh mục, mốc số lượng và mức ưu đãi để xem trước kết quả áp dụng trong 1 lần mua.';
+            return;
+        }
+
+        var origUnit = Number(prodInfo.effective_price) || 0;
+        var afterUnit = isPercent
+            ? Math.max(0, Math.round(origUnit * (1 - Math.min(val, 100) / 100)))
+            : Math.min(origUnit, Math.max(0, Math.round(val)));
+        var benefitDesc = isPercent
+            ? 'giảm ' + val + '% (' + formatCurrency(origUnit) + ' → ' + formatCurrency(afterUnit) + '/SP)'
+            : 'mua với giá ' + formatCurrency(val) + '/SP'
+              + (val < origUnit ? ' (tiết kiệm ' + formatCurrency(origUnit - val) + '/SP)' : ' (lưu ý: ≥ giá hiện tại ' + formatCurrency(origUnit) + ')');
+
+        previewText.textContent = 'Khi mua ' + prodInfo.name + ' ' + rangeDesc + ' trong 1 lần mua → ' + benefitDesc + '.';
+    }
+
+    function bindQtyForm(prefix) {
+        ['Product', 'Category', 'Mode', 'Min', 'Max', 'Type', 'Value'].forEach(function(part) {
+            var el = document.getElementById(prefix + part);
+            if (!el) return;
+            el.addEventListener('input', function() { syncQtyFormUI(prefix); });
+            el.addEventListener('change', function() { syncQtyFormUI(prefix); });
+        });
+        document.querySelectorAll('.qty-scope-btn[data-qty-scope-prefix="' + prefix + '"]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                setQtyScope(prefix, this.getAttribute('data-qty-scope'));
+            });
+        });
+        setQtyScope(prefix, 'product');
+    }
+
+    bindQtyForm('qtyCreate');
+    bindQtyForm('qtyEdit');
+
+    var qtyFilterSelect = document.getElementById('qtyProductTableFilter');
+    if (qtyFilterSelect) {
+        qtyFilterSelect.addEventListener('change', function() {
+            var selected = this.value;
+            document.querySelectorAll('#qtyDiscountTable tbody tr').forEach(function(tr) {
+                if (!selected) {
+                    tr.style.display = '';
+                    return;
+                }
+                var scope = tr.getAttribute('data-scope-type') || 'product';
+                var pid = tr.getAttribute('data-product-id') || '';
+                var cid = tr.getAttribute('data-category-id') || '';
+                if (selected.indexOf('cat:') === 0) {
+                    tr.style.display = (cid === selected.slice(4)) ? '' : 'none';
+                } else if (selected.indexOf('prod:') === 0) {
+                    var targetPid = selected.slice(5);
+                    var prodInfo = productsPriceMap[targetPid];
+                    var prodCid = prodInfo && prodInfo.category_id != null ? String(prodInfo.category_id) : '';
+                    var match = (pid === targetPid) || (scope === 'category' && prodCid && cid === prodCid);
+                    tr.style.display = match ? '' : 'none';
+                } else {
+                    tr.style.display = (pid === selected) ? '' : 'none';
+                }
+            });
+        });
+    }
+
+    function openEditQtyModal(id) {
+        var r = qtyDiscountData[id];
+        if (!r) return;
+        document.getElementById('qtyEditForm').action = '/admin/discounts/quantity/' + id + '/update';
+        var scope = r.scope_type === 'category' ? 'category' : 'product';
+        if (scope === 'category') {
+            document.getElementById('qtyEditCategory').value = String(r.category_id || '');
+        } else {
+            document.getElementById('qtyEditProduct').value = String(r.product_id || '');
+        }
+        document.getElementById('qtyEditMode').value = r.qty_mode || 'from_up';
+        document.getElementById('qtyEditMin').value = r.min_quantity || 1;
+        document.getElementById('qtyEditMax').value = r.max_quantity !== '' && r.max_quantity !== null ? r.max_quantity : '';
+        document.getElementById('qtyEditType').value = r.discount_type || 'percentage';
+        document.getElementById('qtyEditValue').value = r.discount_value || '';
+        document.getElementById('qtyEditNote').value = r.note || '';
+        document.getElementById('qtyEditActive').checked = Boolean(r.is_active);
+        setQtyScope('qtyEdit', scope);
+        new bootstrap.Modal(document.getElementById('editQtyDiscountModal')).show();
+    }
+
+    function openEditModal(id) {
+        var d = discountData[id];
+        if (!d) return;
+        document.getElementById('editForm').action = '/admin/discounts/' + id + '/update';
+        document.getElementById('editCode').value = d.code || '';
+        document.getElementById('editDescription').value = d.description || '';
+        document.getElementById('editType').value = d.discount_type || 'percentage';
+        document.getElementById('editValue').value = d.discount_value || '';
+        document.getElementById('editMinOrder').value = d.min_order_value || '';
+        document.getElementById('editMaxDiscount').value = d.max_discount_amount || '';
+        document.getElementById('editUsageLimit').value = d.usage_limit || '';
+        document.getElementById('editPerUser').value = d.per_user_limit || 1;
+        document.getElementById('editStartDate').value = d.start_date || '';
+        document.getElementById('editEndDate').value = d.end_date || '';
+        document.getElementById('editActive').checked = d.is_active || false;
+        document.getElementById('editNote').value = d.internal_note || '';
+
+        syncTypeUI('edit');
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+    }
+
+    function confirmDelete(id, code) {
+        document.getElementById('deleteForm').action = '/admin/discounts/' + id + '/delete';
+        document.getElementById('deleteCodeName').textContent = code;
+        new bootstrap.Modal(document.getElementById('deleteModal')).show();
+    }
+
+    // Make functions globally accessible
+    window.openEditModal = openEditModal;
+    window.confirmDelete = confirmDelete;
+
+    document.addEventListener('click', function(e) {
+        var editBtn = e.target.closest('.js-edit-discount');
+        if (editBtn) {
+            var id = Number(editBtn.getAttribute('data-discount-id'));
+            if (Number.isFinite(id)) openEditModal(id);
+            return;
+        }
+        var editQtyBtn = e.target.closest('.js-edit-qty-discount');
+        if (editQtyBtn) {
+            var ruleId = Number(editQtyBtn.getAttribute('data-rule-id'));
+            if (Number.isFinite(ruleId)) openEditQtyModal(ruleId);
+            return;
+        }
+        var delBtn = e.target.closest('.js-delete-discount');
+        if (delBtn) {
+            var delId = Number(delBtn.getAttribute('data-discount-id'));
+            var code = delBtn.getAttribute('data-discount-code') || '';
+            if (Number.isFinite(delId)) confirmDelete(delId, code);
+        }
+    });
+
+    document.addEventListener('submit', function(e) {
+        var form = e.target.closest('form.js-confirm-form');
+        if (!form) return;
+        var msg = form.getAttribute('data-confirm') || 'Xác nhận thao tác?';
+        if (!window.confirm(msg)) {
+            e.preventDefault();
+        }
+    });
+
+})();
+</script>
+{% endblock %}

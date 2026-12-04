@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}API key mới{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-check-circle"></i> Tạo API key thành công</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <strong>Quan trọng:</strong> Đây là lần duy nhất bạn nhìn thấy API key đầy đủ.
+                    </div>
+
+                    <p><strong>Tên key:</strong> {{ key_name }}</p>
+
+                    <label class="form-label fw-bold">API key:</label>
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control font-monospace" id="apiKeyValue" value="{{ api_key }}" readonly>
+                        <button class="btn btn-outline-primary" type="button" onclick="copyApiKey()">
+                            <i class="bi bi-clipboard"></i> Sao chép
+                        </button>
+                    </div>
+
+                    <div class="alert alert-info mb-3">
+                        Dùng key trong header:
+                        <code>Authorization: Bearer &lt;api_key&gt;</code>
+                    </div>
+
+                    <a href="{{ url_for('account.index') }}" class="btn btn-success">
+                        <i class="bi bi-arrow-left"></i> Về trang tài khoản
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyApiKey() {
+    const input = document.getElementById('apiKeyValue');
+    input.select();
+    input.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(input.value)
+        .then(() => alert('Đã sao chép API key'))
+        .catch(() => alert('Không thể sao chép. Vui lòng copy thủ công.'));
+}
+</script>
+{% endblock %}

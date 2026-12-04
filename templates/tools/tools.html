@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Tools - NguyenMMO{% endblock %}
+
+{% block content %}
+<div class="tools-page">
+    <style>
+        .tools-page .tool-card-shell {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 100%;
+        }
+
+        .tools-page .tool-card-shell .tool-card {
+            flex: 1 1 auto;
+        }
+
+        .tools-page .tool-vip-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .tools-page .tool-vip-status-active {
+            background: rgba(var(--c-green-rgb), 0.12);
+            border: 1px solid rgba(var(--c-green-rgb), 0.35);
+            color: var(--c-green);
+        }
+
+        .tools-page .tool-vip-status-buy {
+            background: var(--c-fg-2);
+            border: 1px solid var(--c-fg-2);
+            color: var(--c-card);
+            transition: filter .15s ease;
+        }
+
+        .tools-page .tool-vip-status-buy:hover {
+            filter: brightness(1.08);
+            color: var(--c-card);
+        }
+
+        .tools-page .tools-access-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            width: 100%;
+            max-width: none;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(245, 158, 11, 0.28);
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.09) 0%, rgba(245, 158, 11, 0.03) 100%), var(--c-card);
+            animation: none;
+        }
+
+        .tools-page .tools-access-main {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .tools-page .tools-access-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: #f59e0b;
+            font-size: 1.05rem;
+        }
+
+        .tools-page .tools-access-text {
+            min-width: 0;
+        }
+
+        .tools-page .tools-access-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--c-white);
+            line-height: 1.35;
+            margin: 0;
+        }
+
+        .tools-page .tools-access-desc {
+            font-size: 12.5px;
+            color: var(--c-fg-muted);
+            line-height: 1.45;
+            margin: 2px 0 0;
+        }
+
+        .tools-page .tools-access-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        .tools-page .tool-vip-buy-link,
+        .tools-page .tools-login-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin: 0;
+            padding: 8px 14px;
+            min-height: 36px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: filter .15s ease, transform .15s ease;
+        }
+
+        .tools-page .tools-login-cta {
+            background: var(--c-fg);
+            border: 1px solid var(--c-fg);
+            color: var(--c-bg) !important;
+        }
+
+        .tools-page .tools-login-cta *,
+        .tools-page .tool-vip-buy-link * {
+            color: inherit !important;
+        }
+
+        .tools-page .tool-vip-buy-link {
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fbbf24 !important;
+        }
+
+        html[data-theme="light"] .tools-page .tool-vip-buy-link {
+            color: #b45309 !important;
+            background: rgba(245, 158, 11, 0.12);
+        }
+
+        .tools-page .tools-login-cta:hover,
+        .tools-page .tool-vip-buy-link:hover {
+            filter: brightness(1.07);
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 640px) {
+            .tools-page .tools-access-banner {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 13px 14px;
+                gap: 12px;
+            }
+
+            .tools-page .tools-access-main {
+                align-items: flex-start;
+            }
+
+            .tools-page .tools-access-actions {
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+                gap: 8px;
+            }
+        }
+    </style>
+
+    <div class="tools-container">
+        <div class="tools-header">
+            <h1 class="tools-title">
+                <i class="bi bi-tools"></i> Tools
+            </h1>
+            <p class="tools-subtitle">Tổng hợp các công cụ hỗ trợ thao tác nhanh trên hệ thống.</p>
+        </div>
+
+        {% set locked_tools = tools|selectattr('order_locked')|list %}
+        {% if locked_tools %}
+        <div class="tools-access-banner" role="alert">
+            <div class="tools-access-main">
+                <div class="tools-access-icon" aria-hidden="true">
+                    <i class="bi {% if not current_user.is_authenticated %}bi-shield-lock-fill{% else %}bi-exclamation-triangle-fill{% endif %}"></i>
+                </div>
+                <div class="tools-access-text">
+                    <p class="tools-access-title">{{ locked_tools[0].access_message or tools_access_message }}</p>
+                    <p class="tools-access-desc">
+                        {% if not current_user.is_authenticated %}
+                        Đăng nhập tài khoản để mở khóa và lưu lịch sử sử dụng các công cụ.
+                        {% else %}
+                        Nâng cấp gói VIP hoặc hoàn tất điều kiện đơn hàng để dùng không giới hạn.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            <div class="tools-access-actions">
+                {% if not current_user.is_authenticated %}
+                <a href="{{ url_for('auth.login', next=request.path) }}" class="tools-login-cta">
+                    <i class="bi bi-box-arrow-in-right"></i> Đăng nhập ngay
+                </a>
+                {% endif %}
+                {% if locked_tools[0].vip_product_id %}
+                <a href="{{ url_for('products.detail', product_id=locked_tools[0].vip_product_id) }}"
+                   class="tool-vip-buy-link">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                    Mua VIP{% if locked_tools[0].vip_product_price %} {{ '{:,}'.format(locked_tools[0].vip_product_price) }}đ/tuần{% endif %}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="tools-grid">
+            {% for tool in tools %}
+            <div class="tool-card-shell">
+                <a href="{{ tool.url }}"
+                   class="tool-card {% if not tool.enabled %}tool-card-disabled{% endif %}"
+                   data-tool-link="1"
+                   {% if tool.order_locked %}data-tools-locked="1"{% endif %}>
+                    <div class="tool-icon">
+                        <i class="bi {{ tool.icon }}"></i>
+                    </div>
+                    <h3 class="tool-title">{{ tool.title }}</h3>
+                    <p class="tool-description">{{ tool.description }}</p>
+                    <div class="tool-footer">
+                        <span class="tool-badge">{{ tool.badge }}</span>
+                        <span class="tool-open-btn">
+                            Mở công cụ <i class="bi bi-arrow-right-short"></i>
+                        </span>
+                    </div>
+                </a>
+                {% if tool.is_vip %}
+                <div class="tool-vip-status tool-vip-status-active">
+                    <i class="bi bi-patch-check-fill"></i>
+                    VIP đang bật{% if tool.vip_expires_at %} — hết hạn {{ tool.vip_expires_at|vn_datetime_min }}{% else %} — vĩnh viễn{% endif %}
+                </div>
+                {% elif tool.order_locked and tool.vip_product_id %}
+                <a href="{{ url_for('products.detail', product_id=tool.vip_product_id) }}" class="tool-vip-status tool-vip-status-buy">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                    Mua VIP{% if tool.vip_product_price %} {{ '{:,}'.format(tool.vip_product_price) }}đ/tuần{% endif %}
+                </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

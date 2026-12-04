@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ _('Policy') }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 policy-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}">{{ _('Home') }}</a></li>
+            <li class="breadcrumb-item active">{{ _('Policy') }}</li>
+        </ol>
+    </nav>
+
+    <div class="orders-page-header mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="header-icon-wrapper"><i class="bi bi-shield-check"></i></div>
+            <div>
+                <h1 class="orders-page-title mb-1">{{ _('Service policy') }}</h1>
+                <p class="orders-page-subtitle mb-0">{{ _('Please read carefully before buying and using NguyenMMO services') }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="policy-warranty mb-4">
+        <h6><i class="bi bi-patch-check"></i> 9. Chính sách bảo hành</h6>
+        <ul>
+            <li>Vui lòng kiểm tra và thay đổi toàn bộ thông tin tài khoản ngay sau khi nhận.</li>
+            <li>Đơn hàng sẽ bị xóa sau <b>24 giờ</b>.</li>
+            <li>Thời gian hỗ trợ trong vòng <b>30 phút</b> sau khi giao hàng.</li>
+            <li>Nghiêm cấm sử dụng tài khoản cho mục đích spam hoặc vi phạm chính sách.</li>
+        </ul>
+    </div>
+
+    <div class="policy-grid">
+        <div class="policy-section">
+            <h6><i class="bi bi-globe2"></i> 1. Mục đích sử dụng website</h6>
+            <p>Website NguyenMMO cung cấp các dịch vụ tài khoản số và dịch vụ trực tuyến. Chúng tôi cam kết cung cấp dịch vụ hợp pháp và hỗ trợ khách hàng sử dụng cho các mục đích chính đáng.</p>
+        </div>
+
+        <div class="policy-section">
+            <h6><i class="bi bi-slash-circle"></i> 2. Nghiêm cấm sử dụng cho mục đích vi phạm pháp luật</h6>
+            <p>Người dùng cam kết chỉ sử dụng dịch vụ cho mục đích hợp pháp. Các hành vi sau bị nghiêm cấm:</p>
+            <ul>
+                <li><b>Lừa đảo:</b> Chiếm đoạt tài sản, giả mạo thông tin hoặc gian lận.</li>
+                <li><b>Xâm phạm quyền sở hữu trí tuệ:</b> Sao chép, phân phối nội dung trái phép.</li>
+                <li><b>Vi phạm pháp luật:</b> Sử dụng dịch vụ vào các hành vi trái quy định hiện hành.</li>
+            </ul>
+        </div>
+
+        <div class="policy-section">
+            <h6><i class="bi bi-person-check"></i> 3. Trách nhiệm của người dùng</h6>
+            <p>Người dùng chịu hoàn toàn trách nhiệm về việc sử dụng tài khoản. Chúng tôi không chịu trách nhiệm cho các hành vi vi phạm pháp luật. NguyenMMO có quyền tạm ngừng hoặc xóa tài khoản mà không cần báo trước nếu phát hiện vi phạm.</p>
+        </div>
+
+        <div class="policy-section">
+            <h6><i class="bi bi-hammer"></i> 4. Biện pháp xử lý vi phạm</h6>
+            <ul>
+                <li>Tạm ngừng dịch vụ đối với tài khoản vi phạm.</li>
+                <li>Thông báo cơ quan chức năng khi có dấu hiệu vi phạm nghiêm trọng.</li>
+                <li>Yêu cầu bồi thường nếu gây thiệt hại cho hệ thống hoặc bên thứ ba.</li>
+            </ul>
+        </div>
+
+        <div class="policy-section">
+            <h6><i class="bi bi-exclamation-triangle"></i> 5. Hạn chế sử dụng sai mục đích</h6>
+            <ul>
+                <li>Không sử dụng tài khoản để lừa đảo hoặc gian lận.</li>
+                <li>Không giả mạo danh tính gây nhầm lẫn.</li>
+                <li>Không xâm phạm quyền và lợi ích hợp pháp của người khác.</li>
+            </ul>
+        </div>
+
+        <div class="policy-section">
+            <h6><i class="bi bi-lock"></i> 6. Chính sách bảo mật</h6>
+            <p>Chúng tôi cam kết bảo mật thông tin cá nhân và không chia sẻ cho bên thứ ba nếu không có sự đồng ý, trừ khi có yêu cầu từ cơ quan chức năng theo quy định pháp luật.</p>
+        </div>
+
+        <div class="policy-section">
+            <h6><i class="bi bi-arrow-repeat"></i> 7. Thay đổi điều khoản</h6>
+            <p>Chúng tôi có quyền cập nhật điều khoản bất cứ lúc nào. Việc tiếp tục sử dụng dịch vụ đồng nghĩa với việc bạn chấp nhận các thay đổi mới.</p>
+        </div>
+
+        <div class="policy-section">
+            <h6><i class="bi bi-telegram"></i> 8. Liên hệ</h6>
+            <p>Cần hỗ trợ? Nhắn ngay cho admin qua Telegram.</p>
+            <a class="orders-shop-cta" href="https://t.me/devnguyen_mmo" target="_blank" rel="noopener"><i class="bi bi-telegram"></i> @devnguyen_mmo</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

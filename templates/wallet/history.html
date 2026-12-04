@@ -1,0 +1,483 @@
+{% extends 'base.html' %}
+
+{% block title %}Lịch sử giao dịch{% endblock %}
+
+{% block content %}
+<style>
+.wallet-history-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--c-white);
+    padding: 2rem;
+    border-radius: 15px;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.wallet-history-header h1 {
+    font-size: 1.75rem;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.wallet-history-header p {
+    margin: 0.5rem 0 0 0;
+    opacity: 0.95;
+    font-size: 0.95rem;
+}
+
+.stat-card {
+    background: var(--c-white);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border: none;
+    height: 100%;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+
+.stat-card .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.stat-card.success .stat-icon {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--c-white);
+}
+
+.stat-card.pending .stat-icon {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: var(--c-white);
+}
+
+.stat-card.total .stat-icon {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: var(--c-white);
+}
+
+.stat-card .stat-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-bottom: 0.25rem;
+}
+
+.stat-card .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--c-border-2);
+}
+
+.transactions-card {
+    background: var(--c-white);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border: none;
+    overflow: hidden;
+}
+
+.transactions-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--c-white);
+    border: none;
+    padding: 1.25rem 1.5rem;
+}
+
+.transactions-card .card-header h5 {
+    margin: 0;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.modern-table {
+    margin: 0;
+}
+
+.modern-table thead th {
+    background: var(--c-fg);
+    border-bottom: 2px solid var(--c-fg-2);
+    color: var(--c-fg-faint);
+    font-weight: 600;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 1rem;
+}
+
+.modern-table tbody tr {
+    transition: background-color 0.2s;
+}
+
+.modern-table tbody tr:hover {
+    background-color: var(--c-fg);
+}
+
+.modern-table tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+}
+
+.transaction-code {
+    font-family: 'Courier New', monospace;
+    font-size: 0.875rem;
+    background: var(--c-fg-2);
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+}
+
+.transaction-mobile-card {
+    background: var(--c-white);
+    border: 1px solid var(--c-fg-2);
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.transaction-mobile-card .card-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--c-fg-3);
+}
+
+.transaction-mobile-card .card-row:last-child {
+    border-bottom: none;
+}
+
+.transaction-mobile-card .label {
+    font-weight: 600;
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+.transaction-mobile-card .value {
+    font-weight: 500;
+    color: var(--c-border-2);
+}
+
+@media (max-width: 768px) {
+    .wallet-history-header h1 {
+        font-size: 1.5rem;
+    }
+
+    .stat-card {
+        margin-bottom: 1rem;
+    }
+}
+</style>
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('wallet.index') }}">Ví</a></li>
+            <li class="breadcrumb-item active">Lịch sử giao dịch</li>
+        </ol>
+    </nav>
+
+    <div class="wallet-history-header">
+        <h1>
+            <i class="bi bi-clock-history"></i>
+            Lịch sử giao dịch
+        </h1>
+        <p>Theo dõi tất cả các giao dịch nạp tiền của bạn</p>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="stat-card success">
+                <div class="stat-icon">
+                    <i class="bi bi-check-circle-fill"></i>
+                </div>
+                <div class="stat-label">Giao dịch thành công</div>
+                <div class="stat-value">
+                    {{ completed_count if completed_count is defined else (transactions.items | selectattr('status', 'equalto', 'completed') | list | length) }}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card pending">
+                <div class="stat-icon">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+                <div class="stat-label">Đang chờ xử lý</div>
+                <div class="stat-value">
+                    {{ pending_count if pending_count is defined else (transactions.items | selectattr('status', 'equalto', 'pending') | list | length) }}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card total">
+                <div class="stat-icon">
+                    <i class="bi bi-list-ul"></i>
+                </div>
+                <div class="stat-label">Tổng giao dịch</div>
+                <div class="stat-value">{{ transactions.total }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="transactions-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5>
+                <i class="bi bi-receipt"></i>
+                Danh sách giao dịch
+            </h5>
+            <a href="{{ url_for('wallet.deposit') }}" class="btn btn-light btn-sm">
+                <i class="bi bi-plus-circle"></i> Nạp tiền mới
+            </a>
+        </div>
+        <div class="card-body p-0">
+            {% if transactions.items %}
+
+            <div class="table-responsive d-none d-md-block">
+                <table class="table orders-table">
+                    <thead>
+                        <tr>
+                            <th>Mã GD</th>
+                            <th>Ngày</th>
+                            <th>Nội dung</th>
+                            <th class="text-end">Số tiền</th>
+                            <th class="text-center">QR</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions.items %}
+                        <tr class="order-row">
+                            <td>
+                                <span class="order-code-badge">{{ tx.transaction_code }}</span>
+                            </td>
+                            <td>
+                                <div class="order-date">
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    {{ tx.created_at|vn_date }}
+                                </div>
+                                <div class="order-time">{{ (tx.created_at|vn_datetime_min)[-5:] }}</div>
+                            </td>
+                            <td><code>{{ tx.description }}</code></td>
+                            <td class="text-end">
+                                <div class="order-total">{{ tx.amount|vn_currency }}đ</div>
+                            </td>
+                            <td class="text-center">
+                                {% if tx.status == 'pending' and tx.qr_url %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary js-show-qr" data-qr-url="{{ tx.qr_url }}" data-tx-code="{{ tx.transaction_code }}">
+                                    <i class="bi bi-qr-code"></i>
+                                </button>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if tx.status == 'completed' %}
+                                <span class="status-badge status-success">
+                                    <i class="bi bi-check-circle-fill"></i> Thành công
+                                </span>
+                                {% elif tx.status == 'pending' %}
+                                <span class="status-badge status-warning">
+                                    <i class="bi bi-hourglass-split"></i> Chờ xử lý
+                                </span>
+                                {% elif tx.status == 'cancelled' %}
+                                <span class="status-badge status-danger">
+                                    <i class="bi bi-x-circle-fill"></i> Đã hủy
+                                </span>
+                                {% elif tx.status == 'expired' %}
+                                <span class="status-badge status-secondary">
+                                    <i class="bi bi-clock-history"></i> Hết hạn
+                                </span>
+                                {% else %}
+                                <span class="status-badge status-secondary">{{ tx.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if tx.status == 'pending' %}
+                                <a href="{{ url_for('wallet.deposit_confirm', transaction_id=tx.id) }}"
+                                   class="btn-view-detail">
+                                    <i class="bi bi-check-circle"></i> Xác nhận
+                                </a>
+                                {% else %}
+                                <button class="btn-view-detail" disabled>
+                                    <i class="bi bi-eye"></i> Chi tiết
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-md-none p-3">
+                {% for tx in transactions.items %}
+                <div class="transaction-mobile-card">
+                    <div class="card-row">
+                        <span class="label">Mã GD</span>
+                        <span class="value transaction-code">{{ tx.transaction_code }}</span>
+                    </div>
+                    <div class="card-row">
+                        <span class="label">Ngày</span>
+                            <span class="value">{{ tx.created_at|vn_datetime_min }}</span>
+                    </div>
+                    <div class="card-row">
+                        <span class="label">Nội dung</span>
+                        <span class="value"><code>{{ tx.description }}</code></span>
+                    </div>
+                    <div class="card-row">
+                        <span class="label">Số tiền</span>
+                        <span class="value text-success fw-bold">{{ tx.amount|vn_currency }}đ</span>
+                    </div>
+                    <div class="card-row">
+                        <span class="label">Trạng thái</span>
+                        <span class="value">
+                            {% if tx.status == 'completed' %}
+                            <span class="badge bg-success">Thành công</span>
+                            {% elif tx.status == 'pending' %}
+                            <span class="badge bg-warning text-dark">Chờ xử lý</span>
+                            {% elif tx.status == 'cancelled' %}
+                            <span class="badge bg-danger">Đã hủy</span>
+                            {% elif tx.status == 'expired' %}
+                            <span class="badge bg-secondary">Hết hạn</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ tx.status }}</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="card-row">
+                        <span class="label">Thao tác</span>
+                        <span class="value">
+                            {% if tx.status == 'pending' and tx.qr_url and tx.qr_url.startswith('https://') %}
+                            <a href="{{ tx.qr_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary me-2">
+                                <i class="bi bi-qr-code"></i>
+                            </a>
+                            {% endif %}
+                            {% if tx.status == 'pending' %}
+                            <a href="{{ url_for('wallet.deposit_confirm', transaction_id=tx.id) }}"
+                               class="btn btn-sm btn-success">
+                                <i class="bi bi-check-circle"></i> Xác nhận
+                            </a>
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if transactions.pages > 1 or transactions.total > per_page %}
+            <div class="pagination-wrapper">
+                <div class="pagination-info">
+                    <i class="bi bi-list-ul"></i>
+                    <span>
+                        Tổng <strong>{{ transactions.total }}</strong> giao dịch
+                    </span>
+                </div>
+
+                <div class="pagination-actions">
+                    <div class="page-size-control">
+                        <button type="button" class="page-size-toggle" aria-expanded="false">
+                            <i class="bi bi-sliders"></i>
+                            <span>{{ per_page }}</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                        <div class="page-size-menu" hidden>
+                            <a href="{{ url_for('wallet.history', page=1, per_page=25) }}" class="page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                            <a href="{{ url_for('wallet.history', page=1, per_page=50) }}" class="page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                            <a href="{{ url_for('wallet.history', page=1, per_page=100) }}" class="page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                            <a href="{{ url_for('wallet.history', page=1, per_page=200) }}" class="page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                        </div>
+                    </div>
+
+                    <ul class="pagination-custom">
+                        {% if transactions.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('wallet.history', page=transactions.prev_num, per_page=per_page) }}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+                        {% endif %}
+                        {% for page_num in transactions.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if page_num %}
+                        <li class="page-item{% if page_num == transactions.page %} active{% endif %}">
+                            <a class="page-link" href="{{ url_for('wallet.history', page=page_num, per_page=per_page) }}">{{ page_num }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                        {% endif %}
+                        {% endfor %}
+                        {% if transactions.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('wallet.history', page=transactions.next_num, per_page=per_page) }}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-inbox" style="font-size: 4rem;"></i>
+                <p class="mt-3">Chưa có giao dịch nạp tiền nào.</p>
+                <a href="{{ url_for('wallet.deposit') }}" class="btn btn-primary mt-2">
+                    <i class="bi bi-plus-circle"></i> Nạp tiền ngay
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- QR Code Modal -->
+<div class="modal fade" id="qrModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border: none; border-radius: 16px; overflow: hidden;">
+            <button type="button" class="btn-close buy-modal-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-body text-center p-4">
+                <h5 class="mb-3" id="qrModalTitle">Mã QR thanh toán</h5>
+                <img id="qrImage" src="" alt="QR Code" style="max-width: 100%; height: auto; border-radius: 12px;">
+                <p class="text-muted mt-3 mb-0">Quét mã QR để thanh toán</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function showQRModal(qrUrl, transactionCode) {
+    const img = document.getElementById('qrImage');
+    img.src = '';
+    img.src = qrUrl;
+    document.getElementById('qrModalTitle').textContent = 'Mã QR - ' + transactionCode;
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('qrModal'));
+    modal.show();
+}
+
+document.addEventListener('click', function(event) {
+    const btn = event.target.closest('.js-show-qr');
+    if (!btn) return;
+    showQRModal(btn.dataset.qrUrl || '', btn.dataset.txCode || '');
+});
+</script>
+{% endblock %}

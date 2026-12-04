@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang or 'vi' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+        // Áp theme trước khi vẽ trang để không nháy màu (mặc định: tối).
+        (function () {
+            try {
+                var t = localStorage.getItem('theme');
+                document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+    <link rel="icon" href="{{ url_for('static', filename='logo.png') }}" type="image/png" sizes="16x16">
+    <title>{% block title %}{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block styles %}{% endblock %}
+</head>
+<body class="binance-theme">
+    <script>window.MAX_ORDER_QUANTITY = {{ max_order_quantity }};</script>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-modern sticky-top">
+        <div class="container">
+            <a class="navbar-brand-modern" href="{{ url_for('main.home') }}">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="NguyenMMO" style="height: 72px;">
+                <span class="navbar-brand-text">NguyenMMO</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{{ _('Open navigation menu') }}">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link-modern {% if request.endpoint == 'main.home' %}active{% endif %}" href="{{ url_for('main.home') }}">{{ _('Home') }}</a>
+                    </li>
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link-modern dropdown-toggle {% if request.endpoint in ['orders.my_orders', 'orders.order_detail', 'orders.my_preorders', 'wallet.history'] %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-clock-history"></i> {{ _('History') }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-modern">
+                            <li>
+                                <a class="dropdown-item-modern {% if request.endpoint in ['orders.my_orders', 'orders.order_detail'] %}active{% endif %}" href="{{ url_for('orders.my_orders') }}">
+                                    <i class="bi bi-bag-check"></i> {{ _('Purchase history') }}
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item-modern {% if request.endpoint == 'orders.my_preorders' %}active{% endif %}" href="{{ url_for('orders.my_preorders') }}">
+                                    <i class="bi bi-clock-history"></i> {{ _('Preorder history') }}
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item-modern {% if request.endpoint == 'wallet.history' %}active{% endif %}" href="{{ url_for('wallet.history') }}">
+                                    <i class="bi bi-wallet2"></i> {{ _('Deposit history') }}
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link-modern {% if request.endpoint in ['wallet.deposit', 'wallet.index'] %}active{% endif %}" href="{{ url_for('wallet.deposit') }}"><i class="bi bi-wallet2"></i> {{ _('Deposit') }}</a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link-modern {% if request.path.startswith('/tools') %}active{% endif %}" href="{{ url_for('tools.index') }}">
+                            <i class="bi bi-tools"></i> {{ _('Tools') }}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link-modern {% if request.endpoint == 'api_docs.api_docs' %}active{% endif %}" href="{{ url_for('api_docs.api_docs') }}">API</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link-modern {% if request.endpoint == 'main.policy' %}active{% endif %}" href="{{ url_for('main.policy') }}">{{ _('Policy') }}</a>
+                    </li>
+                </ul>
+                {% if current_user.is_authenticated %}
+                <ul class="navbar-nav mx-lg-2">
+                    <li class="nav-item">
+                        <a class="wallet-badge" href="{{ url_for('wallet.deposit') }}">
+                            <i class="bi bi-wallet2"></i>
+                            <span class="balance-amount">{% if current_user.is_admin() %}{{ _('Unlimited') }}{% else %}{{ current_user.balance|vn_currency }}đ{% endif %}</span>
+                        </a>
+                    </li>
+                </ul>
+                {% endif %}
+                <ul class="navbar-nav">
+                    <li class="nav-item d-flex align-items-center">
+                        <button type="button" class="theme-toggle" id="themeToggle" aria-label="{{ _('Toggle light / dark theme') }}" title="{{ _('Toggle light / dark theme') }}">
+                            <i class="bi bi-sun theme-icon-light"></i>
+                            <i class="bi bi-moon-stars theme-icon-dark"></i>
+                        </button>
+                    </li>
+                    <li class="nav-item dropdown lang-switcher-nav">
+                        <a class="nav-link-modern dropdown-toggle lang-switcher-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ _('Change language') }}">
+                            <span class="lang-code">{{ 'EN' if current_lang == 'en' else 'VI' }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-modern dropdown-menu-end lang-switcher-menu">
+                            <li>
+                                <form method="POST" action="{{ url_for('main.set_language', lang='vi', next=request.full_path) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="dropdown-item-modern lang-option w-100 text-start border-0 bg-transparent {% if current_lang != 'en' %}active{% endif %}">
+                                        <span class="lang-option-label">Tiếng Việt</span>
+                                    </button>
+                                </form>
+                            </li>
+                            <li>
+                                <form method="POST" action="{{ url_for('main.set_language', lang='en', next=request.full_path) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="dropdown-item-modern lang-option w-100 text-start border-0 bg-transparent {% if current_lang == 'en' %}active{% endif %}">
+                                        <span class="lang-option-label">English</span>
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.is_admin() %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link-modern nav-link-admin dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-shield-check"></i> {{ _('Admin') }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-modern dropdown-menu-end admin-dropdown-menu">
+                                <li><a class="dropdown-item-modern {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-speedometer2 me-1"></i> {{ _('Dashboard') }}</a></li>
+                                <li><a class="dropdown-item-modern {% if request.endpoint == 'admin.users' %}active{% endif %}" href="{{ url_for('admin.users') }}"><i class="bi bi-people me-1"></i> {{ _('User management') }}</a></li>
+                                <li><a class="dropdown-item-modern {% if request.endpoint == 'admin.catalog' %}active{% endif %}" href="{{ url_for('admin.catalog') }}"><i class="bi bi-folder me-1"></i> {{ _('Catalog management') }}</a></li>
+                                <li><a class="dropdown-item-modern {% if request.endpoint == 'admin.orders' %}active{% endif %}" href="{{ url_for('admin.orders') }}"><i class="bi bi-receipt me-1"></i> {{ _('Order management') }}</a></li>
+                                <li><a class="dropdown-item-modern {% if request.endpoint == 'admin.deposits' %}active{% endif %}" href="{{ url_for('admin.deposits') }}"><i class="bi bi-wallet2 me-1"></i> {{ _('Deposit management') }}</a></li>
+                                <li><a class="dropdown-item-modern {% if request.path.startswith('/admin/discounts') %}active{% endif %}" href="{{ url_for('discounts.index') }}"><i class="bi bi-tags me-1"></i> {{ _('Discount codes') }}</a></li>
+                                <li><a class="dropdown-item-modern {% if request.path.startswith('/admin/tools-management') or request.path.startswith('/admin/check-cmt-history') or request.path.startswith('/admin/comment-console-history') or request.path.startswith('/admin/get-cookie-token-history') %}active{% endif %}" href="{{ url_for('admin.tools_management') }}"><i class="bi bi-tools me-1"></i> {{ _('Tool management') }}</a></li>
+                                <li><a class="dropdown-item-modern {% if request.path.startswith('/admin/creation-stats') %}active{% endif %}" href="{{ url_for('admin.creation_stats') }}"><i class="bi bi-cpu me-1"></i> {{ _('Creation stats') }}</a></li>
+                                <li><a class="dropdown-item-modern {% if request.path.startswith('/admin/notifications') %}active{% endif %}" href="{{ url_for('admin.notifications') }}"><i class="bi bi-megaphone me-1"></i> {{ _('Notification management') }}</a></li>
+                                <li><a class="dropdown-item-modern {% if request.path.startswith('/admin/logs') %}active{% endif %}" href="{{ url_for('admin.logs') }}"><i class="bi bi-clock-history me-1"></i> {{ _('Log management') }}</a></li>
+                                {% if telegram_admin_enabled %}
+                                <li><a class="dropdown-item-modern {% if request.path.startswith('/telegram/admin') %}active{% endif %}" href="{{ url_for('telegram.admin_page') }}"><i class="bi bi-telegram me-1"></i> Bot Telegram</a></li>
+                                {% endif %}
+                            </ul>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item">
+                            <a class="nav-link-modern {% if request.endpoint and request.endpoint.startswith('account.') %}active{% endif %}" href="{{ url_for('account.index') }}">
+                                <i class="bi bi-person-circle"></i> {{ current_user.username }}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <form method="POST" action="{{ url_for('auth.logout') }}" class="d-inline m-0">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="nav-link-modern nav-link-logout border-0 bg-transparent">
+                                    <i class="bi bi-box-arrow-right"></i> {{ _('Logout') }}
+                                </button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="btn-login" href="{{ url_for('auth.login') }}">{{ _('Login') }}</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn-register" href="{{ url_for('auth.register') }}">{{ _('Register') }}</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    <div class="binance-toast-stack">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="custom-toast custom-toast-{{ category }} show" role="alert">
+                    <div class="custom-toast-icon">
+                        {% if category == 'success' %}
+                            <i class="bi bi-check-circle-fill"></i>
+                        {% elif category == 'danger' %}
+                            <i class="bi bi-x-circle-fill"></i>
+                        {% elif category == 'warning' %}
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        {% elif category == 'info' %}
+                            <i class="bi bi-box-arrow-right"></i>
+                        {% else %}
+                            <i class="bi bi-info-circle-fill"></i>
+                        {% endif %}
+                    </div>
+                    <div class="custom-toast-body">{{ message }}</div>
+                    <button type="button" class="custom-toast-close" onclick="this.parentElement.remove()">
+                        <i class="bi bi-x"></i>
+                    </button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    {% if active_site_notification and request.endpoint == 'main.home' %}
+    <style>
+    /* ============================================================
+       Site notification modal - dark mode dashboard style (Binance).
+       Class riêng (notification-modal-*) để KHÔNG đụng modal khác.
+       Nội dung tiêu đề/thân/nút đều lấy động từ Settings - CSS chỉ
+       chỉnh kích thước, khoảng cách, màu sắc, responsive.
+       ============================================================ */
+    #siteNotificationModal {
+        display: none;
+        background: rgba(var(--c-bg-rgb), .72);
+    }
+    .notification-modal-dialog {
+        width: calc(100% - 32px);
+        max-width: 660px;
+        margin: 1.75rem auto;
+    }
+    .notification-modal-content {
+        width: 100%;
+        min-height: 300px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background: var(--c-card);
+        border: 1px solid var(--c-border);
+        color: var(--c-fg-2);
+        border-radius: 18px;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, .48);
+    }
+    .notification-modal-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 22px 26px;
+        border-bottom: 1px solid var(--c-border);
+    }
+    .notification-modal-icon {
+        width: 50px;
+        height: 50px;
+        min-width: 50px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        background: rgba(var(--c-fg-rgb), 0.1);
+        border: 1px solid rgba(var(--c-fg-rgb), 0.22);
+        color: var(--c-fg);
+        font-size: 1.4rem;
+    }
+    .notification-modal-heading {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .notification-modal-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--c-fg-muted);
+        margin-bottom: 3px;
+    }
+    .notification-modal-title {
+        margin: 0;
+        color: var(--c-fg-3);
+        font-size: 20px;
+        line-height: 1.4;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+    .notification-modal-close {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        padding: 0;
+        border-radius: 11px;
+        border: 1px solid transparent;
+        background: rgba(132, 142, 156, 0.1);
+        color: var(--c-fg-soft);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .notification-modal-close:hover {
+        background: rgba(132, 142, 156, 0.2);
+        color: var(--c-fg-2);
+    }
+    .notification-modal-close:focus-visible {
+        outline: none;
+        border-color: var(--c-fg);
+        box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.25);
+    }
+    .notification-modal-body {
+        padding: 26px;
+        color: var(--c-fg-soft);
+        font-size: 15px;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+        max-height: min(55vh, 520px);
+        overflow-y: auto;
+    }
+    .notification-modal-body::-webkit-scrollbar {
+        width: 10px;
+    }
+    .notification-modal-body::-webkit-scrollbar-thumb {
+        background: var(--c-border-strong);
+        border-radius: 8px;
+    }
+    .notification-modal-body {
+        scrollbar-width: thin;
+        scrollbar-color: var(--c-border-strong) transparent;
+    }
+    .notification-modal-message {
+        margin: 0;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+    .notification-modal-footer {
+        padding: 18px 26px 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--c-border);
+    }
+    .notification-modal-footer-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    #notificationSnoozeBtn {
+        min-height: 46px;
+        min-width: 245px;
+        padding: 0 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 11px;
+        background: transparent;
+        border: 1px solid var(--c-border-strong);
+        color: var(--c-fg-soft);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    #notificationSnoozeBtn:hover {
+        border-color: #4a525d;
+        color: var(--c-fg-2);
+    }
+    #notificationSnoozeBtn:focus-visible {
+        outline: none;
+        border-color: var(--c-fg);
+        box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.22);
+    }
+    .notification-modal-link {
+        min-height: 46px;
+        min-width: 110px;
+        padding: 0 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 11px;
+        background: var(--c-fg);
+        border: 1px solid var(--c-fg);
+        color: var(--c-card);
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: background .15s ease, border-color .15s ease;
+    }
+    .notification-modal-link:hover {
+        background: var(--c-fg-2);
+        border-color: var(--c-fg-2);
+        color: var(--c-card);
+    }
+    #notificationCloseBtn {
+        min-height: 46px;
+        min-width: 110px;
+        padding: 0 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: var(--c-border);
+        border: 1px solid var(--c-border-strong);
+        color: var(--c-fg-2);
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .15s ease, border-color .15s ease;
+    }
+    #notificationCloseBtn:hover {
+        background: var(--c-border-strong);
+    }
+    #notificationCloseBtn:focus-visible {
+        outline: none;
+        border-color: var(--c-fg);
+        box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.22);
+    }
+    @media (max-width: 575.98px) {
+        .notification-modal-dialog {
+            width: calc(100% - 24px);
+            max-width: none;
+            margin: 12px auto;
+        }
+        .notification-modal-header {
+            padding: 19px;
+        }
+        .notification-modal-body {
+            padding: 20px;
+            font-size: 14px;
+        }
+        .notification-modal-footer {
+            padding: 16px 20px 20px;
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+        .notification-modal-footer-actions {
+            flex-direction: column;
+        }
+        .notification-modal-footer-actions .notification-modal-link,
+        #notificationSnoozeBtn,
+        #notificationCloseBtn {
+            width: 100%;
+            min-width: 0;
+        }
+        .notification-modal-title {
+            font-size: 18px;
+        }
+    }
+    </style>
+    <div class="modal fade" id="siteNotificationModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered notification-modal-dialog">
+            <div class="modal-content notification-modal-content">
+                <div class="notification-modal-header">
+                    <span class="notification-modal-icon"><i class="bi bi-megaphone-fill"></i></span>
+                    <div class="notification-modal-heading">
+                        <div class="notification-modal-eyebrow">{{ _('Notice') }}</div>
+                        <h5 class="notification-modal-title">{{ active_site_notification.title }}</h5>
+                    </div>
+                    <button type="button" class="notification-modal-close" id="notificationCloseTopBtn" aria-label="{{ _('Close') }}">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+                <div class="notification-modal-body">
+                    <div class="notification-modal-message">{{ active_site_notification.body }}</div>
+                </div>
+                <div class="notification-modal-footer">
+                    <button type="button" id="notificationSnoozeBtn">
+                        <i class="bi bi-clock-history"></i>
+                        <span>{{ active_site_notification.dismiss_label }}</span>
+                    </button>
+                    <div class="notification-modal-footer-actions">
+                        {% if active_site_notification.link_url and active_site_notification.link_url.startswith(('http://', 'https://', '/')) %}
+                        <a href="{{ active_site_notification.link_url }}" class="notification-modal-link" {% if active_site_notification.link_url.startswith(('http://', 'https://')) %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ active_site_notification.link_label or 'Mở liên kết' }}</a>
+                        {% endif %}
+                        <button type="button" id="notificationCloseBtn">{{ _('Close') }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('siteNotificationModal');
+        if (!modalEl) return;
+        const notificationId = {{ active_site_notification.id|tojson }};
+        const notificationUpdatedAt = {{ (active_site_notification.updated_at.isoformat() if active_site_notification.updated_at else '')|tojson }};
+        const snoozeHours = {{ active_site_notification.snooze_hours|tojson }};
+        const storageKey = `site_notification_snooze_${notificationId}_${notificationUpdatedAt}`;
+        const snoozedUntil = parseInt(localStorage.getItem(storageKey) || '0', 10);
+        if (Number.isFinite(snoozedUntil) && Date.now() < snoozedUntil) {
+            return;
+        }
+
+        function showNotificationModal() {
+            modalEl.style.display = 'block';
+            modalEl.classList.add('show');
+            modalEl.removeAttribute('aria-hidden');
+            document.body.classList.add('modal-open');
+            if (!document.querySelector('.modal-backdrop.site-notification-backdrop')) {
+                const backdrop = document.createElement('div');
+                backdrop.className = 'modal-backdrop fade show site-notification-backdrop';
+                document.body.appendChild(backdrop);
+            }
+        }
+
+        function hideNotificationModal() {
+            modalEl.classList.remove('show');
+            modalEl.setAttribute('aria-hidden', 'true');
+            modalEl.style.display = 'none';
+            document.body.classList.remove('modal-open');
+            document.querySelector('.modal-backdrop.site-notification-backdrop')?.remove();
+        }
+
+        showNotificationModal();
+
+        document.getElementById('notificationSnoozeBtn')?.addEventListener('click', function () {
+            const until = Date.now() + (Math.max(1, parseInt(snoozeHours || 3, 10)) * 60 * 60 * 1000);
+            localStorage.setItem(storageKey, String(until));
+            hideNotificationModal();
+        });
+        document.getElementById('notificationCloseBtn')?.addEventListener('click', hideNotificationModal);
+        document.getElementById('notificationCloseTopBtn')?.addEventListener('click', hideNotificationModal);
+        modalEl.addEventListener('click', function (event) {
+            if (event.target === modalEl) hideNotificationModal();
+        });
+    });
+    </script>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="min-vh-100">
+        {% if current_user.is_authenticated and current_user.is_admin() and request.blueprint in ('admin', 'discounts', 'telegram') %}
+        {% set _ep = request.endpoint or '' %}
+        {% set _admin_tabs = [
+            ('admin.dashboard', 'bi-speedometer2', _('Overview'), ['admin.dashboard']),
+            ('admin.catalog', 'bi-box-seam', _('Products'), ['admin.catalog', 'admin.product', 'admin.add_product', 'admin.edit_product', 'admin.categor', 'admin.add_categor', 'admin.edit_categor']),
+            ('admin.orders', 'bi-receipt', _('Orders'), ['admin.orders', 'admin.order']),
+            ('admin.deposits', 'bi-wallet2', _('Deposit'), ['admin.deposits', 'admin.deposit']),
+            ('admin.users', 'bi-people', _('Users'), ['admin.users', 'admin.user', 'admin.add_user', 'admin.edit_user']),
+            ('discounts.index', 'bi-ticket-perforated', _('Discount codes'), ['discounts.']),
+            ('admin.tools_management', 'bi-tools', _('Tools'), ['admin.tools_management', 'admin.check_cmt_history', 'admin.comment_console_history', 'admin.get_cookie_token_history']),
+            ('admin.creation_stats', 'bi-bar-chart-line', _('Creation stats'), ['admin.creation_stats']),
+            ('admin.notifications', 'bi-bell', _('Notifications'), ['admin.notifications']),
+            ('admin.logs', 'bi-journal-text', _('Logs'), ['admin.logs']),
+        ] %}
+        {% if telegram_admin_enabled %}
+        {% set _admin_tabs = _admin_tabs + [('telegram.admin_page', 'bi-telegram', 'Bot Telegram', ['telegram.'])] %}
+        {% endif %}
+        <nav class="admin-subnav" aria-label="Điều hướng quản trị">
+            <div class="container admin-subnav-inner">
+                {% for _endpoint, _icon, _label, _prefixes in _admin_tabs %}
+                {% set _active = namespace(on=false) %}
+                {% for _p in _prefixes %}{% if _ep.startswith(_p) %}{% set _active.on = true %}{% endif %}{% endfor %}
+                <a href="{{ url_for(_endpoint) }}" class="admin-subnav-link{% if _active.on %} active{% endif %}"{% if _active.on %} aria-current="page"{% endif %}>
+                    <i class="bi {{ _icon }}"></i><span>{{ _label }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </nav>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-modern">
+        <div class="footer-main">
+            <div class="container">
+                <div class="row g-4">
+                    <!-- Brand Column -->
+                    <div class="col-lg-4 col-md-6">
+                        <div class="footer-brand">
+                            <div class="footer-logo">
+                                <img src="{{ url_for('static', filename='logo.png') }}" alt="NguyenMMO" style="height: 64px;">
+                                <span class="footer-brand-text">NguyenMMO</span>
+                            </div>
+                            <p class="footer-description">
+                                {{ _('A platform for digital accounts, utility tools and fast, secure online services.') }}
+                            </p>
+                            <div class="footer-social">
+                                <a href="https://t.me/devnguyen_mmo" class="footer-social-link" title="Facebook" target="_blank">
+                                    <i class="bi bi-facebook"></i>
+                                </a>
+                                <a href="https://t.me/devnguyen_mmo" class="footer-social-link" title="Telegram" target="_blank">
+                                    <i class="bi bi-telegram"></i>
+                                </a>
+                                <a href="https://t.me/devnguyen_mmo" class="footer-social-link" title="Email" target="_blank">
+                                    <i class="bi bi-envelope-fill"></i>
+                                </a>
+                                <a href="https://t.me/devnguyen_mmo" class="footer-social-link" title="Discord" target="_blank">
+                                    <i class="bi bi-discord"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Links Column -->
+                    <div class="col-lg-2 col-md-6 col-6">
+                        <div class="footer-links">
+                            <h6 class="footer-title">{{ _('Links') }}</h6>
+                            <ul class="footer-menu">
+                                <li><a href="{{ url_for('main.home') }}"><i class="bi bi-chevron-right"></i> {{ _('Home') }}</a></li>
+                                <li><a href="{{ url_for('products.index') }}"><i class="bi bi-chevron-right"></i> {{ _('Products') }}</a></li>
+                                <li><a href="{{ url_for('api_docs.api_docs') }}"><i class="bi bi-chevron-right"></i> {{ _('API docs') }}</a></li>
+                                <li><a href="{{ url_for('main.policy') }}"><i class="bi bi-chevron-right"></i> {{ _('Policy') }}</a></li>
+                                {% if current_user.is_authenticated %}
+                                <li><a href="{{ url_for('orders.my_orders') }}"><i class="bi bi-chevron-right"></i> {{ _('Orders') }}</a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Services Column -->
+                    <div class="col-lg-2 col-md-6 col-6">
+                        <div class="footer-links">
+                            <h6 class="footer-title">{{ _('Services') }}</h6>
+                            <ul class="footer-menu">
+                                {% if current_user.is_authenticated %}
+                                <li><a href="{{ url_for('wallet.deposit') }}"><i class="bi bi-chevron-right"></i> {{ _('Deposit') }}</a></li>
+                                <li><a href="{{ url_for('wallet.history') }}"><i class="bi bi-chevron-right"></i> {{ _('History') }}</a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Support Column -->
+                    <div class="col-lg-4 col-md-6">
+                        <div class="footer-support">
+                            <h6 class="footer-title">{{ _('Telegram support') }}</h6>
+                            <div class="footer-contact">
+                                <div class="footer-contact-item">
+                                    <i class="bi bi-telegram"></i>
+                                    <div>
+                                        <span class="footer-contact-label">Telegram</span>
+                                        <a href="https://t.me/devnguyen_mmo" target="_blank">@devnguyen_mmo</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/ambient-particles.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/product-sale.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/instant-nav.js') }}" defer></script>
+    <script type="speculationrules">
+    {
+        "prerender": [{
+            "where": {
+                "and": [
+                    { "href_matches": "/*" },
+                    { "not": { "href_matches": ["/auth/logout*", "/static/*", "/*export*", "/*download*", "/*delete*", "/*cancel*"] } },
+                    { "not": { "selector_matches": "[download], [target=_blank], [data-no-prefetch]" } }
+                ]
+            },
+            "eagerness": "moderate"
+        }]
+    }
+    </script>
+
+    <script>
+    // Realtime stock updater: tự cập nhật mọi .stock-value[data-product-id] mà không cần F5
+    (function () {
+        if (window.__globalStockRealtimeInitialized) return;
+        window.__globalStockRealtimeInitialized = true;
+
+        function getProductIds() {
+            const ids = new Set();
+            document.querySelectorAll('.stock-value[data-product-id], .stock-value-inline[data-product-id]').forEach(function (el) {
+                const id = el.getAttribute('data-product-id');
+                if (id && !Number.isNaN(Number(id))) ids.add(Number(id));
+            });
+            return Array.from(ids);
+        }
+
+        function applyStock(productId, stock) {
+            const stockNum = Number(stock);
+            if (!Number.isFinite(stockNum)) return;
+
+            document.querySelectorAll('.stock-value[data-product-id="' + productId + '"]').forEach(function (el) {
+                const oldStock = parseInt(el.textContent.replace(/\./g, ''), 10);
+                if (oldStock !== stockNum) {
+                    el.textContent = stockNum.toLocaleString('vi-VN');
+                    el.classList.add('stock-updated');
+                    setTimeout(function () { el.classList.remove('stock-updated'); }, 600);
+                }
+            });
+
+            document.querySelectorAll('.stock-value-inline[data-product-id="' + productId + '"]').forEach(function (el) {
+                const oldStock = parseInt(el.textContent.replace(/\./g, ''), 10);
+                if (oldStock !== stockNum) {
+                    el.textContent = stockNum.toLocaleString('vi-VN');
+                    el.closest('.product-stock-badge')?.classList.add('stock-updated');
+                    setTimeout(function () { el.closest('.product-stock-badge')?.classList.remove('stock-updated'); }, 600);
+                }
+            });
+
+            if (window.currentProduct && Number(window.currentProduct.id) === Number(productId)) {
+                window.currentProduct.stock = stockNum;
+                const modalStock = document.getElementById('modalStock');
+                const modalQty = document.getElementById('modalQty');
+                if (modalStock) modalStock.innerHTML = 'Kho hàng: <strong>' + stockNum.toLocaleString('vi-VN') + '</strong>';
+                if (modalQty) {
+                    const purchaseCap = Math.min(stockNum, window.MAX_ORDER_QUANTITY);
+                    modalQty.max = purchaseCap;
+                    if (parseInt(modalQty.value, 10) > purchaseCap) modalQty.value = Math.max(1, purchaseCap);
+                }
+                if (typeof window.updateTotal === 'function') window.updateTotal();
+                if (typeof window.validatePurchaseQty === 'function') window.validatePurchaseQty();
+            }
+        }
+
+        var stockRefreshPending = false;
+        async function refreshStocks() {
+            // Trang có poller riêng (home/listing/detail) thì poller toàn cục nhường,
+            // tránh 2 request tồn kho trùng nhau mỗi chu kỳ.
+            if (window.__stockUpdateInitialized) return;
+            if (stockRefreshPending || document.hidden) return;
+            const productIds = getProductIds();
+            if (!productIds.length) return;
+
+            stockRefreshPending = true;
+            try {
+                const url = '/api/products-stock?ids=' + encodeURIComponent(productIds.join(',')) + '&_=' + Date.now();
+                const response = await fetch(url, {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Cache-Control': 'no-cache'
+                    }
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                if (!data.success || !data.stocks) return;
+                Object.entries(data.stocks).forEach(function ([productId, stock]) {
+                    applyStock(productId, stock);
+                });
+            } catch (err) {
+                // Im lặng để không ảnh hưởng trải nghiệm mua hàng.
+            } finally {
+                stockRefreshPending = false;
+            }
+        }
+
+        window.updateAllStocks = refreshStocks;
+        document.addEventListener('DOMContentLoaded', refreshStocks);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) refreshStocks();
+        });
+        setInterval(function () {
+            if (!document.hidden) refreshStocks();
+        }, 10000);
+    })();
+
+    // Auto-dismiss toast notifications after 5 seconds
+    document.addEventListener('DOMContentLoaded', function() {
+        const toasts = document.querySelectorAll('.custom-toast');
+        toasts.forEach(toast => {
+            setTimeout(() => {
+                toast.classList.add('hiding');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 5000);
+        });
+    });
+
+    // Page-size dropdown toggle
+    document.addEventListener('click', function (event) {
+        const control = event.target.closest('.page-size-control');
+
+        // Close all other open dropdowns
+        document.querySelectorAll('.page-size-control.is-open').forEach(function (item) {
+            if (item !== control) {
+                item.classList.remove('is-open');
+                const menu = item.querySelector('.page-size-menu');
+                const btn = item.querySelector('.page-size-toggle');
+                if (menu) menu.hidden = true;
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        if (!control) return;
+
+        const toggle = event.target.closest('.page-size-toggle');
+        if (!toggle) return;
+
+        const menu = control.querySelector('.page-size-menu');
+        if (!menu) return;
+
+        const isOpen = control.classList.toggle('is-open');
+        menu.hidden = !isOpen;
+        toggle.setAttribute('aria-expanded', String(isOpen));
+    });
+    </script>
+
+    <script>
+    // Bọc mọi <input type="number"> bằng stepper tùy biến phong cách Binance.
+    (function () {
+        function buildStepper(input) {
+            if (!input || input.dataset.stepperReady === '1') return;
+            if (input.closest('.number-stepper')) { input.dataset.stepperReady = '1'; return; }
+            // Opt-out: input tự style riêng (combo range, ô nhỏ...) không dùng stepper mặc định.
+            if (input.matches('.no-stepper, [data-no-stepper]') || input.closest('.no-stepper')) {
+                input.dataset.stepperReady = '1';
+                return;
+            }
+
+            const wrap = document.createElement('span');
+            wrap.className = 'number-stepper';
+            // Input full-width (form-control hoặc CSS width:100%) -> wrapper cũng full-width.
+            const cs = window.getComputedStyle(input);
+            const isBlockish = input.classList.contains('form-control')
+                || cs.display === 'block'
+                || input.offsetWidth >= (input.parentElement ? input.parentElement.clientWidth - 2 : 0);
+            if (isBlockish) {
+                wrap.classList.add('number-stepper-block');
+            }
+            input.parentNode.insertBefore(wrap, input);
+            wrap.appendChild(input);
+
+            const controls = document.createElement('span');
+            controls.className = 'stepper-controls';
+            controls.innerHTML =
+                '<button type="button" class="stepper-btn stepper-up" tabindex="-1" aria-label="Tăng"><i class="bi bi-chevron-up"></i></button>' +
+                '<button type="button" class="stepper-btn stepper-down" tabindex="-1" aria-label="Giảm"><i class="bi bi-chevron-down"></i></button>';
+            wrap.appendChild(controls);
+
+            function step(dir) {
+                if (input.disabled || input.readOnly) return;
+                if (dir > 0) { input.stepUp(); } else { input.stepDown(); }
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            controls.querySelector('.stepper-up').addEventListener('click', function () { step(1); });
+            controls.querySelector('.stepper-down').addEventListener('click', function () { step(-1); });
+
+            input.dataset.stepperReady = '1';
+        }
+
+        function scan(root) {
+            (root || document).querySelectorAll('input[type="number"]').forEach(buildStepper);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () { scan(document); });
+        } else {
+            scan(document);
+        }
+
+        // Bắt các input số được thêm động (modal, ajax...).
+        const mo = new MutationObserver(function (mutations) {
+            for (const m of mutations) {
+                for (const node of m.addedNodes) {
+                    if (node.nodeType !== 1) continue;
+                    if (node.matches && node.matches('input[type="number"]')) {
+                        buildStepper(node);
+                    } else if (node.querySelectorAll) {
+                        scan(node);
+                    }
+                }
+            }
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+    })();
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

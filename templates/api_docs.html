@@ -1,0 +1,1844 @@
+{% extends 'base.html' %}
+
+{% block title %}Tài liệu API NguyenMMO{% endblock %}
+
+{% set api_base_url = "https://nguyenmmo.store/api" %}
+
+{% block content %}
+<style>
+.api-docs-page {
+    --docs-bg: var(--c-bg);
+    --docs-card: var(--c-card);
+    --docs-text: var(--c-fg-2);
+    --docs-muted: var(--c-fg-muted);
+    --docs-border: var(--c-border);
+    --docs-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    --method-get: #0ea5b7;
+    --method-post: #16a34a;
+    --method-put: #f59e0b;
+    --method-delete: #dc2626;
+    color: var(--docs-text);
+}
+
+.api-docs-shell {
+    background: radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.08), transparent 40%), var(--docs-bg);
+    border-radius: 26px;
+    padding: 1.5rem;
+}
+
+.api-hero {
+    background: linear-gradient(135deg, var(--c-surface) 0%, var(--c-border) 55%, var(--c-surface) 100%);
+    color: var(--c-white);
+    border-radius: 20px;
+    padding: 1.4rem 1.5rem;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35);
+    margin-bottom: 1.25rem;
+}
+
+.api-hero-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.api-hero-title i {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+}
+
+.api-hero-subtitle {
+    margin: 0.5rem 0 0;
+    color: rgba(226, 232, 240, 0.9);
+    font-size: 0.96rem;
+}
+
+.base-url-chip {
+    margin-top: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.45);
+    color: var(--c-fg-2);
+    border-radius: 999px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.85rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+.api-notice-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+    margin-bottom: 1.2rem;
+}
+
+.api-notice {
+    border-radius: 16px;
+    padding: 1rem 1.05rem;
+    border: 1px solid transparent;
+    box-shadow: var(--docs-shadow);
+    font-size: 0.92rem;
+}
+
+.api-notice i {
+    margin-right: 0.35rem;
+}
+
+.api-notice.info {
+    background: linear-gradient(180deg, #eff6ff, #e8f0ff);
+    border-color: #c7dcff;
+}
+
+.api-notice.warning {
+    background: linear-gradient(180deg, #fff7e9, #fff2d9);
+    border-color: #fed7aa;
+}
+
+.api-notice code,
+.api-docs-page code {
+    background: #eef2ff;
+    color: #1e3a8a;
+    border-radius: 7px;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.84rem;
+}
+
+.api-tabs-wrap {
+    position: sticky;
+    top: 72px;
+    z-index: 10;
+    background: rgba(244, 247, 251, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    padding: 0.55rem;
+    border: 1px solid var(--docs-border);
+    margin-bottom: 1rem;
+}
+
+#apiTabs {
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+#apiTabs .nav-link {
+    border: 1px solid #d5deec;
+    border-radius: 12px;
+    color: var(--c-border-strong);
+    background: var(--c-white);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.55rem 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+#apiTabs .nav-link:hover {
+    border-color: #93c5fd;
+    color: #1d4ed8;
+    transform: translateY(-1px);
+}
+
+#apiTabs .nav-link.active {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: var(--c-white);
+    border-color: transparent;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, 0.32);
+}
+
+#apiTabContent .tab-pane > h4 {
+    margin-bottom: 0.95rem !important;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.api-docs-page .alert {
+    border: 0;
+    border-radius: 14px;
+    box-shadow: var(--docs-shadow);
+}
+
+.api-docs-page .card {
+    border: 1px solid var(--docs-border);
+    border-radius: 16px;
+    box-shadow: var(--docs-shadow);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.api-docs-page .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 30px rgba(15, 31, 58, 0.12);
+}
+
+.api-docs-page .card-header {
+    border: 0;
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.api-docs-page .card-header strong {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 0.88rem;
+}
+
+.api-docs-page .card-header .badge {
+    border-radius: 999px;
+    font-weight: 700;
+    padding: 0.32rem 0.65rem;
+    min-width: 68px;
+    text-align: center;
+    letter-spacing: 0.4px;
+    color: var(--c-white) !important;
+    background: #64748b !important;
+}
+
+.api-docs-page .card-header.bg-info .badge { background: var(--method-get) !important; }
+.api-docs-page .card-header.bg-success .badge { background: var(--method-post) !important; }
+.api-docs-page .card-header.bg-primary .badge { background: var(--method-post) !important; }
+.api-docs-page .card-header.bg-warning .badge { background: var(--method-put) !important; color: var(--c-border) !important; }
+.api-docs-page .card-header.bg-danger .badge { background: var(--method-delete) !important; }
+.api-docs-page .card-header.bg-secondary .badge { background: #6366f1 !important; }
+
+.api-docs-page .card-body {
+    padding: 1rem 1rem 1.1rem;
+}
+
+.api-docs-page h6 {
+    font-weight: 700;
+    color: #1e3a8a;
+    margin-top: 0.8rem;
+    margin-bottom: 0.45rem;
+}
+
+.api-docs-page pre {
+    position: relative;
+    border-radius: 12px !important;
+    border: 1px solid var(--c-border);
+    background: var(--c-surface) !important;
+    color: var(--c-fg-2) !important;
+    padding: 1.25rem 1rem 0.95rem !important;
+    margin-bottom: 0.85rem;
+    box-shadow: 0 10px 20px rgba(2, 6, 23, 0.35);
+    overflow-x: auto;
+}
+
+.api-docs-page pre::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--c-red);
+    box-shadow: 16px 0 0 #f59e0b, 32px 0 0 #10b981;
+}
+
+.api-docs-page pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.api-docs-page ul {
+    list-style: none;
+    padding-left: 0;
+}
+
+.api-docs-page ul li {
+    position: relative;
+    padding-left: 1.15rem;
+    margin-bottom: 0.4rem;
+    color: var(--docs-muted);
+}
+
+.api-docs-page ul li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: #2563eb;
+    font-weight: 700;
+}
+
+.api-docs-page .table {
+    border: 1px solid var(--docs-border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--docs-shadow);
+}
+
+.api-docs-page .table thead th {
+    border: 0;
+    background: #eaf1fd;
+    color: var(--c-border);
+    font-weight: 700;
+}
+
+.api-docs-page .table tbody td {
+    border-color: #e8eef8;
+    padding: 0.75rem;
+}
+
+.api-docs-page .table tbody tr:hover {
+    background: var(--c-fg);
+}
+
+.api-test-section {
+    background: var(--c-fg);
+    border: 1px solid var(--c-fg-2);
+    border-radius: 12px;
+    padding: 1rem;
+    margin-top: 1rem;
+    display: none;
+}
+
+.api-test-section.show { display: block; }
+
+.api-test-form .form-label { font-weight: 600; font-size: 0.875rem; margin-bottom: 0.25rem; }
+.api-test-form .form-control,
+.api-test-form .form-select { font-size: 0.875rem; font-family: 'Courier New', monospace; }
+
+.api-test-response {
+    background: var(--c-surface);
+    color: var(--c-fg-soft);
+    padding: 1rem;
+    border-radius: 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.875rem;
+    max-height: 400px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+@media (max-width: 992px) {
+    .api-notice-grid { grid-template-columns: 1fr; }
+    .api-docs-shell { padding: 1rem; }
+    .api-hero-title { font-size: 1.45rem; }
+}
+</style>
+
+<div class="container py-4 api-docs-page">
+    <div class="api-docs-shell">
+        <div class="api-hero">
+            <h1 class="api-hero-title"><i class="bi bi-code-square"></i> Tài liệu API NguyenMMO</h1>
+            <p class="api-hero-subtitle">REST API Documentation / Developer Reference cho hệ thống NguyenMMO Store</p>
+            <span class="base-url-chip"><i class="bi bi-link-45deg"></i> {{ api_base_url }}</span>
+        </div>
+
+        <div class="api-notice-grid">
+            <div class="api-notice info">
+                <i class="bi bi-info-circle"></i>
+                <strong>Hướng dẫn:</strong> Tất cả API trả về dữ liệu dạng JSON.
+                Base URL: <code>{{ api_base_url }}</code>
+            </div>
+
+            <div class="api-notice warning">
+                <i class="bi bi-shield-lock"></i>
+                <strong>Xác thực API:</strong> <strong>BẮT BUỘC</strong> với các API mua hàng/tài khoản — dùng <strong>API Token</strong>.
+                <br>Thêm token vào header <code>Authorization: Bearer YOUR_API_TOKEN</code> (hoặc <code>?token=YOUR_API_TOKEN</code>).
+                <br><strong>Ngoại lệ (Public):</strong> API <strong>Đọc thư</strong> (<code>POST /api/read-mail</code>) <strong>không cần đăng nhập / không cần token</strong> — giới hạn <strong>1 email/lần gọi</strong> và tối đa <strong>100 lượt/phút/IP</strong>.
+                <br><strong>Cách lấy token:</strong> Đăng nhập vào tài khoản → Trang "Tài khoản của tôi" → Tạo token API
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="api-tabs-wrap">
+            <div class="nav nav-pills flex-wrap" id="apiTabs" role="tablist">
+            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#auth-api" type="button">
+                <i class="bi bi-shield-lock"></i> Xác thực
+            </button>
+            {% if current_user.is_authenticated and current_user.is_admin() %}
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#user-api" type="button">
+                <i class="bi bi-people"></i> User
+            </button>
+            {% endif %}
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#product-api" type="button">
+                <i class="bi bi-box"></i> Sản phẩm
+            </button>
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#order-api" type="button">
+                <i class="bi bi-receipt"></i> Đơn hàng
+            </button>
+            {% if current_user.is_authenticated and current_user.is_admin() %}
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#stats-api" type="button">
+                <i class="bi bi-graph-up"></i> Thống kê
+            </button>
+            {% endif %}
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#wallet-api" type="button">
+                <i class="bi bi-wallet2"></i> Ví & Nạp tiền
+            </button>
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#read-mail-api" type="button">
+                <i class="bi bi-envelope-open"></i> Đọc thư (Public)
+            </button>
+            {% if current_user.is_authenticated and current_user.is_admin() %}
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tools-cookie-api" type="button">
+                <i class="bi bi-key"></i> Get Cookie|Token
+            </button>
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#ip-quality-api" type="button">
+                <i class="bi bi-shield-check"></i> IP GOOD/BAD
+            </button>
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#testing" type="button">
+                <i class="bi bi-play-circle"></i> Hướng dẫn test
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="tab-content" id="apiTabContent">
+        
+        <!-- ============ AUTH API ============ -->
+        <div class="tab-pane fade show active" id="auth-api">
+            <h4 class="text-primary mb-3"><i class="bi bi-shield-lock"></i> API Xác thực</h4>
+            
+            <!-- Đăng ký -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/api/auth/register</strong> - Đăng ký tài khoản mới
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Tạo tài khoản người dùng mới trong hệ thống.</p>
+                    
+                    <h6>Request Body (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "username": "newuser",
+  "email": "user@example.com",
+  "password": "password123"
+}</code></pre>
+                    
+                    <h6>Response thành công (201):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Đăng ký thành công",
+  "data": {
+    "id": 5,
+    "username": "newuser",
+    "email": "user@example.com"
+  }
+}</code></pre>
+                    
+                    <h6>Response lỗi (400/409):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "message": "Tên đăng nhập đã tồn tại",
+  "data": null
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Đăng nhập -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/api/auth/login</strong> - Đăng nhập
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Đăng nhập bằng username hoặc email. Sau khi đăng nhập thành công, sẽ trả về API token để sử dụng cho các request tiếp theo.</p>
+                    
+                    <h6>Request Body (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "username": "your_username",
+  "password": "your_password"
+}</code></pre>
+                    
+                    <h6>Response thành công (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Đăng nhập thành công",
+  "data": {
+    "id": 1,
+    "username": "your_username",
+    "email": "you@example.com",
+    "role": "user",
+    "token": "<TOKEN_FROM_LOGIN>" // Sử dụng token này cho các API request
+  }
+}</code></pre>
+                    
+                    <h6>Response lỗi (401):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "message": "Tên đăng nhập hoặc mật khẩu không đúng",
+  "data": null
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Đăng xuất -->
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/api/auth/logout?token=YOUR_TOKEN</strong> - Đăng xuất
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Đăng xuất người dùng hiện tại. Yêu cầu đã đăng nhập.</p>
+                    
+                    <h6>Headers:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>Cookie: session=xxx</code></pre>
+                    
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Đăng xuất thành công",
+  "data": null
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Thông tin user hiện tại -->
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/auth/me?token=YOUR_TOKEN</strong> - Lấy thông tin user hiện tại
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Lấy thông tin tài khoản từ token. Yêu cầu token hợp lệ trong query parameter.</p>
+                    
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /api/auth/me?token=YOUR_API_TOKEN</code></pre>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "id": 1,
+    "username": "your_username",
+    "email": "you@example.com",
+    "role": "user",
+    "is_active": true,
+    "balance": 1000000.0
+  }
+}</code></pre>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ============ USER API ============ -->
+        {% if current_user.is_authenticated and current_user.is_admin() %}
+        <div class="tab-pane fade" id="user-api">
+            <h4 class="text-success mb-3"><i class="bi bi-people"></i> API User</h4>
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                <strong>Lưu ý:</strong> Các API User yêu cầu quyền Admin. Cần token của tài khoản admin trong query parameter.
+            </div>
+            
+            <!-- Lấy danh sách user -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/users?token=YOUR_TOKEN</strong> - Danh sách user (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Query Parameters:</h6>
+                    <ul>
+                        <li><code>page</code> - Số trang (mặc định: 1)</li>
+                        <li><code>per_page</code> - Số item/trang (mặc định: 10)</li>
+                    </ul>
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "items": [
+      {
+        "id": 1,
+        "username": "your_username",
+        "email": "you@example.com",
+        "role": "user",
+        "is_active": true,
+        "created_at": "2026-04-08T10:00:00"
+      }
+    ],
+    "total": 4,
+    "page": 1,
+    "pages": 1
+  }
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Lấy chi tiết user -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/users/&lt;id&gt;?token=YOUR_TOKEN</strong> - Chi tiết user (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "id": 1,
+    "username": "your_username",
+    "email": "you@example.com",
+    "role": "user",
+    "is_active": true,
+    "created_at": "2026-04-08T10:00:00"
+  }
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Tạo user -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/api/users?token=YOUR_TOKEN</strong> - Tạo user mới (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Request Body (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "username": "newuser",
+  "email": "new@example.com",
+  "password": "password123",
+  "role": "user"
+}</code></pre>
+                    <h6>Response (201):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Tạo user thành công",
+  "data": {
+    "id": 5,
+    "username": "newuser",
+    "email": "new@example.com",
+    "role": "user"
+  }
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Cập nhật user -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark">PUT</span>
+                    <strong>/api/users/&lt;id&gt;?token=YOUR_TOKEN</strong> - Cập nhật user (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Request Body (JSON) - các trường tùy chọn:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "username": "updated_name",
+  "email": "updated@example.com",
+  "password": "newpassword",
+  "role": "user",
+  "is_active": true
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Xóa user -->
+            <div class="card mb-4">
+                <div class="card-header bg-danger text-white">
+                    <span class="badge bg-light text-dark">DELETE</span>
+                    <strong>/api/users/&lt;id&gt;?token=YOUR_TOKEN</strong> - Xóa user (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>DELETE /api/users/&lt;id&gt;?token=YOUR_API_TOKEN</code></pre>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Xóa user thành công",
+  "data": null
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Khóa/Mở khóa user -->
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <span class="badge bg-dark text-light">POST</span>
+                    <strong>/api/users/&lt;id&gt;/toggle-status?token=YOUR_TOKEN</strong> - Khóa/Mở khóa user (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Tài khoản đã khóa",
+  "data": {
+    "is_active": false
+  }
+}</code></pre>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- ============ PRODUCT API ============ -->
+        <div class="tab-pane fade" id="product-api">
+            <h4 class="text-info mb-3"><i class="bi bi-box"></i> API Sản phẩm</h4>
+
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i>
+                <strong>Lưu ý:</strong> Tất cả API Sản phẩm yêu cầu token trong query parameter.
+            </div>
+            
+            <!-- Lấy danh sách sản phẩm -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/products?token=YOUR_TOKEN</strong> - Danh sách sản phẩm
+                </div>
+                <div class="card-body">
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /api/products?token=YOUR_API_TOKEN&page=1&per_page=10&category=&search=</code></pre>
+
+                    <h6>Query Parameters:</h6>
+                    <ul>
+                        <li><code>token</code> - API Token (bắt buộc nếu là API riêng tư)</li>
+                        <li><code>page</code> - Số trang (mặc định: 1)</li>
+                        <li><code>per_page</code> - Số item/trang (mặc định: 10)</li>
+                        <li><code>category</code> - Lọc theo danh mục</li>
+                        <li><code>search</code> - Tìm kiếm theo tên</li>
+                    </ul>
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "items": [
+      {
+        "id": 1,
+        "name": "Sản phẩm mẫu",
+        "description": "Mô tả sản phẩm mẫu...",
+        "price": 15990000,
+        "stock": 25,
+        "category": "Danh mục mẫu",
+        "created_at": "2026-04-08T10:00:00"
+      }
+    ],
+    "total": 10,
+    "page": 1,
+    "pages": 1
+  }
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Chi tiết sản phẩm -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/products/&lt;id&gt;?token=YOUR_TOKEN</strong> - Chi tiết sản phẩm
+                </div>
+                <div class="card-body">
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "id": 1,
+    "name": "Sản phẩm mẫu",
+    "description": "Mô tả sản phẩm mẫu...",
+    "price": 15990000,
+    "stock": 25,
+    "category": "Danh mục mẫu",
+    "is_in_stock": true,
+    "created_at": "2026-04-08T10:00:00"
+  }
+}</code></pre>
+                </div>
+            </div>
+            
+        {% if current_user.is_authenticated and current_user.is_admin() %}
+            <!-- Tạo sản phẩm (Admin) -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/api/products?token=YOUR_TOKEN</strong> - Tạo sản phẩm (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Request Body (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "name": "Tên sản phẩm",
+  "description": "Mô tả sản phẩm",
+  "price": 1000000,
+  "stock": 50,
+  "category": "Danh mục",
+  "image": "https://example.com/image.jpg"
+}</code></pre>
+                    <h6>Response (201):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Tạo sản phẩm thành công",
+  "data": {
+    "id": 11,
+    "name": "Tên sản phẩm",
+    "price": 1000000
+  }
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Cập nhật sản phẩm (Admin) -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <span class="badge bg-light text-dark">PUT</span>
+                    <strong>/api/products/&lt;id&gt;?token=YOUR_TOKEN</strong> - Cập nhật sản phẩm (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Request Body (JSON) - các trường tùy chọn:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "name": "Tên mới",
+  "description": "Mô tả mới",
+  "price": 1500000,
+  "stock": 100,
+  "category": "Danh mục cập nhật",
+  "image": "https://example.com/new-image.jpg"
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Xóa sản phẩm (Admin) -->
+            <div class="card mb-4">
+                <div class="card-header bg-danger text-white">
+                    <span class="badge bg-light text-dark">DELETE</span>
+                    <strong>/api/products/&lt;id&gt;?token=YOUR_TOKEN</strong> - Xóa sản phẩm (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>DELETE /api/products/&lt;id&gt;?token=YOUR_API_TOKEN</code></pre>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Xóa sản phẩm thành công",
+  "data": null
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Thêm tài khoản vào sản phẩm (Admin) -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/api/products/&lt;id&gt;/accounts?token=YOUR_TOKEN</strong> - Thêm tài khoản vào kho (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Thêm danh sách tài khoản vào sản phẩm. Mỗi dòng là một tài khoản. Tự động đồng bộ stock.</p>
+
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>POST /api/products/&lt;id&gt;/accounts?token=YOUR_API_TOKEN</code></pre>
+
+                    <h6>Request Body (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "accounts": "user1@gmail.com|password123\nuser2@gmail.com|password456\nuser3@gmail.com|password789"
+}</code></pre>
+
+                    <h6>Response (201):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Đã thêm 3 tài khoản",
+  "data": {
+    "added": 3,
+    "total_available": 15
+  }
+}</code></pre>
+
+                    <h6>Response lỗi (404):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "message": "Sản phẩm không tồn tại",
+  "data": null
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Lấy danh sách tài khoản của sản phẩm (Admin) -->
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/products/&lt;id&gt;/accounts?token=YOUR_TOKEN</strong> - Danh sách tài khoản (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Lấy danh sách tài khoản của sản phẩm, có thể lọc theo trạng thái đã bán hoặc còn lại.</p>
+
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /api/products/&lt;id&gt;/accounts?token=YOUR_API_TOKEN&status=available&page=1&per_page=20</code></pre>
+
+                    <h6>Query Parameters:</h6>
+                    <ul>
+                        <li><code>status</code> - Lọc theo trạng thái: "sold" (đã bán) hoặc "available" (còn lại)</li>
+                        <li><code>page</code> - Số trang (mặc định: 1)</li>
+                        <li><code>per_page</code> - Số item/trang (mặc định: 20)</li>
+                    </ul>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "items": [
+      {
+        "id": 1,
+        "account_data": "user1@gmail.com|password123",
+        "is_sold": false,
+        "order_item_id": null,
+        "sold_at": null,
+        "created_at": "2026-04-15T10:00:00"
+      }
+    ],
+    "total": 50,
+    "available": 35,
+    "sold": 15,
+    "page": 1,
+    "pages": 3
+  }
+}</code></pre>
+                </div>
+            </div>
+        {% endif %}
+        </div>
+        
+        <!-- ============ ORDER API ============ -->
+        <div class="tab-pane fade" id="order-api">
+            <h4 class="text-warning mb-3"><i class="bi bi-receipt"></i> API Đơn hàng</h4>
+            
+            <!-- Tạo đơn hàng -->
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <span class="badge bg-dark text-light">POST</span>
+                    <strong>/api/orders?token=YOUR_TOKEN</strong> - Tạo đơn hàng (Mua hàng)
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Tạo đơn hàng mới. Yêu cầu token hợp lệ. Tự động trừ tồn kho và trừ số dư ví.</p>
+
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>POST /api/orders?token=YOUR_API_TOKEN</code></pre>
+                    
+                    <h6>Request Body (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "product_id": 1,
+  "quantity": 2
+}</code></pre>
+                    
+                    <h6>Response (201):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Đặt hàng thành công",
+  "data": {
+    "order_id": 5,
+    "order_code": "ORD-00005",
+    "total_amount": 31980000
+  }
+}</code></pre>
+                    
+                    <h6>Response lỗi (số lượng vượt tồn kho):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "message": "Sản phẩm chỉ còn 1 cái",
+  "data": null
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Đơn hàng của tôi -->
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <span class="badge bg-dark text-light">GET</span>
+                    <strong>/api/orders/my-orders?token=YOUR_TOKEN</strong> - Đơn hàng của tôi
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Lấy danh sách đơn hàng của user từ token.</p>
+
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /api/orders/my-orders?token=YOUR_API_TOKEN&page=1&per_page=10</code></pre>
+
+                    <h6>Query Parameters:</h6>
+                    <ul>
+                        <li><code>token</code> - API Token (bắt buộc)</li>
+                        <li><code>page</code> - Số trang (mặc định: 1)</li>
+                        <li><code>per_page</code> - Số item/trang (mặc định: 10)</li>
+                    </ul>
+                    
+                    <h6>Query Parameters:</h6>
+                    <ul>
+                        <li><code>page</code> - Số trang</li>
+                        <li><code>per_page</code> - Số item/trang</li>
+                    </ul>
+                    
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "items": [
+      {
+        "id": 1,
+        "order_code": "ORD-00001",
+        "total_amount": 15990000,
+        "status": "pending",
+        "created_at": "2026-04-08T10:00:00",
+        "items": [
+          {
+            "product_name": "Sản phẩm mẫu",
+            "quantity": 1,
+            "price_at_purchase": 15990000,
+            "subtotal": 15990000
+          }
+        ]
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "pages": 1
+  }
+}</code></pre>
+                </div>
+            </div>
+            
+            <!-- Chi tiết đơn hàng -->
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <span class="badge bg-dark text-light">GET</span>
+                    <strong>/api/orders/&lt;id&gt;?token=YOUR_TOKEN</strong> - Chi tiết đơn hàng
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>User chỉ xem được đơn hàng của mình. Admin xem được tất cả. Yêu cầu token.</p>
+
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /api/orders/&lt;id&gt;?token=YOUR_API_TOKEN</code></pre>
+                </div>
+            </div>
+            
+        {% if current_user.is_authenticated and current_user.is_admin() %}
+            <!-- Tất cả đơn hàng (Admin) -->
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/orders/all?token=YOUR_TOKEN</strong> - Tất cả đơn hàng (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Query Parameters:</h6>
+                    <ul>
+                        <li><code>page</code> - Số trang</li>
+                        <li><code>per_page</code> - Số item/trang</li>
+                    </ul>
+                </div>
+            </div>
+        {% endif %}
+        </div>
+        
+        {% if current_user.is_authenticated and current_user.is_admin() %}
+        <!-- ============ STATS API ============ -->
+        <div class="tab-pane fade" id="stats-api">
+            <h4 class="text-danger mb-3"><i class="bi bi-graph-up"></i> API Thống kê</h4>
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                <strong>Lưu ý:</strong> API Thống kê yêu cầu quyền Admin. Cần token của tài khoản admin trong query parameter.
+            </div>
+            
+            <!-- Thống kê tổng quan -->
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/stats?token=YOUR_TOKEN</strong> - Thống kê tổng quan (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "total_users": 4,
+    "total_products": 10,
+    "total_orders": 15,
+    "total_revenue": 125000000,
+    "top_products": [
+      {
+        "name": "Sản phẩm mẫu",
+        "total_sold": 10,
+        "total_revenue": 159900000
+      }
+    ],
+    "top_users": [
+      {
+        "username": "nguyenvana",
+        "total_spent": 50000000,
+        "order_count": 5
+      }
+    ]
+  }
+}</code></pre>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ============ WALLET API ============ -->
+        <div class="tab-pane fade" id="wallet-api">
+            <h4 class="text-info mb-3"><i class="bi bi-wallet2"></i> API Ví & Nạp tiền (VietQR)</h4>
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i>
+                <strong>Thông tin tài khoản:</strong><br>
+                Ngân hàng: <strong>MB Bank</strong><br>
+                Số tài khoản: <strong>0002092885414</strong><br>
+                Tên: <strong>Nguyen Duy Anh</strong><br>
+                Nội dung chuyển khoản có dạng: <strong>NDA + 10 ký tự ngẫu nhiên</strong>
+            </div>
+
+            <!-- Tạo QR nạp tiền -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/api/wallet/create-qr?token=YOUR_TOKEN</strong> - Tạo mã QR VietQR
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Tạo mã QR VietQR để nạp tiền vào ví. Trả về URL ảnh QR và mã giao dịch.</p>
+
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>POST /api/wallet/create-qr?token=YOUR_API_TOKEN</code></pre>
+
+                    <h6>Request Body (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "amount": 100000
+}</code></pre>
+
+                    <h6>Response (201):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Tạo QR thành công",
+  "data": {
+    "transaction_id": 1,
+    "transaction_code": "DEP-00001",
+    "amount": 100000,
+    "description": "NDA7X9K2M1P4",
+    "qr_url": "https://img.vietqr.io/image/MB-0002092885414...",
+    "bank_id": "MB",
+    "account_no": "0002092885414",
+    "account_name": "Nguyen Duy Anh"
+  }
+}</code></pre>
+
+                    <h6>Response lỗi (400):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "message": "Số tiền tối thiểu 10,000 VND"
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Xác nhận nạp tiền -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/api/wallet/confirm-deposit/&lt;id&gt;?token=YOUR_TOKEN</strong> - Xác nhận nạp tiền
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Xác nhận giao dịch nạp tiền đã hoàn thành. Cộng tiền vào số dư ví.</p>
+
+                    <h6>Headers:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>Cookie: session=xxx</code></pre>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Nạp tiền thành công",
+  "data": {
+    "transaction_code": "DEP-00001",
+    "amount": 100000,
+    "new_balance": 150000
+  }
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Lịch sử ví -->
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/wallet/transactions?token=YOUR_TOKEN</strong> - Lịch sử giao dịch ví
+                </div>
+                <div class="card-body">
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /api/users?token=YOUR_API_TOKEN&page=1&per_page=10</code></pre>
+
+                    <h6>Query Parameters:</h6>
+                    <ul>
+                        <li><code>token</code> - API Token (bắt buộc)</li>
+                        <li><code>page</code> - Số trang (mặc định: 1)</li>
+                        <li><code>per_page</code> - Số item/trang (mặc định: 10)</li>
+                    </ul>
+                    <ul>
+                        <li><code>page</code> - Số trang (mặc định: 1)</li>
+                        <li><code>per_page</code> - Số item/trang (mặc định: 10)</li>
+                    </ul>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "items": [
+      {
+        "id": 1,
+        "transaction_code": "DEP-00001",
+        "amount": 100000,
+        "description": "NDA7X9K2M1P4",
+        "status": "completed",
+        "created_at": "2026-04-08T10:00:00"
+      }
+    ],
+    "total": 5,
+    "page": 1,
+    "pages": 1
+  }
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Số dư ví -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/wallet/balance?token=YOUR_TOKEN</strong> - Lấy số dư ví
+                </div>
+                <div class="card-body">
+                    <h6>Headers:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>Cookie: session=xxx</code></pre>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "balance": 150000,
+    "total_deposited": 250000
+  }
+}</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ READ MAIL PUBLIC API ============ -->
+        <div class="tab-pane fade" id="read-mail-api">
+            <h4 class="text-primary mb-3"><i class="bi bi-envelope-open"></i> API Đọc Thư (Không cần đăng nhập)</h4>
+
+            <div class="alert alert-info">
+                <i class="bi bi-unlock"></i>
+                <strong>Public API — Không cần login / không cần API Token:</strong>
+                <ul>
+                    <li><strong>Giới hạn mỗi lần gọi:</strong> Chỉ được gửi <strong>tối đa 1 email</strong> cho mỗi request (từ chối dữ liệu nhiều dòng hoặc dạng danh sách/mảng với mã <code>400</code>).</li>
+                    <li><strong>Giới hạn tần suất (Rate limit):</strong> Tối đa <strong>100 lượt đọc thư / phút / IP</strong>. Vượt quá giới hạn trả về <code>429 Too Many Requests</code> kèm header <code>Retry-After</code>, <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>.</li>
+                    <li><strong>Phạm vi:</strong> Đọc hòm thư Hotmail/Outlook (Inbox &amp; JunkEmail) bằng OAuth2 <code>refresh_token</code> + <code>client_id</code> và tự động trích xuất mã OTP mới nhất. Không lưu mật khẩu hay token lên đĩa.</li>
+                </ul>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/api/read-mail</strong> - Đọc thư &amp; lấy mã OTP cho 1 email (Public)
+                </div>
+                <div class="card-body">
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>POST {{ api_base_url }}/read-mail</code></pre>
+
+                    <h6>Headers:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>Content-Type: application/json</code></pre>
+
+                    <h6>Request Body — Cách 1: Truyền chuỗi 1 dòng <code>line</code> (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "line": "example@hotmail.com|password|M.C501_REFRESH_TOKEN|9e5f94bc-e8a4-4e73-b8be-63364c29d753",
+  "type": "all"
+}</code></pre>
+
+                    <h6>Request Body — Cách 2: Truyền tách từng trường (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "email": "example@hotmail.com",
+  "refresh_token": "M.C501_REFRESH_TOKEN",
+  "client_id": "9e5f94bc-e8a4-4e73-b8be-63364c29d753",
+  "type": "facebook"
+}</code></pre>
+
+                    <h6>Tham số:</h6>
+                    <ul>
+                        <li><code>line</code> - Chuỗi 1 dòng duy nhất theo định dạng <code>email|password|refresh_token|client_id</code> hoặc <code>email|refresh_token|client_id</code> (hỗ trợ cả dòng acc mua từ shop có thêm mail khôi phục/timestamp phía sau).</li>
+                        <li><code>email</code>, <code>refresh_token</code>, <code>client_id</code> - Thay thế cho <code>line</code> nếu muốn truyền tách từng trường.</li>
+                        <li><code>type</code> - Tùy chọn lọc thư/mã OTP theo dịch vụ (mặc định: <code>all</code>). Hỗ trợ: <code>all</code>, <code>facebook</code>, <code>instagram</code>, <code>twitter</code>, <code>apple</code>, <code>tiktok</code>, <code>amazon</code>, <code>lazada</code>, <code>kakaotalk</code>, <code>google</code>, <code>shopee</code>, <code>telegram</code>, <code>wechat</code>.</li>
+                    </ul>
+
+                    <h6>Ví dụ cURL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>curl -X POST "{{ api_base_url }}/read-mail" \
+  -H "Content-Type: application/json" \
+  -d '{"line":"example@hotmail.com|pass|M.C501_REFRESH_TOKEN|9e5f94bc-e8a4-4e73-b8be-63364c29d753","type":"all"}'</code></pre>
+
+                    <h6>Response thành công (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "status": true,
+  "type": "all",
+  "email": "example@hotmail.com",
+  "code": "884120",
+  "date": "2026-11-30T08:00:00Z",
+  "content": "",
+  "empty": false,
+  "count": 1,
+  "messages": [
+    {
+      "stt": 1,
+      "uid": "AAMkAGI2...",
+      "date": "2026-11-30T08:00:00Z",
+      "from": "security@facebookmail.com",
+      "subject": "884120 is your Facebook confirmation code",
+      "snippet": "884120 is your Facebook confirmation code...",
+      "code": "884120",
+      "message_html": "&lt;p&gt;884120 is your Facebook confirmation code.&lt;/p&gt;"
+    }
+  ]
+}</code></pre>
+
+                    <h6>Response lỗi gửi quá 1 email / sai định dạng (400):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "status": false,
+  "error_type": "limit",
+  "message": "API chỉ cho phép đọc tối đa 1 email mỗi lần gọi (không gửi nhiều dòng).",
+  "messages": []
+}</code></pre>
+
+                    <h6>Response vượt giới hạn 100 lượt/phút/IP (429):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "status": false,
+  "message": "Vượt giới hạn tối đa 100 lượt đọc thư mỗi phút cho mỗi IP. Vui lòng thử lại sau.",
+  "retry_after": 42
+}</code></pre>
+
+                    <h6>Response token OAuth2 hết hạn / sai (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "status": false,
+  "type": "all",
+  "email": "example@hotmail.com",
+  "error_type": "auth",
+  "message": "Microsoft không cấp token đọc thư. Kiểm tra refresh_token, client_id và quyền Mail.Read.",
+  "code": "",
+  "messages": []
+}</code></pre>
+                </div>
+            </div>
+        </div>
+        
+        {% if current_user.is_authenticated and current_user.is_admin() %}
+        <!-- ============ TOOLS: GET COOKIE|TOKEN API ============ -->
+        <div class="tab-pane fade" id="tools-cookie-api">
+            <h4 class="text-primary mb-3"><i class="bi bi-key"></i> API Get Cookie|Token</h4>
+
+            <div class="alert alert-warning">
+                <i class="bi bi-shield-lock"></i>
+                <strong>Xác thực:</strong> Nhóm API này thuộc công cụ tại <code>/tools/get-cookie-token</code>, hỗ trợ
+                <strong>cả hai cách</strong>: <strong>session đăng nhập web</strong> (cookie đăng nhập) hoặc
+                <strong>API Token</strong> qua query parameter <code>?token=YOUR_API_TOKEN</code> (giống các API khác).
+                <br><strong>Base path:</strong> <code>/tools/api/get-cookie-token</code>
+                <br><strong>Lưu ý:</strong> Các endpoint <code>/admin/*</code> yêu cầu quyền <strong>Admin</strong> (token của tài khoản admin).
+            </div>
+
+            <!-- Lấy cookie/token -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/tools/api/get-cookie-token</strong> - Đăng nhập Facebook lấy Token &amp; Cookie
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Đăng nhập tài khoản Facebook để lấy <strong>token gốc (EAAAAU...)</strong> và <strong>cookie</strong>.
+                    Yêu cầu đã đăng nhập web (<code>login_required</code>). Mỗi lần chạy được lưu vào lịch sử.
+                    Mỗi account có thể gửi kèm <strong>proxy riêng</strong> qua mảng <code>accounts</code>; để trống <code>proxy</code> nếu account đó không dùng proxy.</p>
+
+                    <h6>Ví dụ (curl):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>curl -X POST "{{ api_base_url.replace('/api', '') }}/tools/api/get-cookie-token?token=YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "accounts": [
+      {"input_str": "UID1|mật_khẩu1", "proxy": "http://42.114.56.232:34364"},
+      {"input_str": "UID2|mật_khẩu2|2FA", "proxy": ""}
+    ],
+    "compact": false
+  }'</code></pre>
+
+                    <h6>Body (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "accounts": [
+    {
+      "input_str": "UID1|mật_khẩu1",
+      "proxy": "http://42.114.56.232:34364"
+    },
+    {
+      "input_str": "UID2|mật_khẩu2|2FA",
+      "proxy": ""
+    }
+  ],
+  "compact": false
+}</code></pre>
+
+                    <h6>Tham số:</h6>
+                    <ul>
+                        <li><code>accounts</code> - Mảng tài khoản cần xử lý (bắt buộc). Mỗi phần tử gồm:
+                            <ul>
+                                <li><code>input_str</code> - Dữ liệu tài khoản, định dạng <code>UID|mật_khẩu</code> hoặc <code>UID|mật_khẩu|2FA</code> (bắt buộc)</li>
+                                <li><code>proxy</code> - Proxy dùng riêng cho account này, định dạng <code>http://ip:port</code>. Để chuỗi rỗng <code>""</code> nếu không dùng proxy (tùy chọn)</li>
+                            </ul>
+                        </li>
+                        <li><code>compact</code> - <code>false</code> = chế độ <strong>single</strong> (nhận mọi acc Facebook); <code>true</code> = chế độ <strong>bulk</strong> (user thường chỉ được xử lý UID đã mua trong shop, admin không giới hạn)</li>
+                    </ul>
+
+                    <div class="alert alert-info py-2">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Proxy per-account:</strong> proxy được gửi <strong>theo từng account</strong> (không dùng chung cho toàn bộ). Backend sẽ áp <code>{"http": "&lt;proxy&gt;", "https": "&lt;proxy&gt;"}</code> cho phiên đăng nhập của account đó.
+                    </div>
+
+                    <h6>Response thành công (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "original_token": {
+    "token_prefix": "EAAAAU...",
+    "access_token": "EAAAAU..."
+  },
+  "cookies_string": "datr=...; c_user=...; xs=...",
+  "unlocked": true,
+  "unlock_status": "..."
+}</code></pre>
+
+                    <h6>Response lỗi (400):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "message": "Acc đã die"
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Lịch sử của tôi -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/tools/api/get-cookie-token/history</strong> - Lịch sử chạy của tôi
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Lấy tối đa 100 phiên chạy gần nhất của user hiện tại.</p>
+
+                    <h6>Query params:</h6>
+                    <ul>
+                        <li><code>from_date</code> - Lọc từ ngày, định dạng <code>YYYY-MM-DD</code> (tùy chọn)</li>
+                        <li><code>to_date</code> - Lọc đến ngày, định dạng <code>YYYY-MM-DD</code> (tùy chọn)</li>
+                    </ul>
+
+                    <h6>Ví dụ:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /tools/api/get-cookie-token/history?token=YOUR_API_TOKEN&from_date=2026-07-01&to_date=2026-07-26</code></pre>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "sessions": [
+    {
+      "id": 12,
+      "mode": "single",
+      "status": "completed",
+      "total_count": 1,
+      "success_count": 1,
+      "failed_count": 0,
+      "created_at": "26/07/2026 14:30",
+      "created_at_iso": "2026-07-26T14:30:00+07:00"
+    }
+  ]
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Chi tiết lịch sử của tôi -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/tools/api/get-cookie-token/history/details/&lt;run_id&gt;</strong> - Chi tiết phiên chạy
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Chi tiết từng tài khoản trong một phiên chạy. User chỉ xem được phiên của chính mình (trả <code>404</code> nếu không phải).</p>
+
+                    <h6>Ví dụ:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /tools/api/get-cookie-token/history/details/12?token=YOUR_API_TOKEN</code></pre>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "run": {
+    "id": 12,
+    "mode": "single",
+    "status": "completed",
+    "total_count": 1,
+    "success_count": 1,
+    "failed_count": 0,
+    "created_at": "26/07/2026 14:30",
+    "created_at_iso": "2026-07-26T14:30:00+07:00"
+  },
+  "details": [
+    {
+      "id": 5,
+      "account_label": "100012345678901",
+      "status": "success",
+      "message": "Lấy cookie/token thành công",
+      "created_at": "26/07/2026 14:30",
+      "created_at_iso": "2026-07-26T14:30:00+07:00"
+    }
+  ]
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Admin: lịch sử tất cả user -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/tools/api/get-cookie-token/admin/history</strong> - Lịch sử tất cả user (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Lấy lịch sử chạy của mọi user, có phân trang và bộ lọc. Yêu cầu quyền <strong>Admin</strong> (trả <code>403</code> nếu không phải).</p>
+
+                    <h6>Query params:</h6>
+                    <ul>
+                        <li><code>user_query</code> - Lọc theo user ID (số) hoặc username (chuỗi). Cũng chấp nhận <code>user_id</code> (tùy chọn)</li>
+                        <li><code>mode</code> - Lọc theo chế độ: <code>single</code> hoặc <code>bulk</code> (tùy chọn)</li>
+                        <li><code>from_date</code> / <code>to_date</code> - Lọc theo ngày <code>YYYY-MM-DD</code> (tùy chọn)</li>
+                        <li><code>page</code> - Số trang (mặc định: 1)</li>
+                        <li><code>per_page</code> - Số item/trang, chỉ nhận <code>10, 25, 50, 100, 200</code> (mặc định: 10)</li>
+                    </ul>
+
+                    <h6>Ví dụ:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /tools/api/get-cookie-token/admin/history?token=YOUR_ADMIN_TOKEN&user_query=nguyen&mode=single&page=1&per_page=25</code></pre>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "sessions": [
+    {
+      "id": 12,
+      "user_id": 3,
+      "username": "nguyenmmo",
+      "mode": "single",
+      "status": "completed",
+      "total_count": 1,
+      "success_count": 1,
+      "failed_count": 0,
+      "created_at": "26/07/2026 14:30",
+      "created_at_iso": "2026-07-26T14:30:00+07:00"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "per_page": 25,
+  "pages": 1,
+  "has_next": false,
+  "has_prev": false,
+  "next_num": null,
+  "prev_num": null
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Admin: chi tiết phiên chạy -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/tools/api/get-cookie-token/admin/history/details/&lt;run_id&gt;</strong> - Chi tiết phiên chạy (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Chi tiết một phiên chạy bất kỳ (không giới hạn theo user). Yêu cầu quyền <strong>Admin</strong> (trả <code>403</code> nếu không phải).</p>
+
+                    <h6>Ví dụ:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /tools/api/get-cookie-token/admin/history/details/12?token=YOUR_ADMIN_TOKEN</code></pre>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "run": {
+    "id": 12,
+    "user_id": 3,
+    "mode": "single",
+    "status": "completed",
+    "total_count": 1,
+    "success_count": 1,
+    "failed_count": 0,
+    "created_at": "26/07/2026 14:30",
+    "created_at_iso": "2026-07-26T14:30:00+07:00"
+  },
+  "details": [
+    {
+      "id": 5,
+      "account_label": "100012345678901",
+      "status": "success",
+      "message": "Lấy cookie/token thành công",
+      "created_at": "26/07/2026 14:30",
+      "created_at_iso": "2026-07-26T14:30:00+07:00"
+    }
+  ]
+}</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ IP QUALITY API ============ -->
+        <div class="tab-pane fade" id="ip-quality-api">
+            <h4 class="text-primary mb-3"><i class="bi bi-shield-check"></i> API Kiểm tra IP GOOD/BAD</h4>
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                <strong>Lưu ý:</strong> 2 API này yêu cầu quyền Admin. Cần token của tài khoản admin. Kết quả GOOD/BAD được tính chung toàn hệ thống theo đúng IP (không tách theo machine). Cấu hình bật/tắt và ngưỡng có thể chỉnh tại trang admin <code>/admin/creation-stats</code>.
+            </div>
+
+            <!-- Ghi kết quả IP -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark">POST</span>
+                    <strong>/api/ip-quality/push?token=YOUR_TOKEN</strong> - Ghi nhận kết quả IP (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Ghi 1 record kết quả tạo acc cho 1 IP (dạng <code>ip|uid|LIVE/DIE</code>). Mỗi request lưu đúng 1 dòng.</p>
+
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>POST /api/ip-quality/push?token=YOUR_API_TOKEN</code></pre>
+
+                    <h6>Request Body (JSON):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "ip": "1.2.3.4",
+  "uid": "1000123456",
+  "status": "LIVE",
+  "machine_name": "PC-01",
+  "machine_id": "abc123",
+  "slot_name": "slot-1"
+}</code></pre>
+                    <ul>
+                        <li><code>ip</code> - Bắt buộc, tối đa 45 ký tự</li>
+                        <li><code>status</code> - Bắt buộc, <code>LIVE</code> hoặc <code>DIE</code></li>
+                        <li><code>uid</code>, <code>machine_name</code>, <code>machine_id</code>, <code>slot_name</code> - Tùy chọn</li>
+                        <li><strong>Nếu có <code>uid</code>:</strong> mỗi uid chỉ giữ 1 record mới nhất (tự xóa bản cũ cùng uid). Không truyền uid thì luôn thêm dòng mới.</li>
+                    </ul>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "Đã ghi kết quả IP",
+  "data": {
+    "id": 123
+  }
+}</code></pre>
+
+                    <h6>Response lỗi (400):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "message": "Status phải là LIVE hoặc DIE"
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- Check IP -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <span class="badge bg-light text-dark">GET</span>
+                    <strong>/api/ip-quality/check?token=YOUR_TOKEN</strong> - Kiểm tra IP GOOD/BAD/TRIAL (Admin)
+                </div>
+                <div class="card-body">
+                    <h6>Mô tả:</h6>
+                    <p>Kiểm tra chất lượng của đúng IP đó dựa trên toàn bộ lịch sử đã ghi qua <code>/api/ip-quality/push</code>. Nếu chưa đủ số mẫu tối thiểu, kết quả là <code>TRIAL</code>. Nếu tính năng đang tắt trong cấu hình admin, luôn trả về <code>TRIAL</code>.</p>
+
+                    <h6>URL:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>GET /api/ip-quality/check?token=YOUR_API_TOKEN&ip=1.2.3.4</code></pre>
+
+                    <h6>Query Params:</h6>
+                    <ul>
+                        <li><code>ip</code> - Bắt buộc, IP cần kiểm tra</li>
+                    </ul>
+
+                    <h6>Response (200):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "ip": "1.2.3.4",
+    "enabled": true,
+    "result": "GOOD",
+    "live": 8,
+    "die": 2,
+    "total": 10,
+    "live_rate": 0.8,
+    "trial_samples": 10,
+    "good_rate_percent": 75
+  }
+}</code></pre>
+                    <ul>
+                        <li><code>result</code> - <code>GOOD</code>, <code>BAD</code> hoặc <code>TRIAL</code></li>
+                        <li><code>TRIAL</code> - Chưa đủ <code>trial_samples</code> lượt ghi nhận, hoặc tính năng đang tắt</li>
+                        <li><code>GOOD</code> - Đủ mẫu và tỉ lệ LIVE &gt; <code>good_rate_percent</code></li>
+                        <li><code>BAD</code> - Đủ mẫu nhưng tỉ lệ LIVE &le; <code>good_rate_percent</code></li>
+                    </ul>
+
+                    <h6>Response lỗi (400):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>{
+  "success": false,
+  "message": "Thiếu tham số ip"
+}</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ TESTING GUIDE ============ -->
+        <div class="tab-pane fade" id="testing">
+            <h4 class="text-secondary mb-3"><i class="bi bi-play-circle"></i> Hướng dẫn Test API</h4>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-terminal"></i> Sử dụng curl</h5>
+                </div>
+                <div class="card-body">
+                    <h6>1. Tạo API Token:</h6>
+                    <p>Đăng nhập vào web → Trang "Tài khoản của tôi" → Tạo token API mới</p>
+
+                    <h6>2. Lấy danh sách sản phẩm:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>curl "{{ api_base_url }}/products?token=YOUR_API_TOKEN"</code></pre>
+
+                    <h6>3. Tạo đơn hàng:</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>curl -X POST "{{ api_base_url }}/orders?token=YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"product_id": 1, "quantity": 2}'</code></pre>
+
+                    <h6>4. Xem thống kê (admin):</h6>
+                    <pre class="bg-dark text-light p-3 rounded"><code>curl "{{ api_base_url }}/stats?token=YOUR_API_TOKEN"</code></pre>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-braces"></i> Sử dụng Postman</h5>
+                </div>
+                <div class="card-body">
+                    <ol>
+                        <li>Tạo request mới với method phù hợp (GET/POST/PUT/DELETE)</li>
+                        <li>URL: <code>{{ api_base_url }}/...?token=YOUR_API_TOKEN</code></li>
+                        <li>Thêm query parameter <strong>token</strong> vào URL</li>
+                        <li>Với POST/PUT, chọn tab <strong>Body</strong> → <strong>raw</strong> → định dạng <strong>JSON</strong></li>
+                    </ol>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-braces-asterisk"></i> Sử dụng JavaScript (fetch)</h5>
+                </div>
+                <div class="card-body">
+                    <pre class="bg-dark text-light p-3 rounded"><code>// Lưu API token vào biến
+const API_TOKEN = 'YOUR_API_TOKEN_HERE';
+const API_BASE_URL = '{{ api_base_url }}';
+
+// Lấy danh sách sản phẩm
+const response = await fetch(`${API_BASE_URL}/products?token=${API_TOKEN}`);
+const data = await response.json();
+console.log(data);
+
+// Tạo đơn hàng
+const order = await fetch(`${API_BASE_URL}/orders?token=${API_TOKEN}`, {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({product_id: 1, quantity: 1})
+});
+const orderData = await order.json();
+console.log(orderData);</code></pre>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+    
+    <!-- HTTP Status Codes -->
+    <div class="mt-5">
+        <h4 class="mb-3"><i class="bi bi-info-circle"></i> HTTP Status Codes</h4>
+        <table class="table table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Mô tả</th>
+                    <th>Khi nào sử dụng</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="badge bg-success">200</span></td>
+                    <td>OK</td>
+                    <td>Thành công, trả về dữ liệu</td>
+                </tr>
+                <tr>
+                    <td><span class="badge bg-success">201</span></td>
+                    <td>Created</td>
+                    <td>Tạo mới thành công (user, product, order)</td>
+                </tr>
+                <tr>
+                    <td><span class="badge bg-warning text-dark">400</span></td>
+                    <td>Bad Request</td>
+                    <td>Dữ liệu đầu vào không hợp lệ</td>
+                </tr>
+                <tr>
+                    <td><span class="badge bg-warning text-dark">401</span></td>
+                    <td>Unauthorized</td>
+                    <td>Chưa đăng nhập</td>
+                </tr>
+                <tr>
+                    <td><span class="badge bg-danger">403</span></td>
+                    <td>Forbidden</td>
+                    <td>Không có quyền truy cập</td>
+                </tr>
+                <tr>
+                    <td><span class="badge bg-danger">404</span></td>
+                    <td>Not Found</td>
+                    <td>Không tìm thấy tài nguyên</td>
+                </tr>
+                <tr>
+                    <td><span class="badge bg-danger">409</span></td>
+                    <td>Conflict</td>
+                    <td>Trùng lặp dữ liệu (username, email)</td>
+                </tr>
+                <tr>
+                    <td><span class="badge bg-warning text-dark">429</span></td>
+                    <td>Too Many Requests</td>
+                    <td>Vượt giới hạn tần suất theo IP (ví dụ: 100 lượt/phút với <code>POST /api/read-mail</code>)</td>
+                </tr>
+                <tr>
+                    <td><span class="badge bg-danger">500</span></td>
+                    <td>Internal Server Error</td>
+                    <td>Lỗi phía server</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    </div>
+</div>
+{% endblock %}

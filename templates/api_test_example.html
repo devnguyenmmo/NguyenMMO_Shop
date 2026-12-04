@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test - Swagger Style</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background: var(--c-fg);
+            padding: 2rem 0;
+        }
+
+        .api-card {
+            background: var(--c-white);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+
+        .api-header {
+            background: var(--c-fg);
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--c-fg-2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .api-header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .method-badge {
+            background: #49cc90;
+            color: var(--c-white);
+            padding: 0.375rem 0.75rem;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .method-badge.post {
+            background: #61affe;
+        }
+
+        .method-badge.put {
+            background: #fca130;
+        }
+
+        .method-badge.delete {
+            background: #f93e3e;
+        }
+
+        .endpoint-path {
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--c-border-strong);
+        }
+
+        .btn-try-it {
+            background: var(--c-white);
+            border: 1px solid var(--c-fg-soft);
+            color: var(--c-border-strong);
+            padding: 0.5rem 1.25rem;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-try-it:hover {
+            background: var(--c-fg);
+            border-color: #9ca3af;
+        }
+
+        .btn-try-it.active {
+            background: var(--c-border-strong);
+            color: var(--c-white);
+            border-color: var(--c-border-strong);
+        }
+
+        .api-body {
+            padding: 1.5rem;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--c-border-strong);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .param-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.5rem;
+        }
+
+        .param-table th {
+            background: var(--c-fg);
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: #6b7280;
+            border-bottom: 2px solid var(--c-fg-2);
+        }
+
+        .param-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--c-fg-2);
+            vertical-align: top;
+        }
+
+        .param-name {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: var(--c-border-strong);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .param-required {
+            color: #f93e3e;
+            font-weight: 700;
+        }
+
+        .param-meta {
+            font-size: 0.8125rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+
+        .param-input {
+            width: 100%;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid var(--c-fg-soft);
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+        }
+
+        .param-input:disabled {
+            background: var(--c-fg-3);
+            cursor: not-allowed;
+        }
+
+        .param-input:focus {
+            outline: none;
+            border-color: #61affe;
+            box-shadow: 0 0 0 3px rgba(97, 175, 254, 0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-execute {
+            background: #4990e2;
+            color: var(--c-white);
+            border: none;
+            padding: 0.625rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-execute:hover:not(:disabled) {
+            background: #357abd;
+        }
+
+        .btn-execute:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-cancel {
+            background: var(--c-white);
+            color: #6b7280;
+            border: 1px solid var(--c-fg-soft);
+            padding: 0.625rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-cancel:hover {
+            background: var(--c-fg-3);
+        }
+
+        .response-section {
+            background: var(--c-fg);
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-top: 1.5rem;
+        }
+
+        .response-code {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #49cc90;
+            color: var(--c-white);
+            padding: 0.375rem 0.75rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        .media-type-selector {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .media-type-selector select {
+            padding: 0.375rem 0.75rem;
+            border: 1px solid var(--c-fg-soft);
+            border-radius: 6px;
+            font-size: 0.875rem;
+        }
+
+        .code-block {
+            background: var(--c-surface-2);
+            color: var(--c-fg-soft);
+            padding: 1rem;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            overflow-x: auto;
+            white-space: pre;
+            margin-bottom: 1rem;
+        }
+
+        .code-block .json-key {
+            color: #9cdcfe;
+        }
+
+        .code-block .json-value {
+            color: #ce9178;
+        }
+
+        .code-block .json-number {
+            color: #b5cea8;
+        }
+
+        .result-section {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 2px solid var(--c-fg-2);
+        }
+
+        .result-item {
+            margin-bottom: 1rem;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: var(--c-border-strong);
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .spinner-border-sm {
+            width: 1rem;
+            height: 1rem;
+            border-width: 0.15em;
+        }
+
+        @media (max-width: 768px) {
+            .api-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .api-header-left {
+                width: 100%;
+            }
+
+            .endpoint-path {
+                font-size: 0.875rem;
+                word-break: break-all;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2 class="mb-4"><i class="bi bi-code-square"></i> API Test Interface</h2>
+
+        <!-- API Card -->
+        <div class="api-card">
+            <!-- Header -->
+            <div class="api-header">
+                <div class="api-header-left">
+                    <span class="method-badge">GET</span>
+                    <span class="endpoint-path">/api/v4/users/me/balance</span>
+                </div>
+                <button class="btn-try-it" id="btnTryIt">
+                    Try it out
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="api-body">
+                <!-- Parameters Section -->
+                <div class="section-title">
+                    <i class="bi bi-list-ul"></i>
+                    Parameters
+                </div>
+
+                <table class="param-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 30%;">Name</th>
+                            <th style="width: 70%;">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div class="param-name">
+                                    api_token
+                                    <span class="param-required">*</span>
+                                </div>
+                                <div class="param-meta">
+                                    <div>string</div>
+                                    <div>(query)</div>
+                                </div>
+                            </td>
+                            <td>
+                                <input
+                                    type="text"
+                                    class="param-input"
+                                    id="apiTokenInput"
+                                    placeholder="Nhập api_token"
+                                    disabled
+                                >
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Action Buttons -->
+                <div class="action-buttons" id="actionButtons" style="display: none;">
+                    <button class="btn-execute" id="btnExecute">
+                        <i class="bi bi-play-fill"></i>
+                        Execute
+                    </button>
+                    <button class="btn-cancel" id="btnCancel">
+                        Cancel
+                    </button>
+                </div>
+
+                <!-- Responses Section -->
+                <div class="section-title">
+                    <i class="bi bi-card-list"></i>
+                    Responses
+                </div>
+
+                <div class="response-section">
+                    <div class="response-code">
+                        <i class="bi bi-check-circle"></i>
+                        200 - Success
+                    </div>
+
+                    <div class="media-type-selector">
+                        <span>Media type:</span>
+                        <select>
+                            <option>application/json</option>
+                        </select>
+                    </div>
+
+                    <div class="result-label">Example Value:</div>
+                    <div class="code-block">{
+  <span class="json-key">"balance"</span>: <span class="json-number">0</span>
+}</div>
+                </div>
+
+                <!-- Result Section (Hidden by default) -->
+                <div class="result-section" id="resultSection" style="display: none;">
+                    <div class="section-title">
+                        <i class="bi bi-terminal"></i>
+                        Execution Result
+                    </div>
+
+                    <div class="result-item">
+                        <div class="result-label">Request URL:</div>
+                        <div class="code-block" id="requestUrl"></div>
+                    </div>
+
+                    <div class="result-item">
+                        <div class="result-label">Curl Command:</div>
+                        <div class="code-block" id="curlCommand"></div>
+                    </div>
+
+                    <div class="result-item">
+                        <div class="result-label">Response Code:</div>
+                        <div class="code-block" id="responseCode"></div>
+                    </div>
+
+                    <div class="result-item">
+                        <div class="result-label">Response Body:</div>
+                        <div class="code-block" id="responseBody"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const btnTryIt = document.getElementById('btnTryIt');
+        const btnExecute = document.getElementById('btnExecute');
+        const btnCancel = document.getElementById('btnCancel');
+        const apiTokenInput = document.getElementById('apiTokenInput');
+        const actionButtons = document.getElementById('actionButtons');
+        const resultSection = document.getElementById('resultSection');
+
+        let isEditMode = false;
+
+        // Toggle Try it out mode
+        btnTryIt.addEventListener('click', function() {
+            isEditMode = !isEditMode;
+
+            if (isEditMode) {
+                // Enable edit mode
+                btnTryIt.classList.add('active');
+                btnTryIt.textContent = 'Cancel';
+                apiTokenInput.disabled = false;
+                actionButtons.style.display = 'flex';
+                resultSection.style.display = 'none';
+            } else {
+                // Disable edit mode
+                btnTryIt.classList.remove('active');
+                btnTryIt.textContent = 'Try it out';
+                apiTokenInput.disabled = true;
+                actionButtons.style.display = 'none';
+                resultSection.style.display = 'none';
+            }
+        });
+
+        // Cancel button
+        btnCancel.addEventListener('click', function() {
+            isEditMode = false;
+            btnTryIt.classList.remove('active');
+            btnTryIt.textContent = 'Try it out';
+            apiTokenInput.disabled = true;
+            apiTokenInput.value = '';
+            actionButtons.style.display = 'none';
+            resultSection.style.display = 'none';
+        });
+
+        // Execute button
+        btnExecute.addEventListener('click', async function() {
+            const token = apiTokenInput.value.trim();
+
+            if (!token) {
+                alert('Vui lòng nhập api_token');
+                return;
+            }
+
+            // Show loading state
+            btnExecute.disabled = true;
+            btnExecute.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Executing...';
+
+            // Simulate API call
+            setTimeout(() => {
+                // Build request URL
+                const baseUrl = 'http://127.0.0.1:5000';
+                const endpoint = '/api/v4/users/me/balance';
+                const requestUrl = `${baseUrl}${endpoint}?api_token=${token}`;
+
+                // Build curl command
+                const curlCmd = `curl -X GET "${requestUrl}" -H "accept: application/json"`;
+
+                // Simulate response
+                const responseData = {
+                    balance: 1000000000
+                };
+
+                // Display results
+                document.getElementById('requestUrl').textContent = requestUrl;
+                document.getElementById('curlCommand').textContent = curlCmd;
+                document.getElementById('responseCode').textContent = '200 OK';
+                document.getElementById('responseBody').textContent = JSON.stringify(responseData, null, 2);
+
+                resultSection.style.display = 'block';
+
+                // Reset button
+                btnExecute.disabled = false;
+                btnExecute.innerHTML = '<i class="bi bi-play-fill"></i> Execute';
+
+                // Scroll to result
+                resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

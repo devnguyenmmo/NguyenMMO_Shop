@@ -1,0 +1,489 @@
+{% extends 'base.html' %}
+
+{% block title %}Giới thiệu{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="about-hero-section">
+    <div class="container">
+        <div class="about-hero-content">
+            <div class="about-hero-icon">
+                <i class="bi bi-rocket-takeoff"></i>
+            </div>
+            <h1 class="about-hero-title">Giới thiệu MMOShop</h1>
+            <p class="about-hero-subtitle">Nền tảng cung cấp tài khoản số, công cụ tiện ích và API tích hợp mạnh mẽ</p>
+            <div class="about-hero-badges">
+                <span class="hero-badge"><i class="bi bi-shop"></i> Shop Platform</span>
+                <span class="hero-badge"><i class="bi bi-facebook"></i> Facebook Tools</span>
+                <span class="hero-badge"><i class="bi bi-cloud-sun"></i> Weather API</span>
+                <span class="hero-badge"><i class="bi bi-shield-check"></i> Admin System</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Main Content -->
+<div class="container about-container">
+    <!-- Features Section -->
+    <section class="about-section">
+        <div class="section-header">
+            <i class="bi bi-star-fill"></i>
+            <h2>Tính năng chính</h2>
+        </div>
+
+        <div class="features-grid">
+            <!-- Feature 1: Shop System -->
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="bi bi-shop"></i>
+                </div>
+                <h3 class="feature-title">Hệ thống Shop</h3>
+                <ul class="feature-list">
+                    <li><i class="bi bi-check-circle-fill"></i> Quản lý sản phẩm đầy đủ (CRUD)</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Quản lý danh mục sản phẩm</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Hệ thống đặt hàng và giỏ hàng</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Theo dõi trạng thái đơn hàng</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Thống kê doanh thu và báo cáo</li>
+                </ul>
+            </div>
+
+            <!-- Feature 2: User Management -->
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+                <h3 class="feature-title">Quản lý người dùng</h3>
+                <ul class="feature-list">
+                    <li><i class="bi bi-check-circle-fill"></i> Đăng ký, đăng nhập, đăng xuất</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Phân quyền Admin/User</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Quản lý thông tin cá nhân</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Hệ thống ví điện tử</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Nạp tiền và rút tiền</li>
+                </ul>
+            </div>
+
+            <!-- Feature 3: Utilities -->
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="bi bi-wrench"></i>
+                </div>
+                <h3 class="feature-title">Tiện ích</h3>
+                <ul class="feature-list">
+                    <li><i class="bi bi-check-circle-fill"></i> Công cụ Facebook (avatar, cover, tên)</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Lấy danh sách nhóm Facebook</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Đăng bài, comment, gửi lời mời</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Dự báo thời tiết 7 ngày</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Gửi email qua Gmail API</li>
+                </ul>
+            </div>
+
+            <!-- Feature 4: API Integration -->
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="bi bi-code-square"></i>
+                </div>
+                <h3 class="feature-title">API & Tích hợp</h3>
+                <ul class="feature-list">
+                    <li><i class="bi bi-check-circle-fill"></i> RESTful API cho tích hợp</li>
+                    <li><i class="bi bi-check-circle-fill"></i> API JSON đầy đủ</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Tích hợp Facebook Graph API</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Tích hợp Open-Meteo Weather</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Tích hợp Gmail API</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- API Section -->
+    <section class="about-section">
+        <div class="section-header">
+            <i class="bi bi-cloud-arrow-up-fill"></i>
+            <h2>API bên thứ ba</h2>
+        </div>
+
+        <div class="api-grid">
+            <!-- Facebook Graph API -->
+            <div class="api-card">
+                <div class="api-header">
+                    <div class="api-icon facebook">
+                        <i class="bi bi-facebook"></i>
+                    </div>
+                    <div class="api-info">
+                        <h4>Facebook Graph API</h4>
+                        <code class="api-endpoint">graph.facebook.com</code>
+                    </div>
+                </div>
+                <p class="api-purpose">Tương tác với Facebook</p>
+                <ul class="api-features">
+                    <li>Đổi avatar, ảnh bìa</li>
+                    <li>Đổi tên, ngày sinh</li>
+                    <li>Lấy danh sách bạn bè</li>
+                    <li>Đăng bài viết, comment</li>
+                    <li>Gửi lời mời kết bạn</li>
+                    <li>Cập nhật quyền riêng tư</li>
+                </ul>
+            </div>
+
+            <!-- Facebook GraphQL API -->
+            <div class="api-card">
+                <div class="api-header">
+                    <div class="api-icon facebook">
+                        <i class="bi bi-diagram-3"></i>
+                    </div>
+                    <div class="api-info">
+                        <h4>Facebook GraphQL API</h4>
+                        <code class="api-endpoint">graph.facebook.com/graphql</code>
+                    </div>
+                </div>
+                <p class="api-purpose">Lấy dữ liệu nâng cao</p>
+                <ul class="api-features">
+                    <li>Lấy danh sách nhóm đã tham gia</li>
+                    <li>Thông tin chi tiết nhóm</li>
+                    <li>Số lượng thành viên</li>
+                    <li>Trạng thái đăng bài</li>
+                </ul>
+            </div>
+
+            <!-- Gmail API -->
+            <div class="api-card api-card-highlight">
+                <div class="api-header">
+                    <div class="api-icon gmail">
+                        <i class="bi bi-envelope-at"></i>
+                    </div>
+                    <div class="api-info">
+                        <h4>Gmail API</h4>
+                        <code class="api-endpoint">gmail.googleapis.com</code>
+                    </div>
+                </div>
+                <p class="api-purpose">Gửi email tự động</p>
+                <ul class="api-features">
+                    <li>Gửi email với mã xác thực</li>
+                    <li>Hỗ trợ HTML template</li>
+                    <li>OAuth 2.0 authentication</li>
+                    <li>Gửi email hàng loạt</li>
+                </ul>
+            </div>
+
+            <!-- Binance API -->
+            <div class="api-card">
+                <div class="api-header">
+                    <div class="api-icon binance">
+                        <i class="bi bi-currency-bitcoin"></i>
+                    </div>
+                    <div class="api-info">
+                        <h4>Binance API</h4>
+                        <code class="api-endpoint">api.binance.com</code>
+                    </div>
+                </div>
+                <p class="api-purpose">Lấy tỉ giá cryptocurrency</p>
+                <ul class="api-features">
+                    <li>Giá realtime BTC, ETH, BNB, SOL, XRP</li>
+                    <li>Thay đổi giá 24h (%)</li>
+                    <li>Dữ liệu ticker 24hr</li>
+                    <li>Cập nhật liên tục</li>
+                </ul>
+            </div>
+
+            <!-- ExchangeRate API -->
+            <div class="api-card">
+                <div class="api-header">
+                    <div class="api-icon exchange">
+                        <i class="bi bi-cash-coin"></i>
+                    </div>
+                    <div class="api-info">
+                        <h4>ExchangeRate API</h4>
+                        <code class="api-endpoint">api.exchangerate-api.com</code>
+                    </div>
+                </div>
+                <p class="api-purpose">Lấy tỉ giá ngoại tệ</p>
+                <ul class="api-features">
+                    <li>Tỉ giá USD/VND</li>
+                    <li>Chuyển đổi giá crypto sang VND</li>
+                    <li>Cập nhật hàng ngày</li>
+                </ul>
+            </div>
+
+            <!-- Open-Meteo API -->
+            <div class="api-card">
+                <div class="api-header">
+                    <div class="api-icon weather">
+                        <i class="bi bi-cloud-sun"></i>
+                    </div>
+                    <div class="api-info">
+                        <h4>Open-Meteo API</h4>
+                        <code class="api-endpoint">api.open-meteo.com</code>
+                    </div>
+                </div>
+                <p class="api-purpose">Dự báo thời tiết</p>
+                <ul class="api-features">
+                    <li>Dự báo thời tiết 7 ngày</li>
+                    <li>Dữ liệu theo giờ (24h)</li>
+                    <li>Nhiệt độ, lượng mưa, gió</li>
+                    <li>Mã thời tiết (weather code)</li>
+                </ul>
+            </div>
+
+            <!-- Nominatim API -->
+            <div class="api-card">
+                <div class="api-header">
+                    <div class="api-icon nominatim">
+                        <i class="bi bi-geo-alt"></i>
+                    </div>
+                    <div class="api-info">
+                        <h4>Nominatim API</h4>
+                        <code class="api-endpoint">nominatim.openstreetmap.org</code>
+                    </div>
+                </div>
+                <p class="api-purpose">Tìm kiếm địa điểm</p>
+                <ul class="api-features">
+                    <li>Tìm kiếm địa điểm theo tên</li>
+                    <li>Chuyển đổi tên thành tọa độ</li>
+                    <li>Reverse geocoding</li>
+                    <li>Hỗ trợ đa ngôn ngữ</li>
+                </ul>
+            </div>
+
+            <!-- This Person Does Not Exist -->
+            <div class="api-card">
+                <div class="api-header">
+                    <div class="api-icon ai">
+                        <i class="bi bi-person-bounding-box"></i>
+                    </div>
+                    <div class="api-info">
+                        <h4>This Person Does Not Exist</h4>
+                        <code class="api-endpoint">this-person-does-not-exist.com</code>
+                    </div>
+                </div>
+                <p class="api-purpose">Tạo ảnh đại diện AI</p>
+                <ul class="api-features">
+                    <li>Tạo ảnh khuôn mặt ngẫu nhiên</li>
+                    <li>Sử dụng AI/GAN</li>
+                    <li>Lọc theo giới tính, độ tuổi</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technology Stack -->
+    <section class="about-section">
+        <div class="section-header">
+            <i class="bi bi-cpu-fill"></i>
+            <h2>Công nghệ sử dụng</h2>
+        </div>
+
+        <div class="tech-grid">
+            <!-- Backend -->
+            <div class="tech-card">
+                <div class="tech-header">
+                    <i class="bi bi-server"></i>
+                    <h3>Backend</h3>
+                </div>
+                <div class="tech-list">
+                    <div class="tech-item">
+                        <span class="tech-label">Framework</span>
+                        <span class="tech-badge">Python Flask 3.x</span>
+                    </div>
+                    <div class="tech-item">
+                        <span class="tech-label">Database</span>
+                        <span class="tech-badge">SQLite</span>
+                    </div>
+                    <div class="tech-item">
+                        <span class="tech-label">ORM</span>
+                        <span class="tech-badge">SQLAlchemy</span>
+                    </div>
+                    <div class="tech-item">
+                        <span class="tech-label">Authentication</span>
+                        <span class="tech-badge">Flask-Login</span>
+                    </div>
+                    <div class="tech-item">
+                        <span class="tech-label">Forms</span>
+                        <span class="tech-badge">Flask-WTF</span>
+                    </div>
+                    <div class="tech-item">
+                        <span class="tech-label">HTTP Client</span>
+                        <span class="tech-badge">Requests</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Frontend -->
+            <div class="tech-card">
+                <div class="tech-header">
+                    <i class="bi bi-palette"></i>
+                    <h3>Frontend</h3>
+                </div>
+                <div class="tech-list">
+                    <div class="tech-item">
+                        <span class="tech-label">Template Engine</span>
+                        <span class="tech-badge">Jinja2</span>
+                    </div>
+                    <div class="tech-item">
+                        <span class="tech-label">CSS Framework</span>
+                        <span class="tech-badge">Bootstrap 5</span>
+                    </div>
+                    <div class="tech-item">
+                        <span class="tech-label">Icons</span>
+                        <span class="tech-badge">Bootstrap Icons</span>
+                    </div>
+                    <div class="tech-item">
+                        <span class="tech-label">Charts</span>
+                        <span class="tech-badge">Chart.js 4.4.0</span>
+                    </div>
+                    <div class="tech-item">
+                        <span class="tech-label">JavaScript</span>
+                        <span class="tech-badge">Vanilla JS</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Architecture -->
+    <section class="about-section">
+        <div class="section-header">
+            <i class="bi bi-diagram-3-fill"></i>
+            <h2>Kiến trúc hệ thống</h2>
+        </div>
+
+        <div class="architecture-grid">
+            <div class="arch-item">
+                <div class="arch-icon"><i class="bi bi-house-door"></i></div>
+                <div class="arch-content">
+                    <h4>main</h4>
+                    <p>Trang chủ, giới thiệu, liên hệ</p>
+                </div>
+            </div>
+            <div class="arch-item">
+                <div class="arch-icon"><i class="bi bi-key"></i></div>
+                <div class="arch-content">
+                    <h4>auth</h4>
+                    <p>Đăng ký, đăng nhập, đăng xuất</p>
+                </div>
+            </div>
+            <div class="arch-item">
+                <div class="arch-icon"><i class="bi bi-person"></i></div>
+                <div class="arch-content">
+                    <h4>account</h4>
+                    <p>Quản lý tài khoản, thông tin cá nhân</p>
+                </div>
+            </div>
+            <div class="arch-item">
+                <div class="arch-icon"><i class="bi bi-bag"></i></div>
+                <div class="arch-content">
+                    <h4>shop</h4>
+                    <p>Danh sách sản phẩm, chi tiết, giỏ hàng</p>
+                </div>
+            </div>
+            <div class="arch-item">
+                <div class="arch-icon"><i class="bi bi-shield-check"></i></div>
+                <div class="arch-content">
+                    <h4>admin</h4>
+                    <p>Quản trị sản phẩm, đơn hàng, người dùng</p>
+                </div>
+            </div>
+            <div class="arch-item">
+                <div class="arch-icon"><i class="bi bi-wallet2"></i></div>
+                <div class="arch-content">
+                    <h4>wallet</h4>
+                    <p>Ví điện tử, nạp tiền, rút tiền</p>
+                </div>
+            </div>
+            <div class="arch-item">
+                <div class="arch-icon"><i class="bi bi-tools"></i></div>
+                <div class="arch-content">
+                    <h4>tools</h4>
+                    <p>Công cụ Facebook, dự báo thời tiết</p>
+                </div>
+            </div>
+            <div class="arch-item">
+                <div class="arch-icon"><i class="bi bi-code-slash"></i></div>
+                <div class="arch-content">
+                    <h4>api</h4>
+                    <p>RESTful API endpoints</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Security -->
+    <section class="about-section">
+        <div class="section-header">
+            <i class="bi bi-shield-lock-fill"></i>
+            <h2>Bảo mật</h2>
+        </div>
+
+        <div class="security-grid">
+            <div class="security-item">
+                <i class="bi bi-shield-check"></i>
+                <span>CSRF Protection với Flask-WTF</span>
+            </div>
+            <div class="security-item">
+                <i class="bi bi-shield-check"></i>
+                <span>Password hashing với Werkzeug Security</span>
+            </div>
+            <div class="security-item">
+                <i class="bi bi-shield-check"></i>
+                <span>Session-based authentication</span>
+            </div>
+            <div class="security-item">
+                <i class="bi bi-shield-check"></i>
+                <span>Login required decorators</span>
+            </div>
+            <div class="security-item">
+                <i class="bi bi-shield-check"></i>
+                <span>Role-based access control (Admin/User)</span>
+            </div>
+            <div class="security-item">
+                <i class="bi bi-shield-check"></i>
+                <span>Secure file upload handling</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Demo Accounts -->
+    <section class="about-section">
+        <div class="section-header">
+            <i class="bi bi-person-badge-fill"></i>
+            <h2>Tài khoản demo</h2>
+        </div>
+
+        <div class="demo-accounts">
+            <div class="demo-card admin">
+                <div class="demo-header">
+                    <span class="demo-badge admin">Admin</span>
+                    <i class="bi bi-shield-fill-check"></i>
+                </div>
+                <div class="demo-credentials">
+                    <div class="credential-item">
+                        <span class="credential-label">Tài khoản</span>
+                        <code class="credential-value">admin</code>
+                    </div>
+                    <div class="credential-item">
+                        <span class="credential-label">Mật khẩu</span>
+                        <code class="credential-value">admin123</code>
+                    </div>
+                </div>
+                <p class="demo-permission">Toàn quyền quản trị hệ thống</p>
+            </div>
+
+            <div class="demo-card user">
+                <div class="demo-header">
+                    <span class="demo-badge user">User</span>
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <div class="demo-credentials">
+                    <div class="credential-item">
+                        <span class="credential-label">Tài khoản</span>
+                        <code class="credential-value">user1</code>
+                    </div>
+                    <div class="credential-item">
+                        <span class="credential-label">Mật khẩu</span>
+                        <code class="credential-value">user123</code>
+                    </div>
+                </div>
+                <p class="demo-permission">Mua hàng, sử dụng tiện ích</p>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

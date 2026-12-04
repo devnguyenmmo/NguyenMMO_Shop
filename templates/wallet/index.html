@@ -1,0 +1,488 @@
+{% extends 'base.html' %}
+
+{% block title %}Ví của tôi{% endblock %}
+
+{% block content %}
+<style>
+.wallet-page .wallet-breadcrumb .breadcrumb {
+    margin-bottom: 0;
+}
+
+.wallet-page .wallet-breadcrumb .breadcrumb-item,
+.wallet-page .wallet-breadcrumb .breadcrumb-item.active,
+.wallet-page .wallet-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+    color: var(--c-fg-muted);
+}
+
+.wallet-page .wallet-breadcrumb .breadcrumb-item a {
+    color: var(--c-fg-soft);
+    text-decoration: none;
+}
+
+.wallet-page .wallet-breadcrumb .breadcrumb-item a:hover {
+    color: var(--c-fg-2);
+}
+
+.wallet-page .wallet-header {
+    background: var(--c-card);
+    color: var(--c-fg-3);
+    padding: 1.75rem;
+    border-radius: 16px;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--c-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.wallet-page .wallet-header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.wallet-page .wallet-header h1 i {
+    width: 46px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    color: var(--c-fg-2);
+    font-size: 1.3rem;
+}
+
+.wallet-page .wallet-header p {
+    margin: 0;
+    color: var(--c-fg-muted);
+    font-size: 0.92rem;
+}
+
+.wallet-page .wallet-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 42px;
+    padding: 0.75rem 1.25rem;
+    border-radius: 10px;
+    background: var(--c-fg-2);
+    border: 1px solid var(--c-fg-2);
+    color: var(--c-surface);
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.wallet-page .wallet-action-btn:hover {
+    background: var(--c-fg-3);
+    border-color: var(--c-fg-3);
+    color: var(--c-surface);
+}
+
+.wallet-page .info-card {
+    height: 100%;
+    padding: 1.4rem;
+    border-radius: 16px;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+}
+
+.wallet-page .info-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    margin-bottom: 1rem;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    color: var(--c-fg-2);
+}
+
+.wallet-page .info-label {
+    font-size: 0.82rem;
+    color: var(--c-fg-muted);
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.wallet-page .info-value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--c-fg-3);
+}
+
+.wallet-page .info-value.balance {
+    color: var(--c-fg-2);
+    font-size: 1.9rem;
+    line-height: 1.15;
+}
+
+.wallet-page .info-sub {
+    margin-top: 0.35rem;
+    color: var(--c-fg-muted);
+    font-size: 0.9rem;
+}
+
+.wallet-page .wallet-meta-list {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.wallet-page .wallet-meta-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.wallet-page .wallet-meta-item:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.wallet-page .wallet-meta-key {
+    color: var(--c-fg-muted);
+    font-size: 0.86rem;
+}
+
+.wallet-page .wallet-meta-value {
+    color: var(--c-fg-3);
+    font-weight: 600;
+    text-align: right;
+    word-break: break-word;
+}
+
+.wallet-page .wallet-meta-value.highlight {
+    color: var(--c-green);
+}
+
+.wallet-page .transactions-card {
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+}
+
+.wallet-page .transactions-card .card-header {
+    background: var(--c-card);
+    border-bottom: 1px solid var(--c-border);
+    padding: 1.15rem 1.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.wallet-page .section-heading {
+    margin: 0;
+    font-weight: 700;
+    color: var(--c-fg-3);
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 1rem;
+}
+
+.wallet-page .section-heading i {
+    color: var(--c-fg-2);
+}
+
+.wallet-page .table-transactions {
+    margin: 0;
+    color: var(--c-fg-2);
+}
+
+.wallet-page .table-transactions thead th {
+    background: var(--c-border);
+    border-bottom: 1px solid var(--c-border-strong);
+    color: var(--c-fg-muted);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.95rem 1rem;
+}
+
+.wallet-page .table-transactions tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    background: transparent;
+    border-bottom: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+}
+
+.wallet-page .table-transactions tbody tr:hover {
+    background: var(--c-border-2);
+}
+
+.wallet-page .transaction-code {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 0.8rem;
+    border-radius: 10px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.25);
+    color: var(--c-fg-2);
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-weight: 700;
+    font-size: 0.88rem;
+}
+
+.wallet-page .description-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 280px;
+    padding: 0.45rem 0.7rem;
+    border-radius: 8px;
+    background: var(--c-border);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-soft);
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+}
+
+.wallet-page .amount-text {
+    font-weight: 700;
+    color: var(--c-green);
+    white-space: nowrap;
+}
+
+.wallet-page .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.8rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.82rem;
+    border: 1px solid transparent;
+}
+
+.wallet-page .status-badge.success {
+    background: rgba(var(--c-green-rgb), 0.12);
+    color: var(--c-green);
+    border-color: rgba(var(--c-green-rgb), 0.22);
+}
+
+.wallet-page .status-badge.pending {
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    color: var(--c-fg-2);
+    border-color: rgba(var(--c-fg2-rgb), 0.22);
+}
+
+.wallet-page .status-badge.danger {
+    background: rgba(var(--c-red-rgb), 0.12);
+    color: var(--c-red);
+    border-color: rgba(var(--c-red-rgb), 0.22);
+}
+
+.wallet-page .status-badge.secondary {
+    background: rgba(132, 142, 156, 0.14);
+    color: var(--c-fg-soft);
+    border-color: rgba(132, 142, 156, 0.22);
+}
+
+.wallet-page .empty-state {
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+    color: var(--c-fg-muted);
+}
+
+.wallet-page .empty-state i {
+    font-size: 4rem;
+    color: var(--c-fg-2);
+    opacity: 0.35;
+    margin-bottom: 1rem;
+}
+
+.wallet-page .empty-state p {
+    margin-bottom: 1.25rem;
+}
+
+.wallet-page .view-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 38px;
+    padding: 0.55rem 0.95rem;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-2);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.wallet-page .view-all-btn:hover {
+    border-color: var(--c-fg-2);
+    color: var(--c-fg-2);
+}
+
+@media (max-width: 767.98px) {
+    .wallet-page .wallet-header {
+        padding: 1.35rem;
+    }
+
+    .wallet-page .wallet-header h1 {
+        font-size: 1.35rem;
+    }
+
+    .wallet-page .info-card {
+        padding: 1.15rem;
+    }
+
+    .wallet-page .info-value.balance {
+        font-size: 1.6rem;
+    }
+
+    .wallet-page .transactions-card .card-header {
+        padding: 1rem 1.1rem;
+    }
+
+    .wallet-page .table-transactions thead th,
+    .wallet-page .table-transactions tbody td {
+        padding: 0.85rem;
+    }
+}
+</style>
+
+<div class="container py-4 wallet-page">
+    <nav aria-label="breadcrumb" class="wallet-breadcrumb mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}">Trang chủ</a></li>
+            <li class="breadcrumb-item active">Ví của tôi</li>
+        </ol>
+    </nav>
+
+    <div class="wallet-header">
+        <div>
+            <h1>
+                <i class="bi bi-wallet2"></i>
+                Ví của tôi
+            </h1>
+            <p>Quản lý số dư và theo dõi các giao dịch nạp tiền gần đây.</p>
+        </div>
+        <a href="{{ url_for('wallet.deposit') }}" class="wallet-action-btn">
+            <i class="bi bi-plus-circle"></i>
+            Nạp tiền
+        </a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <div class="info-card">
+                <div class="info-icon"><i class="bi bi-cash-stack"></i></div>
+                <div class="info-label">Số dư khả dụng</div>
+                <div class="info-value balance">{% if user.is_admin() %}Vô hạn{% else %}{{ user.balance|vn_currency }} VND{% endif %}</div>
+                <div class="info-sub">Sẵn sàng sử dụng cho các đơn hàng trong hệ thống.</div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="info-card">
+                <div class="info-icon"><i class="bi bi-person-vcard"></i></div>
+                <div class="info-label">Thông tin ví</div>
+                <div class="wallet-meta-list">
+                    <div class="wallet-meta-item">
+                        <span class="wallet-meta-key">Tài khoản</span>
+                        <span class="wallet-meta-value">{{ user.username }}</span>
+                    </div>
+                    <div class="wallet-meta-item">
+                        <span class="wallet-meta-key">Email</span>
+                        <span class="wallet-meta-value">{{ user.email }}</span>
+                    </div>
+                    <div class="wallet-meta-item">
+                        <span class="wallet-meta-key">Tổng đã nạp</span>
+                        <span class="wallet-meta-value highlight">{{ total_deposited|vn_currency }} VND</span>
+                    </div>
+                    <div class="wallet-meta-item">
+                        <span class="wallet-meta-key">Tổng đã tiêu</span>
+                        <span class="wallet-meta-value highlight">{{ total_spent|vn_currency }} VND</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="transactions-card">
+        <div class="card-header">
+            <h5 class="section-heading">
+                <i class="bi bi-clock-history"></i>
+                Giao dịch gần đây
+            </h5>
+            <a href="{{ url_for('wallet.history') }}" class="view-all-btn">
+                Xem tất cả
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="card-body p-0">
+            {% if recent_transactions %}
+            <div class="table-responsive">
+                <table class="table table-transactions table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mã GD</th>
+                            <th>Ngày</th>
+                            <th>Nội dung CK</th>
+                            <th class="text-end">Số tiền</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in recent_transactions %}
+                        <tr>
+                            <td><span class="transaction-code">{{ tx.transaction_code }}</span></td>
+                            <td>{{ tx.created_at|vn_datetime_min }}</td>
+                            <td>
+                                <span class="description-chip">{{ tx.description or '—' }}</span>
+                            </td>
+                            <td class="text-end"><span class="amount-text">+{{ tx.amount|vn_currency }}đ</span></td>
+                            <td>
+                                {% if tx.status == 'completed' %}
+                                <span class="status-badge success"><i class="bi bi-check-circle"></i> Thành công</span>
+                                {% elif tx.status == 'pending' %}
+                                <span class="status-badge pending"><i class="bi bi-hourglass-split"></i> Chờ xử lý</span>
+                                {% elif tx.status == 'cancelled' %}
+                                <span class="status-badge danger"><i class="bi bi-x-circle"></i> Đã hủy</span>
+                                {% elif tx.status == 'expired' %}
+                                <span class="status-badge secondary"><i class="bi bi-clock"></i> Hết hạn</span>
+                                {% else %}
+                                <span class="status-badge secondary"><i class="bi bi-dash-circle"></i> {{ tx.status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <p>Chưa có giao dịch nào trong ví.</p>
+                <a href="{{ url_for('wallet.deposit') }}" class="wallet-action-btn">
+                    <i class="bi bi-plus-circle"></i>
+                    Nạp tiền ngay
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1011 @@
+{% extends 'base.html' %}
+
+{% block title %}Lịch sử Check CMT - Admin{% endblock %}
+
+{% block content %}
+<style>
+.admin-check-cmt-page {
+    --bn-canvas: var(--c-bg);
+    --bn-surface: var(--c-card);
+    --bn-surface-2: var(--c-border);
+    --bn-surface-3: var(--c-surface);
+    --bn-yellow: var(--c-fg);
+    --bn-yellow-hover: var(--c-fg-2);
+    --bn-text: var(--c-fg-2);
+    --bn-text-strong: var(--c-white);
+    --bn-muted: var(--c-fg-muted-2);
+    --bn-muted-strong: var(--c-fg-muted);
+    --bn-border: var(--c-border);
+    --bn-green: var(--c-green);
+    --bn-red: var(--c-red);
+    --bn-radius-md: 8px;
+    --bn-radius-lg: 10px;
+    --bn-radius-xl: 14px;
+    --bn-focus: 0 0 0 2px rgba(var(--c-fg-rgb), 0.22);
+    min-height: calc(100vh - 80px);
+    background: var(--c-bg);
+    color: var(--bn-text);
+    padding: 28px 0 56px;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.admin-check-cmt-shell {
+    width: min(1360px, calc(100% - 48px));
+    max-width: 1360px;
+    margin: 0 auto;
+
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    box-sizing: border-box;
+}
+
+.admin-check-cmt-page *,
+.admin-check-cmt-page *::before,
+.admin-check-cmt-page *::after {
+    box-sizing: border-box;
+}
+
+.admin-check-cmt-page .admin-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: var(--bn-surface);
+    color: var(--bn-text-strong);
+    padding: 20px 22px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+    border: 1px solid var(--bn-border);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+}
+
+.admin-check-cmt-page .admin-page-header h2 {
+    font-size: 22px;
+    font-weight: 800;
+    margin: 0 0 4px 0;
+    color: var(--bn-text-strong);
+    letter-spacing: -.01em;
+}
+
+.admin-check-cmt-page .admin-page-header p {
+    margin: 0;
+    color: var(--bn-muted-strong);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.admin-check-cmt-page .header-icon-wrapper {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.28);
+    color: var(--bn-yellow);
+    flex-shrink: 0;
+}
+
+.admin-check-cmt-page .stat-card {
+    background: var(--bn-surface);
+    border-radius: 14px;
+    padding: 18px;
+    border: 1px solid var(--bn-border);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-check-cmt-page .stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.22);
+    color: var(--bn-yellow);
+}
+
+.admin-check-cmt-page .stat-icon-success {
+    background: rgba(var(--c-green-rgb), 0.12);
+    border-color: rgba(var(--c-green-rgb), 0.25);
+    color: var(--bn-green);
+}
+
+.admin-check-cmt-page .stat-icon-secondary {
+    background: rgba(var(--c-red-rgb), 0.10);
+    border-color: rgba(var(--c-red-rgb), 0.22);
+    color: var(--bn-red);
+}
+
+.admin-check-cmt-page .stat-icon-info {
+    background: rgba(96, 165, 250, 0.12);
+    border-color: rgba(96, 165, 250, 0.25);
+    color: #93c5fd;
+}
+
+.admin-check-cmt-page .stat-value {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--bn-text-strong);
+    margin: 0;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    font-family: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.admin-check-cmt-page .stat-label {
+    color: var(--bn-muted-strong);
+    font-size: 12px;
+    font-weight: 600;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.admin-check-cmt-page .filter-card,
+.admin-check-cmt-page .history-table-card,
+.admin-check-cmt-page .detail-card {
+    background: var(--bn-surface);
+    border: 1px solid var(--bn-border);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+}
+
+.admin-check-cmt-page .filter-card {
+    padding: 16px 18px;
+    margin-bottom: 20px;
+}
+
+.admin-check-cmt-page .filter-card .form-control,
+.admin-check-cmt-page .filter-card .form-select {
+    background: var(--bn-canvas);
+    color: var(--bn-text-strong);
+    border: 1px solid var(--bn-border);
+    border-radius: 10px;
+    padding: 0.6rem 0.9rem;
+    min-height: 40px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+}
+
+.admin-check-cmt-page .filter-card .form-control:focus,
+.admin-check-cmt-page .filter-card .form-select:focus {
+    background: var(--bn-canvas);
+    color: var(--bn-text-strong);
+    border-color: rgba(var(--c-fg-rgb), 0.45);
+    box-shadow: var(--bn-focus);
+    outline: none;
+}
+
+.admin-check-cmt-page .filter-card .form-control::placeholder {
+    color: var(--bn-muted);
+}
+
+.admin-check-cmt-page .filter-card label {
+    color: var(--bn-muted-strong);
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.admin-check-cmt-page .btn-apply {
+    background: var(--bn-yellow);
+    color: var(--c-surface);
+    border: 1px solid var(--bn-yellow);
+    border-radius: 10px;
+    padding: 0.6rem 1.2rem;
+    font-weight: 800;
+    font-size: 13px;
+    transition: background-color .16s ease, transform .16s ease;
+}
+
+.admin-check-cmt-page .btn-apply:hover {
+    background: var(--bn-yellow-hover);
+    border-color: var(--bn-yellow-hover);
+    color: var(--c-surface);
+    transform: translateY(-1px);
+}
+
+.admin-check-cmt-page .btn-apply:focus {
+    outline: none;
+    box-shadow: var(--bn-focus);
+}
+
+.admin-check-cmt-page .btn-reset {
+    background: transparent;
+    color: var(--bn-text);
+    border: 1px solid var(--bn-border);
+    border-radius: 10px;
+    padding: 0.6rem 1rem;
+    font-weight: 700;
+    font-size: 13px;
+    transition: background-color .16s ease, color .16s ease, border-color .16s ease;
+}
+
+.admin-check-cmt-page .btn-reset:hover {
+    background: var(--bn-surface-3);
+    color: var(--bn-text-strong);
+    border-color: var(--bn-border);
+}
+
+.admin-check-cmt-page .history-table-card {
+    overflow: hidden;
+}
+
+.admin-check-cmt-page .history-table-card .table-responsive {
+    background: var(--bn-canvas);
+    border-radius: 14px;
+    overflow: auto;
+    border: 1px solid var(--bn-border);
+    margin: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.admin-check-cmt-page .history-table {
+    width: 100%;
+    min-width: 1000px;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--bn-canvas);
+    color: var(--bn-text);
+    margin: 0;
+    font-family: inherit;
+}
+
+.admin-check-cmt-page .history-table thead th {
+    background: var(--bn-surface-3);
+    color: #aeb6c2;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    padding: 14px;
+    border-bottom: 1px solid var(--bn-border);
+    white-space: nowrap;
+    text-align: left;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.admin-check-cmt-page .history-table tbody td {
+    padding: 13px 14px;
+    color: var(--bn-text);
+    font-size: 13px;
+    font-weight: 600;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--bn-border);
+    background: var(--bn-canvas);
+    transition: background-color .16s ease;
+}
+
+.admin-check-cmt-page .history-table tbody tr:hover td {
+    background: rgba(var(--c-border-rgb), 0.55);
+}
+
+.admin-check-cmt-page .history-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* Centered columns for admin history-table (STT auto, Người dùng left, các cột số canh giữa) */
+.admin-check-cmt-page .history-table thead th:nth-child(1),
+.admin-check-cmt-page .history-table tbody td:nth-child(1),
+.admin-check-cmt-page .history-table thead th:nth-child(3),
+.admin-check-cmt-page .history-table tbody td:nth-child(3),
+.admin-check-cmt-page .history-table thead th:nth-child(4),
+.admin-check-cmt-page .history-table tbody td:nth-child(4),
+.admin-check-cmt-page .history-table thead th:nth-child(5),
+.admin-check-cmt-page .history-table tbody td:nth-child(5),
+.admin-check-cmt-page .history-table thead th:nth-child(6),
+.admin-check-cmt-page .history-table tbody td:nth-child(6),
+.admin-check-cmt-page .history-table thead th:nth-child(8),
+.admin-check-cmt-page .history-table tbody td:nth-child(8) {
+    text-align: center;
+}
+
+.admin-check-cmt-page .session-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 96px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(var(--c-fg-rgb), 0.22);
+    background: rgba(var(--c-fg-rgb), 0.08);
+    color: var(--bn-yellow);
+    font-family: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+}
+
+.admin-check-cmt-page .user-link {
+    color: var(--bn-text-strong);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 13px;
+    transition: color .16s ease;
+}
+
+.admin-check-cmt-page .user-link:hover {
+    color: var(--bn-yellow);
+}
+
+.admin-check-cmt-page .user-subtext {
+    margin-top: 2px;
+    color: var(--bn-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.admin-check-cmt-page .user-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 60px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid var(--bn-border);
+    background: var(--bn-surface-3);
+    color: var(--bn-muted-strong);
+    font-family: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-check-cmt-page .count-badge,
+.admin-check-cmt-page .status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    border: 1px solid transparent;
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+}
+
+.admin-check-cmt-page .count-badge-total {
+    color: var(--bn-yellow);
+    background: rgba(var(--c-fg-rgb), 0.10);
+    border-color: rgba(var(--c-fg-rgb), 0.22);
+}
+
+.admin-check-cmt-page .count-badge-success {
+    color: var(--bn-green);
+    background: rgba(var(--c-green-rgb), 0.10);
+    border-color: rgba(var(--c-green-rgb), 0.24);
+}
+
+.admin-check-cmt-page .count-badge-hidden {
+    color: var(--bn-red);
+    background: rgba(var(--c-red-rgb), 0.10);
+    border-color: rgba(var(--c-red-rgb), 0.24);
+}
+
+.admin-check-cmt-page .count-badge-error {
+    color: var(--bn-muted-strong);
+    background: rgba(112, 122, 138, 0.10);
+    border-color: rgba(112, 122, 138, 0.24);
+}
+
+.admin-check-cmt-page .time-subtext {
+    margin-top: 2px;
+    color: var(--bn-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.admin-check-cmt-page .btn-view-detail {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 84px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(var(--c-fg-rgb), 0.30);
+    background: rgba(var(--c-fg-rgb), 0.06);
+    color: var(--bn-yellow);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+    font-family: inherit;
+}
+
+.admin-check-cmt-page .btn-view-detail:hover {
+    background: var(--bn-yellow);
+    border-color: var(--bn-yellow);
+    color: var(--c-surface);
+    transform: translateY(-1px);
+}
+
+.admin-check-cmt-page .btn-view-detail:focus,
+.admin-check-cmt-page .btn-view-detail:focus-visible {
+    outline: none;
+    box-shadow: var(--bn-focus);
+}
+
+/* Session detail modal is outside .admin-check-cmt-page, so scope it by modal ID. */
+#sessionDetailModal {
+    --detail-canvas: var(--c-bg);
+    --detail-surface: var(--c-card);
+    --detail-border: var(--c-border);
+    --detail-yellow: var(--c-fg);
+    --detail-yellow-hover: var(--c-fg-2);
+    --detail-text: var(--c-fg-2);
+    --detail-muted: var(--c-fg-muted-2);
+    --detail-green: var(--c-green);
+    --detail-red: var(--c-red);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+#sessionDetailModal .detail-modal-dialog {
+    width: calc(100% - 32px);
+    max-width: 1140px;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+#sessionDetailModal .modal-content.detail-card {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--detail-text);
+    background: var(--detail-canvas);
+    border: 1px solid var(--detail-border);
+    border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+#sessionDetailModal .detail-card .modal-header {
+    min-width: 0;
+    padding: 16px 20px;
+    background: var(--detail-canvas);
+    border-bottom: 1px solid var(--detail-border);
+}
+
+#sessionDetailModal .detail-card .modal-title {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-right: 12px;
+    color: var(--detail-text);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#sessionDetailModal .detail-card .modal-title i {
+    flex-shrink: 0;
+    margin-right: 2px !important;
+    color: var(--detail-yellow);
+}
+
+#sessionDetailModal #detailSessionId {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 2px 8px;
+    color: var(--detail-yellow);
+    background: rgba(var(--c-fg-rgb), 0.1);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.18);
+    border-radius: 999px;
+    font-size: 13px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#sessionDetailModal .detail-card .btn-close-white {
+    flex-shrink: 0;
+    opacity: 0.68;
+    filter: invert(1) grayscale(100%) brightness(180%);
+    transition: opacity .15s ease;
+}
+
+#sessionDetailModal .detail-card .btn-close-white:hover,
+#sessionDetailModal .detail-card .btn-close-white:focus {
+    opacity: 1;
+}
+
+#sessionDetailModal .detail-card .modal-body {
+    min-width: 0;
+    padding: 20px;
+    background: var(--detail-canvas);
+    scrollbar-width: thin;
+    scrollbar-color: var(--detail-border) var(--detail-canvas);
+}
+
+#sessionDetailModal .detail-card .modal-body::-webkit-scrollbar {
+    width: 8px;
+}
+
+#sessionDetailModal .detail-card .modal-body::-webkit-scrollbar-track {
+    background: var(--detail-canvas);
+}
+
+#sessionDetailModal .detail-card .modal-body::-webkit-scrollbar-thumb {
+    background: var(--detail-border);
+    border: 2px solid var(--detail-canvas);
+    border-radius: 999px;
+}
+
+#sessionDetailModal .detail-card .modal-body::-webkit-scrollbar-thumb:hover {
+    background: var(--c-border-strong);
+}
+
+#sessionDetailModal .detail-list {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#sessionDetailModal .detail-row {
+    min-width: 0;
+    padding: 14px;
+    color: var(--detail-text);
+    background: var(--detail-surface);
+    border: 1px solid var(--detail-border);
+    border-radius: 12px;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+#sessionDetailModal .detail-row:hover {
+    background: var(--c-surface-2);
+    border-color: rgba(var(--c-fg-rgb), 0.22);
+}
+
+#sessionDetailModal .detail-row-top {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+#sessionDetailModal .session-code {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    overflow: hidden;
+    padding: 4px 8px;
+    color: var(--detail-yellow);
+    background: rgba(var(--c-fg-rgb), 0.1);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.18);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#sessionDetailModal .count-badge {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+#sessionDetailModal .count-badge-success {
+    color: var(--detail-green);
+    background: rgba(var(--c-green-rgb), 0.1);
+    border-color: rgba(var(--c-green-rgb), 0.2);
+}
+
+#sessionDetailModal .count-badge-hidden,
+#sessionDetailModal .count-badge-error {
+    color: var(--detail-red);
+    background: rgba(var(--c-red-rgb), 0.1);
+    border-color: rgba(var(--c-red-rgb), 0.2);
+}
+
+#sessionDetailModal .detail-url {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 8px 10px;
+    color: var(--detail-yellow);
+    background: var(--detail-canvas);
+    border: 1px solid var(--detail-border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color .15s ease, border-color .15s ease;
+}
+
+#sessionDetailModal .detail-url:hover,
+#sessionDetailModal .detail-url:focus {
+    color: var(--detail-yellow-hover);
+    border-color: rgba(var(--c-fg-rgb), 0.28);
+}
+
+#sessionDetailModal .detail-text {
+    overflow-wrap: anywhere;
+    color: var(--detail-text);
+    font-size: 14px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+#sessionDetailModal .time-subtext {
+    margin-top: 10px;
+    padding-top: 10px;
+    color: var(--detail-muted);
+    border-top: 1px solid var(--detail-border);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+#sessionDetailModal .loading-state,
+#sessionDetailModal .empty-state {
+    padding: 38px 16px;
+    color: var(--detail-muted);
+    background: var(--detail-surface);
+    border: 1px solid var(--detail-border);
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+}
+
+.admin-check-cmt-page .loading-state,
+.admin-check-cmt-page .empty-state {
+    text-align: center;
+    padding: 38px 16px;
+    color: var(--bn-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.admin-check-cmt-page .empty-state {
+    color: var(--bn-muted);
+    background: var(--bn-canvas) !important;
+}
+
+/* Neutralize Bootstrap row negative margins inside shell */
+.admin-check-cmt-shell > .row {
+    margin-left: 0;
+    margin-right: 0;
+}
+.admin-check-cmt-shell > .row > [class*="col-"] {
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+/* Responsive */
+@media (max-width: 991.98px) {
+    .admin-check-cmt-page .admin-page-header {
+        padding: 16px;
+    }
+
+    .admin-check-cmt-page .admin-page-header h2 {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    #sessionDetailModal .detail-modal-dialog {
+        width: calc(100% - 16px);
+        margin: 8px auto;
+    }
+
+    #sessionDetailModal .detail-card .modal-header,
+    #sessionDetailModal .detail-card .modal-body {
+        padding: 14px;
+    }
+
+    #sessionDetailModal .detail-card .modal-title {
+        font-size: 15px;
+    }
+
+    #sessionDetailModal .detail-row {
+        padding: 12px;
+    }
+}
+</style>
+
+<div class="admin-check-cmt-page">
+    <div class="admin-check-cmt-shell">
+        <div class="admin-page-header d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3">
+            <div>
+                <h2>Lịch sử Check CMT</h2>
+                <p>Admin có thể xem toàn bộ lịch sử check comment của tất cả user.</p>
+            </div>
+            <div class="header-icon-wrapper">
+                <i class="bi bi-chat-dots"></i>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="bi bi-collection"></i></div>
+                    <div class="stat-value" id="statTotalSessions">0</div>
+                    <div class="stat-label">Tổng session</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-info"><i class="bi bi-list-ol"></i></div>
+                    <div class="stat-value" id="statTotalLinks">0</div>
+                    <div class="stat-label">Tổng link đã check</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-success"><i class="bi bi-check-circle"></i></div>
+                    <div class="stat-value" id="statTotalHien">0</div>
+                    <div class="stat-label">Tổng Hiện</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-secondary"><i class="bi bi-eye-slash"></i></div>
+                    <div class="stat-value" id="statTotalAn">0</div>
+                    <div class="stat-label">Tổng Ẩn</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-card">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-3">
+                    <label for="fromDate">Từ ngày</label>
+                    <input type="date" id="fromDate" class="form-control">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="toDate">Đến ngày</label>
+                    <input type="date" id="toDate" class="form-control">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="userIdInput">User ID</label>
+                    <input type="number" id="userIdInput" class="form-control" placeholder="Ví dụ: 1">
+                </div>
+                <div class="col-12 col-md-3 d-flex gap-2">
+                    <button type="button" class="btn btn-apply flex-fill" id="applyFilterBtn"><i class="bi bi-funnel me-1"></i>Lọc dữ liệu</button>
+                    <button type="button" class="btn btn-reset" id="resetFilterBtn" title="Đặt lại bộ lọc"><i class="bi bi-arrow-counterclockwise"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="history-table-card">
+            <div class="table-responsive">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Session</th>
+                            <th>Người dùng</th>
+                            <th>Tổng link</th>
+                            <th>Hiện</th>
+                            <th>Ẩn</th>
+                            <th>Lỗi</th>
+                            <th>Thời gian</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr>
+                            <td colspan="8" class="loading-state">Đang tải dữ liệu...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="sessionDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable detail-modal-dialog">
+        <div class="modal-content detail-card">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-clock-history me-2"></i>Chi tiết session <span id="detailSessionId"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="sessionDetailBody" class="detail-list">
+                    <div class="loading-state">Đang tải chi tiết...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const historyTableBody = document.getElementById('historyTableBody');
+    const fromDate = document.getElementById('fromDate');
+    const toDate = document.getElementById('toDate');
+    const userIdInput = document.getElementById('userIdInput');
+    const applyFilterBtn = document.getElementById('applyFilterBtn');
+    const resetFilterBtn = document.getElementById('resetFilterBtn');
+    const detailSessionId = document.getElementById('detailSessionId');
+    const sessionDetailBody = document.getElementById('sessionDetailBody');
+    const sessionDetailModalEl = document.getElementById('sessionDetailModal');
+    const detailModal = (sessionDetailModalEl && window.bootstrap) ? new bootstrap.Modal(sessionDetailModalEl) : null;
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function setStats(sessions) {
+        const totals = sessions.reduce((acc, item) => {
+            acc.sessions += 1;
+            acc.total += Number(item.total || 0);
+            acc.hien += Number(item.hien_count || 0);
+            acc.an += Number(item.an_count || 0);
+            acc.loi += Math.max(0, Number(item.total || 0) - Number(item.hien_count || 0) - Number(item.an_count || 0));
+            return acc;
+        }, { sessions: 0, total: 0, hien: 0, an: 0, loi: 0 });
+
+        document.getElementById('statTotalSessions').textContent = totals.sessions.toLocaleString('vi-VN');
+        document.getElementById('statTotalLinks').textContent = totals.total.toLocaleString('vi-VN');
+        document.getElementById('statTotalHien').textContent = totals.hien.toLocaleString('vi-VN');
+        document.getElementById('statTotalAn').textContent = totals.an.toLocaleString('vi-VN');
+    }
+
+    function renderTable(sessions) {
+        setStats(sessions);
+
+        if (!sessions.length) {
+            historyTableBody.innerHTML = '<tr><td colspan="8" class="empty-state">Không có lịch sử check phù hợp.</td></tr>';
+            return;
+        }
+
+        historyTableBody.innerHTML = sessions.map(item => {
+            const total = Number(item.total || 0);
+            const hien = Number(item.hien_count || 0);
+            const an = Number(item.an_count || 0);
+            const loi = Math.max(0, total - hien - an);
+            return `
+                <tr>
+                    <td><span class="session-code">${escapeHtml(item.session_id || '')}</span></td>
+                    <td>
+                        <div><a class="user-link" href="/admin/users/${Number(item.user_id || 0)}">${escapeHtml(item.username || ('User ' + item.user_id))}</a></div>
+                        <div class="user-subtext"><span class="user-code">ID ${escapeHtml(item.user_id || '')}</span></div>
+                    </td>
+                    <td><span class="count-badge count-badge-total">${total.toLocaleString('vi-VN')}</span></td>
+                    <td><span class="count-badge count-badge-success">${hien.toLocaleString('vi-VN')}</span></td>
+                    <td><span class="count-badge count-badge-hidden">${an.toLocaleString('vi-VN')}</span></td>
+                    <td><span class="count-badge count-badge-error">${loi.toLocaleString('vi-VN')}</span></td>
+                    <td>
+                        <div title="${escapeHtml(item.checked_at_iso || '')}">${escapeHtml(item.checked_at || '')}</div>
+                        <div class="time-subtext">Lần check gần nhất</div>
+                    </td>
+                    <td>
+                        <button type="button" class="btn btn-view-detail" data-session-id="${escapeHtml(item.session_id || '')}">
+                            <i class="bi bi-eye"></i> Xem
+                        </button>
+                    </td>
+                </tr>`;
+        }).join('');
+    }
+
+    async function loadSessions() {
+        historyTableBody.innerHTML = '<tr><td colspan="8" class="loading-state">Đang tải dữ liệu...</td></tr>';
+        const params = new URLSearchParams();
+        if (fromDate.value) params.set('from_date', fromDate.value);
+        if (toDate.value) params.set('to_date', toDate.value);
+        if (userIdInput.value.trim()) params.set('user_id', userIdInput.value.trim());
+
+        const res = await fetch('/tools/api/check-cmt/admin/stats?' + params.toString());
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || 'Không thể tải lịch sử check CMT');
+        }
+        renderTable(Array.isArray(data.sessions) ? data.sessions : []);
+    }
+
+    async function loadSessionDetails(sessionId) {
+        if (!sessionId) return;
+        detailSessionId.textContent = sessionId;
+        sessionDetailBody.innerHTML = '<div class="loading-state">Đang tải chi tiết...</div>';
+        detailModal && detailModal.show();
+
+        const res = await fetch('/tools/api/check-cmt/admin/history/details/' + encodeURIComponent(sessionId));
+        const data = await res.json();
+        if (!res.ok) {
+            sessionDetailBody.innerHTML = `<div class="empty-state">${escapeHtml(data.error || 'Không thể tải chi tiết session')}</div>`;
+            return;
+        }
+
+        const details = Array.isArray(data.details) ? data.details : [];
+        if (!details.length) {
+            sessionDetailBody.innerHTML = '<div class="empty-state">Session này chưa có dữ liệu.</div>';
+            return;
+        }
+
+        sessionDetailBody.innerHTML = details.map(item => `
+            <div class="detail-row">
+                <div class="detail-row-top">
+                    <span class="session-code">#${escapeHtml(item.id || '')}</span>
+                    <span class="count-badge ${item.status === 'Hiện' ? 'count-badge-success' : (item.status === 'Ẩn' ? 'count-badge-hidden' : 'count-badge-error')}">${escapeHtml(item.status || 'Không có')}</span>
+                </div>
+                <div class="mb-2"><a href="${escapeHtml(item.url || '#')}" class="detail-url" target="_blank" rel="noopener">${escapeHtml(item.url || 'Không có link')}</a></div>
+                <div class="detail-text mb-2">${escapeHtml(item.result || 'Không có nội dung')}</div>
+                <div class="time-subtext">Comment time: ${escapeHtml(item.comment_time || 'Không có')} · Checked at: <span title="${escapeHtml(item.checked_at_iso || '')}">${escapeHtml(item.checked_at || 'Không có')}</span></div>
+            </div>`).join('');
+    }
+
+    applyFilterBtn?.addEventListener('click', () => {
+        loadSessions().catch(error => {
+            historyTableBody.innerHTML = `<tr><td colspan="8" class="empty-state">${escapeHtml(error.message || 'Đã có lỗi xảy ra')}</td></tr>`;
+        });
+    });
+
+    resetFilterBtn?.addEventListener('click', () => {
+        fromDate.value = '';
+        toDate.value = '';
+        userIdInput.value = '';
+        loadSessions().catch(error => {
+            historyTableBody.innerHTML = `<tr><td colspan="8" class="empty-state">${escapeHtml(error.message || 'Đã có lỗi xảy ra')}</td></tr>`;
+        });
+    });
+
+    historyTableBody?.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-session-id]');
+        if (!button) return;
+        loadSessionDetails(button.getAttribute('data-session-id'));
+    });
+
+    loadSessions().catch(error => {
+        historyTableBody.innerHTML = `<tr><td colspan="8" class="empty-state">${escapeHtml(error.message || 'Đã có lỗi xảy ra')}</td></tr>`;
+    });
+});
+</script>
+{% endblock %}

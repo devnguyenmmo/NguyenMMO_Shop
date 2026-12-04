@@ -1,0 +1,1078 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý tool{% endblock %}
+
+{% block content %}
+<style>
+.tools-management-page {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+}
+
+.tools-management-hero {
+    background: linear-gradient(135deg, var(--c-surface) 0%, var(--c-bg) 100%);
+    border: 1px solid var(--c-border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 20px;
+    color: var(--c-fg-2);
+}
+
+.tools-management-hero h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 0 0 8px;
+}
+
+.tools-management-hero p {
+    color: var(--c-fg-muted);
+    margin: 0;
+}
+
+.tools-management-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+}
+
+.tool-admin-manage-card {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: 18px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tool-admin-manage-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.tool-admin-manage-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    color: var(--c-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex: 0 0 auto;
+}
+
+.tool-admin-manage-title {
+    font-weight: 700;
+    color: var(--c-fg-2);
+    margin-bottom: 2px;
+}
+
+.tool-admin-manage-desc {
+    color: var(--c-fg-muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.tool-admin-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid rgba(234, 236, 239, 0.08);
+    border-radius: 14px;
+    background: rgba(var(--c-card-rgb), 0.92);
+}
+
+.tool-admin-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--c-fg-soft);
+}
+
+.tool-admin-status.is-enabled { color: var(--c-green); }
+.tool-admin-status.is-disabled { color: var(--c-red); }
+
+.tool-admin-form { margin: 0; }
+
+.tool-admin-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 88px;
+    border: 1px solid rgba(234, 236, 239, 0.12);
+    border-radius: 999px;
+    background: var(--c-border);
+    color: var(--c-fg-2);
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.tool-admin-toggle:hover {
+    background: var(--c-border-strong);
+    border-color: rgba(var(--c-fg-rgb), 0.35);
+    color: var(--c-white);
+}
+
+.tool-admin-toggle.is-enable-action {
+    background: rgba(var(--c-green-rgb), 0.14);
+    border-color: rgba(var(--c-green-rgb), 0.35);
+    color: var(--c-green);
+}
+
+.tool-admin-toggle.is-enable-action:hover {
+    background: rgba(var(--c-green-rgb), 0.2);
+    border-color: rgba(var(--c-green-rgb), 0.5);
+    color: #52d9a0;
+}
+
+.tool-admin-toggle.is-disable-action {
+    background: rgba(var(--c-red-rgb), 0.12);
+    border-color: rgba(var(--c-red-rgb), 0.3);
+    color: var(--c-red);
+}
+
+.tool-admin-toggle.is-disable-action:hover {
+    background: rgba(var(--c-red-rgb), 0.18);
+    border-color: rgba(var(--c-red-rgb), 0.45);
+    color: #ff6b81;
+}
+
+.tool-admin-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.tool-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-border);
+    color: var(--c-fg-muted);
+    white-space: nowrap;
+}
+.tool-badge i { font-size: 11px; }
+.tool-badge.is-green {
+    border-color: rgba(var(--c-green-rgb),.3);
+    background: rgba(var(--c-green-rgb),.08);
+    color: var(--c-green);
+}
+.tool-badge.is-red {
+    border-color: rgba(var(--c-red-rgb),.3);
+    background: rgba(var(--c-red-rgb),.08);
+    color: var(--c-red);
+}
+.tool-badge.is-yellow {
+    border-color: rgba(var(--c-fg-rgb),.3);
+    background: rgba(var(--c-fg-rgb),.06);
+    color: var(--c-fg);
+}
+.tool-badge.is-blue {
+    border-color: rgba(53,153,255,.3);
+    background: rgba(53,153,255,.08);
+    color: #3599ff;
+}
+
+.tool-admin-manage-links {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tool-admin-manage-links a {
+    font-size: 12px;
+    color: var(--c-fg);
+    text-decoration: none;
+    border: 1px solid rgba(var(--c-fg-rgb),0.22);
+    background: rgba(var(--c-fg-rgb),0.08);
+    padding: 6px 10px;
+    border-radius: 999px;
+}
+
+.tool-admin-manage-links a:hover {
+    background: rgba(var(--c-fg-rgb),0.14);
+}
+
+.tools-access-card {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    color: var(--c-fg-2);
+}
+.tools-access-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--c-border);
+}
+.tools-access-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0;
+}
+.tools-access-heading i { color: var(--c-fg); }
+.tools-access-form { width: 100%; }
+.tools-access-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.tools-access-section,
+.tools-access-field {
+    min-width: 0;
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    background: var(--c-card);
+}
+.tools-access-section {
+    padding: 18px;
+}
+.tools-access-section-header { margin-bottom: 16px; }
+.tools-access-section-title {
+    margin: 0 0 6px;
+    color: var(--c-fg-3);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+.tools-access-section-title i { color: var(--c-fg); font-size: 13px; }
+.tools-access-section-description {
+    margin: 0;
+    color: var(--c-fg-muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+.tools-access-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+.tools-access-field {
+    padding: 17px;
+    background: var(--c-surface);
+}
+.tools-access-label {
+    display: block;
+    margin: 0;
+    color: var(--c-fg-3);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+.tools-access-input {
+    display: block;
+    width: 100%;
+    height: 46px;
+    margin-top: 10px;
+    padding: 0 13px;
+    border: 1px solid var(--c-border-strong);
+    border-radius: 11px;
+    outline: none;
+    background: var(--c-surface);
+    color: var(--c-fg-2);
+    font-size: 14px;
+    line-height: 46px;
+    color-scheme: dark;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+.tools-access-input:focus {
+    border-color: var(--c-fg);
+    box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.12);
+    background: var(--c-card);
+}
+.tools-access-help {
+    margin-top: 8px;
+    color: var(--c-fg-muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.tools-access-mode-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    min-width: 0;
+    padding: 20px;
+    cursor: pointer;
+    border: 1px solid rgba(var(--c-fg-rgb), 0.28);
+    border-radius: 14px;
+    background: rgba(var(--c-fg-rgb), 0.045);
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.tools-access-mode-card:hover {
+    border-color: rgba(var(--c-fg-rgb), 0.45);
+    background: rgba(var(--c-fg-rgb), 0.07);
+}
+.tools-access-mode-copy { min-width: 0; }
+.tools-access-mode-title {
+    display: block;
+    color: var(--c-fg-3);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+.tools-access-mode-card .tools-access-help { margin-top: 8px; }
+.tools-access-chip-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+.tools-access-chip-shell {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+}
+.tools-access-chip-shell .tools-access-chip {
+    flex: 1 1 auto;
+    padding-right: 46px;
+}
+.tools-access-chip-remove {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: 1px solid rgba(var(--c-red-rgb), 0.28);
+    background: rgba(var(--c-red-rgb), 0.1);
+    color: var(--c-red);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 3;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+.tools-access-chip-remove:hover {
+    background: rgba(var(--c-red-rgb), 0.22);
+    border-color: rgba(var(--c-red-rgb), 0.55);
+    transform: scale(1.05);
+}
+.tools-vip-scope-bar {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--c-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.tools-vip-scope-hint {
+    color: var(--c-fg-muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.tools-vip-scope-controls {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+.tools-vip-scope-select {
+    margin-top: 0 !important;
+    width: auto !important;
+    min-width: 210px;
+    height: 40px !important;
+    line-height: 1.2 !important;
+    font-size: 13px !important;
+    padding: 0 32px 0 12px !important;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%23848e9c' d='M1.2 1.2L6 6l4.8-4.8'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 10px;
+}
+.tools-vip-scope-add-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-surface);
+    color: var(--c-fg-2);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+.tools-vip-scope-add-btn:hover {
+    border-color: var(--c-fg);
+    background: var(--c-card);
+    color: var(--c-fg);
+}
+.tools-vip-scope-empty {
+    padding: 14px 16px;
+    border: 1px dashed var(--c-border-strong);
+    border-radius: 12px;
+    color: var(--c-fg-muted);
+    font-size: 13px;
+    background: var(--c-surface);
+}
+.tools-access-chip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 17px;
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    background: var(--c-surface);
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.tools-access-chip:hover {
+    border-color: rgba(var(--c-fg-rgb), 0.45);
+    background: var(--c-border);
+}
+.tools-access-chip.is-on {
+    border-color: rgba(var(--c-fg-rgb), 0.28);
+    background: rgba(var(--c-fg-rgb), 0.045);
+}
+.tools-access-chip-copy { min-width: 0; }
+.tools-access-chip-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--c-fg-3);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+.tools-access-chip-icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    border-radius: 9px;
+    background: rgba(var(--c-fg-rgb), 0.1);
+    color: var(--c-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+}
+.tools-access-chip-state {
+    display: block;
+    margin-top: 8px;
+    color: var(--c-red);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+.tools-access-chip.is-on .tools-access-chip-state { color: var(--c-green); }
+.tools-access-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 2px;
+}
+.tools-access-switch {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: 46px;
+    height: 26px;
+}
+.tools-access-switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+}
+.tools-access-slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--c-border-strong);
+    transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+.tools-access-slider::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--c-fg-2);
+    transition: transform 0.18s ease, background-color 0.18s ease;
+}
+.tools-access-switch input:checked + .tools-access-slider { background: var(--c-fg); }
+.tools-access-switch input:checked + .tools-access-slider::after {
+    transform: translateX(20px);
+    background: var(--c-surface);
+}
+.tools-access-switch input:focus-visible + .tools-access-slider {
+    box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.22);
+}
+.tools-access-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 0 26px;
+    border: 0;
+    border-radius: 11px;
+    background: var(--c-fg);
+    color: var(--c-surface);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.18s ease, transform 0.08s ease;
+}
+.tools-access-save:hover { background: var(--c-fg-2); color: var(--c-surface); }
+.tools-access-save:active { transform: translateY(1px); }
+.tools-access-save:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.2);
+}
+@media (max-width: 1099.98px) {
+    .tools-access-chip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+    .tool-admin-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .tool-admin-toggle { width: 100%; }
+    .tools-access-head {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .tools-access-grid,
+    .tools-access-chip-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 575.98px) {
+    .tools-access-section,
+    .tools-access-field,
+    .tools-access-chip { padding: 16px; border-radius: 14px; }
+    .tools-access-actions,
+    .tools-access-save { width: 100%; }
+}
+.tools-vip-add-form { display: grid; grid-template-columns: minmax(180px, 1.4fr) minmax(150px, 1fr) 120px auto; gap: 10px; align-items: end; }
+.tools-vip-add-form .tools-access-input {
+    width: 100%; margin-top: 0; height: 42px; line-height: 1.2; font-size: 13px;
+    padding: 0 12px; color-scheme: dark;
+}
+.tools-vip-add-form select.tools-access-input {
+    appearance: none; -webkit-appearance: none;
+    padding-right: 32px; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%23848e9c' d='M1.2 1.2L6 6l4.8-4.8'/></svg>");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 10px;
+}
+.tools-vip-add-form .tools-access-save { min-height: 42px; height: 42px; padding: 0 16px; font-size: 13px; white-space: nowrap; }
+.tools-vip-add-form .tools-access-save i { font-size: 14px; line-height: 1; margin: 0; }
+.tools-vip-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tools-vip-label { font-size: 11px; font-weight: 700; color: var(--c-fg-muted); text-transform: uppercase; letter-spacing: .04em; }
+.tools-vip-username-wrap { position: relative; width: 100%; }
+.tools-vip-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
+.tools-vip-table th { padding: 8px 8px; color: var(--c-fg-muted); font-weight: 600; text-align: left; border-bottom: 1px solid var(--c-border); }
+.tools-vip-table td { padding: 10px 8px; border-bottom: 1px solid rgba(var(--c-border-rgb),.6); vertical-align: middle; }
+.tools-vip-table .vip-user { color: var(--c-fg-2); font-weight: 600; }
+.tools-vip-table .vip-tool { color: var(--c-fg-muted); }
+.tools-vip-table .vip-date { color: var(--c-fg-muted); font-size: 12px; white-space: nowrap; }
+.tools-vip-table .vip-exp { color: var(--c-green); font-size: 12px; white-space: nowrap; }
+.tools-vip-table tr.is-expired { opacity: .72; }
+.tools-vip-table tr.is-expired .vip-exp { color: var(--c-red); }
+.tools-vip-table .vip-actions { text-align: right; }
+.tools-vip-empty { color: var(--c-fg-muted); font-size: 13px; margin: 14px 0 0; }
+@media (max-width: 767.98px) { .tools-vip-add-form { grid-template-columns: 1fr 1fr; } .tools-vip-add-form .tools-access-save { grid-column: 1 / -1; width: 100%; } }
+@media (max-width: 480px) { .tools-vip-add-form { grid-template-columns: 1fr; } }
+.tools-vip-suggest {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+    background: var(--c-card); border: 1px solid var(--c-border-strong); border-radius: 10px;
+    overflow-y: auto; z-index: 20; display: none; max-height: 220px;
+    box-shadow: 0 12px 24px rgba(0,0,0,.35);
+}
+.tools-vip-suggest.is-open { display: block; }
+.tools-vip-suggest-item {
+    padding: 9px 12px; font-size: 13px; color: var(--c-fg-2); cursor: pointer;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tools-vip-suggest-item:hover, .tools-vip-suggest-item.is-active { background: var(--c-border); }
+.tools-vip-suggest-item i { color: var(--c-fg-muted); font-size: 11px; }
+.tools-vip-suggest-empty { padding: 10px 12px; font-size: 12.5px; color: var(--c-fg-muted); }
+.tools-vip-remove-btn {
+    background: rgba(var(--c-red-rgb), 0.12);
+    border: 1px solid rgba(var(--c-red-rgb), 0.3);
+    color: var(--c-red);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.tools-vip-remove-btn:hover {
+    background: rgba(var(--c-red-rgb), 0.18);
+    border-color: rgba(var(--c-red-rgb), 0.45);
+    color: #ff6b81;
+}
+.tools-management-page.container {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+}
+.tools-access-field .number-stepper {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+}
+.tools-access-field .number-stepper > .tools-access-input {
+    margin-top: 0;
+}
+.tools-management-page .tool-admin-manage-icon,
+.tools-management-page .tools-access-chip-icon {
+    color: var(--c-fg) !important;
+}
+.tools-management-page .tool-admin-status.is-enabled,
+.tools-management-page .tools-access-chip.is-on .tools-access-chip-state,
+.tools-management-page .tools-access-chip.is-on .tools-access-chip-state-text,
+.tools-management-page .tool-badge.is-green {
+    color: var(--c-green) !important;
+}
+.tools-management-page .tool-admin-status.is-disabled,
+.tools-management-page .tools-access-chip-state,
+.tools-management-page .tools-access-chip-state-text,
+.tools-management-page .tool-badge.is-red {
+    color: var(--c-red) !important;
+}
+.tools-management-page .tool-badge.is-yellow {
+    color: var(--c-fg) !important;
+}
+.tools-management-page .tool-badge.is-blue {
+    color: #3599ff !important;
+}
+.tools-management-page .tools-vip-label {
+    color: var(--c-fg-muted) !important;
+}
+</style>
+
+<div class="container tools-management-page">
+    <div class="tools-management-hero">
+        <h1><i class="bi bi-tools"></i> Quản lý tool</h1>
+        <p>Bật/tắt tool và điều kiện đơn shop cho từng tool. Lịch sử nằm ngay dưới mỗi tool.</p>
+    </div>
+
+    <div class="tools-access-card">
+        <div class="tools-access-head">
+            <h2 class="tools-access-heading"><i class="bi bi-shield-lock"></i> Điều kiện dùng tools</h2>
+        </div>
+        <form method="POST" action="{{ url_for('admin.update_tools_access_settings') }}" class="tools-access-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="tools-access-stack">
+                <label class="tools-access-mode-card">
+                    <span class="tools-access-mode-copy">
+                        <span class="tools-access-mode-title">Chỉ VIP và admin được dùng toàn bộ tools</span>
+                        <span class="tools-access-help">Khi bật, mọi tool khóa với user thường, kể cả khi đã đạt điều kiện đơn hàng. Chỉ tài khoản VIP của từng tool và admin được dùng.</span>
+                    </span>
+                    <span class="tools-access-switch">
+                        <input type="checkbox" name="tools_vip_only" id="toolsConditionMode" value="1"
+                               {% if tools_vip_only %}checked{% endif %}>
+                        <span class="tools-access-slider"></span>
+                    </span>
+                </label>
+
+                <div class="tools-access-section">
+                    <div class="tools-access-section-header">
+                        <h3 class="tools-access-section-title"><i class="bi bi-wallet2"></i> Ngưỡng đơn hàng (áp dụng chung)</h3>
+                        <p class="tools-access-section-description">User thường phải có tổng giá trị đơn hàng thành công đạt mức này trong khoảng thời gian cấu hình mới dùng được tool.</p>
+                    </div>
+                    <div class="tools-access-grid">
+                        <div class="tools-access-field">
+                            <label for="toolsMinOrderAmount" class="tools-access-label">Tổng đơn tối thiểu</label>
+                            <input type="number" min="0" step="1" id="toolsMinOrderAmount"
+                                   class="tools-access-input" name="tools_min_order_amount"
+                                   value="{{ tools_min_order_amount }}" required>
+                            <div class="tools-access-help">Đơn vị VND. Đặt <strong>0đ</strong> (khi bật) = dùng tự do, không cần đơn.</div>
+                        </div>
+                        <div class="tools-access-field">
+                            <label for="toolsOrderWindowDays" class="tools-access-label">Tính trong vòng</label>
+                            <input type="number" min="1" step="1" id="toolsOrderWindowDays"
+                                   class="tools-access-input" name="tools_order_window_days"
+                                   value="{{ tools_order_window_days }}" required>
+                            <div class="tools-access-help">Số ngày tính ngược từ hôm nay để cộng tổng đơn.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tools-access-section">
+                    <div class="tools-access-section-header">
+                        <h3 class="tools-access-section-title"><i class="bi bi-toggles2"></i> Áp điều kiện cho từng tool (Tool VIP)</h3>
+                        <p class="tools-access-section-description">Bật = áp ngưỡng đơn hàng phía trên cho tool đó. Tắt = chỉ tài khoản VIP của tool đó dùng được. Bấm nút <strong>×</strong> trên thẻ để gỡ tool khỏi Tool VIP (mở tự do cho user đã đăng nhập), hoặc thêm tool mới bên dưới.</p>
+                    </div>
+                    {% if vip_managed_tools %}
+                    <div class="tools-access-chip-grid">
+                        {% for tool in vip_managed_tools %}
+                        <div class="tools-access-chip-shell">
+                            <label class="tools-access-chip {% if tools_min_order_enabled.get(tool.key) %}is-on{% endif %}">
+                                <span class="tools-access-chip-copy">
+                                    <span class="tools-access-chip-name">
+                                        <span class="tools-access-chip-icon"><i class="bi {{ tool.icon }}"></i></span>
+                                        {{ tool.title }}
+                                    </span>
+                                    <span class="tools-access-chip-state">
+                                        <span class="tools-access-chip-state-text">
+                                            {% if tools_min_order_enabled.get(tool.key) %}Đang áp điều kiện đơn hàng{% else %}Chỉ VIP dùng được{% endif %}
+                                        </span>
+                                    </span>
+                                </span>
+                                <span class="tools-access-switch">
+                                    <input type="checkbox" name="tools_min_order_enabled_{{ tool.key }}" value="1"
+                                           {% if tools_min_order_enabled.get(tool.key) %}checked{% endif %}>
+                                    <span class="tools-access-slider"></span>
+                                </span>
+                            </label>
+                            <button type="submit"
+                                    form="vipScopeRemove_{{ tool.key }}"
+                                    class="tools-access-chip-remove js-confirm-click"
+                                    title="Gỡ {{ tool.title }} khỏi Tool VIP"
+                                    aria-label="Gỡ {{ tool.title }} khỏi Tool VIP"
+                                    data-confirm="Gỡ &quot;{{ tool.title }}&quot; khỏi Tool VIP? Sau khi gỡ, mọi user đã đăng nhập đều dùng được tool này.">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="tools-vip-scope-empty">
+                        <i class="bi bi-unlock"></i> Hiện chưa có tool nào trong danh sách Tool VIP — mọi tool đang mở tự do cho user đăng nhập.
+                    </div>
+                    {% endif %}
+
+                    <div class="tools-vip-scope-bar">
+                        {% if available_non_vip_tools %}
+                        <span class="tools-vip-scope-hint">
+                            <i class="bi bi-plus-circle"></i> Thêm tool vào danh sách quản lý Tool VIP / điều kiện đơn:
+                        </span>
+                        <div class="tools-vip-scope-controls">
+                            <select name="tool_key" form="vipScopeAddForm" class="tools-access-input tools-vip-scope-select" aria-label="Chọn tool thêm vào VIP">
+                                {% for tool in available_non_vip_tools %}
+                                <option value="{{ tool.key }}">{{ tool.title }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" form="vipScopeAddForm" class="tools-vip-scope-add-btn">
+                                <i class="bi bi-plus-lg"></i> Thêm vào Tool VIP
+                            </button>
+                        </div>
+                        {% else %}
+                        <span class="tools-vip-scope-hint">
+                            <i class="bi bi-check2-circle"></i> Tất cả {{ tools|length }} tools trong hệ thống đều đang nằm trong danh sách Tool VIP.
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="tools-access-actions">
+                    <button type="submit" class="tools-access-save"><i class="bi bi-save" aria-hidden="true"></i> Lưu điều kiện</button>
+                </div>
+            </div>
+        </form>
+        {% for tool in vip_managed_tools %}
+        <form id="vipScopeRemove_{{ tool.key }}" method="POST" action="{{ url_for('admin.update_tools_vip_scope') }}" class="d-none">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="remove">
+            <input type="hidden" name="tool_key" value="{{ tool.key }}">
+        </form>
+        {% endfor %}
+        {% if available_non_vip_tools %}
+        <form id="vipScopeAddForm" method="POST" action="{{ url_for('admin.update_tools_vip_scope') }}" class="d-none">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add">
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="tools-access-card">
+        <div class="tools-access-head">
+            <h2 class="tools-access-heading"><i class="bi bi-star-fill"></i> Danh sách VIP theo tool</h2>
+        </div>
+        <form method="POST" action="{{ url_for('admin.add_tool_vip') }}" class="tools-vip-add-form" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="tools-vip-field">
+                <label class="tools-vip-label" for="toolsVipUsername">Username</label>
+                <div class="tools-vip-username-wrap">
+                    <input type="text" name="username" id="toolsVipUsername" placeholder="Nhập username..." required class="tools-access-input" autocomplete="off">
+                    <div id="toolsVipSuggest" class="tools-vip-suggest"></div>
+                </div>
+            </div>
+            <div class="tools-vip-field">
+                <label class="tools-vip-label" for="toolsVipTool">Tool</label>
+                <select name="tool_key" id="toolsVipTool" required class="tools-access-input">
+                    <option value="all" selected>Tất cả tools</option>
+                    {% for tool in vip_managed_tools %}
+                    <option value="{{ tool.key }}">{{ tool.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="tools-vip-field">
+                <label class="tools-vip-label" for="toolsVipDays">Hạn (ngày)</label>
+                <input type="number" name="vip_days" id="toolsVipDays" min="1" max="3650" placeholder="Vĩnh viễn" class="tools-access-input no-stepper" title="Bỏ trống là vĩnh viễn">
+            </div>
+            <button type="submit" class="tools-access-save"><i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm VIP</button>
+        </form>
+        {% if tool_vips %}
+        <div style="overflow:auto">
+            <table class="tools-vip-table">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Tool</th>
+                        <th>Ngày thêm</th>
+                        <th>Hạn dùng</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for vip in tool_vips %}
+                    {% set is_expired = vip.expires_at and now and vip.expires_at < now %}
+                    <tr class="{% if is_expired %}is-expired{% endif %}">
+                        <td class="vip-user">{{ vip.username }}</td>
+                        <td class="vip-tool">{{ vip.tool_title }}</td>
+                        <td class="vip-date">{{ vip.created_at.strftime('%d/%m/%Y %H:%M') if vip.created_at else '' }}</td>
+                        <td class="vip-exp">{% if is_expired %}Hết hạn {{ vip.expires_at.strftime('%d/%m/%Y') }}{% elif vip.expires_at %}{{ vip.expires_at.strftime('%d/%m/%Y %H:%M') }}{% else %}Vĩnh viễn{% endif %}</td>
+                        <td class="vip-actions">
+                            <form method="POST" action="{{ url_for('admin.remove_tool_vip') }}" class="js-confirm-form" style="display:inline" data-confirm="Xóa {{ vip.username }} khỏi VIP {{ vip.tool_title }}?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="vip_id" value="{{ vip.id }}">
+                                <button type="submit" class="tools-vip-remove-btn">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="tools-vip-empty">Chưa có VIP nào. Thêm username ở trên.</p>
+        {% endif %}
+    </div>
+
+    <div class="tools-management-grid">
+        {% for tool in tools %}
+        <div class="tool-admin-manage-card">
+            <div class="tool-admin-manage-head">
+                <span class="tool-admin-manage-icon"><i class="bi {{ tool.icon }}"></i></span>
+                <span>
+                    <div class="tool-admin-manage-title">{{ tool.title }}</div>
+                    <div class="tool-admin-manage-desc">{{ tool.description }}</div>
+                </span>
+            </div>
+
+            <div class="tool-admin-badges">
+                {% set in_vip = tool.key in vip_managed_keys %}
+                {% set is_cond_on = tools_min_order_enabled.get(tool.key) %}
+                {% set vip_list = tool_vips | selectattr('tool_key', 'equalto', tool.key) | list %}
+                {% if not in_vip %}
+                    <span class="tool-badge is-blue"><i class="bi bi-unlock-fill"></i> Ngoài Tool VIP (dùng tự do)</span>
+                {% elif tools_vip_only %}
+                    <span class="tool-badge is-red"><i class="bi bi-lock-fill"></i> Chỉ VIP (toàn cục)</span>
+                {% elif is_cond_on %}
+                    <span class="tool-badge is-yellow"><i class="bi bi-receipt"></i> Xét đơn shop</span>
+                {% else %}
+                    <span class="tool-badge is-red"><i class="bi bi-lock-fill"></i> Chỉ VIP</span>
+                {% endif %}
+                {% if vip_list %}
+                    <span class="tool-badge is-green"><i class="bi bi-star-fill"></i> {{ vip_list|length }} VIP</span>
+                {% endif %}
+                {% if in_vip and not tools_vip_only and tools_min_order_amount == 0 and is_cond_on %}
+                    <span class="tool-badge is-blue"><i class="bi bi-unlock-fill"></i> Miễn phí</span>
+                {% endif %}
+            </div>
+
+            <div class="tool-admin-bar">
+                <span class="tool-admin-status {% if tool.enabled %}is-enabled{% else %}is-disabled{% endif %}">
+                    <i class="bi {% if tool.enabled %}bi-check-circle-fill{% else %}bi-pause-circle-fill{% endif %}"></i>
+                    {% if tool.enabled %}Đang bật cho user{% else %}Đang tắt cho user{% endif %}
+                </span>
+                <form method="POST" action="{{ url_for('tools.toggle_tool_enabled') }}" class="tool-admin-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="tool_key" value="{{ tool.key }}">
+                    <input type="hidden" name="enabled" value="{{ '0' if tool.enabled else '1' }}">
+                    <input type="hidden" name="next" value="admin_tools">
+                    <button type="submit" class="tool-admin-toggle {% if tool.enabled %}is-disable-action{% else %}is-enable-action{% endif %}">
+                        <i class="bi {% if tool.enabled %}bi-toggle-off{% else %}bi-toggle-on{% endif %}"></i>
+                        {% if tool.enabled %}Tắt{% else %}Bật{% endif %}
+                    </button>
+                </form>
+            </div>
+
+            {% if tool.history_url %}
+            <div class="tool-admin-manage-links">
+                <a href="{{ tool.history_url }}"><i class="bi bi-clock-history"></i> Lịch sử</a>
+                <a href="{{ tool.url }}"><i class="bi bi-box-arrow-up-right"></i> Mở tool</a>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+(function(){
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.tools-access-chip input[type=checkbox]'));
+  function syncChip(cb){
+    var chip = cb.closest('.tools-access-chip');
+    var txt = chip.querySelector('.tools-access-chip-state-text');
+    if (cb.checked){
+      chip.classList.add('is-on');
+      if (txt) txt.textContent = 'Đang áp điều kiện đơn hàng';
+    } else {
+      chip.classList.remove('is-on');
+      if (txt) txt.textContent = 'Chỉ VIP dùng được';
+    }
+  }
+  chips.forEach(function(cb){
+    cb.addEventListener('change', function(){ syncChip(cb); });
+    syncChip(cb);
+  });
+  document.addEventListener('submit', function(e){
+    var form = e.target.closest('form.js-confirm-form');
+    if (!form) return;
+    var msg = form.getAttribute('data-confirm') || 'Xác nhận thao tác?';
+    if (!window.confirm(msg)) {
+      e.preventDefault();
+    }
+  });
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('.js-confirm-click');
+    if (!btn) return;
+    var msg = btn.getAttribute('data-confirm') || 'Xác nhận thao tác?';
+    if (!window.confirm(msg)) {
+      e.preventDefault();
+    }
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var input = document.getElementById('toolsVipUsername');
+  var box = document.getElementById('toolsVipSuggest');
+  if (!input || !box) return;
+  var searchUrl = "{{ url_for('admin.search_users_for_vip') }}";
+  var timer = null, activeIdx = -1, results = [];
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+  }
+  function render(users){
+    results = users || [];
+    activeIdx = -1;
+    if (!results.length){
+      var q = (input.value||'').trim();
+      box.innerHTML = q ? '<div class="tools-vip-suggest-empty">Không tìm thấy user</div>' : '';
+      box.classList.toggle('is-open', !!q);
+      return;
+    }
+    box.innerHTML = results.map(function(u, i){
+      return '<div class="tools-vip-suggest-item" data-idx="'+i+'"><i class="bi bi-person"></i>'+escapeHtml(u)+'</div>';
+    }).join('');
+    box.classList.add('is-open');
+  }
+  function pick(idx){
+    if (idx < 0 || idx >= results.length) return;
+    input.value = results[idx];
+    box.classList.remove('is-open');
+    box.innerHTML = '';
+    input.focus();
+  }
+  function setActive(idx){
+    var items = box.querySelectorAll('.tools-vip-suggest-item');
+    items.forEach(function(el){ el.classList.remove('is-active'); });
+    if (idx >= 0 && idx < items.length){
+      items[idx].classList.add('is-active');
+      items[idx].scrollIntoView({block:'nearest'});
+    }
+    activeIdx = idx;
+  }
+  input.addEventListener('input', function(){
+    clearTimeout(timer);
+    var q = input.value.trim();
+    if (!q){ box.classList.remove('is-open'); box.innerHTML=''; return; }
+    timer = setTimeout(function(){
+      fetch(searchUrl + '?q=' + encodeURIComponent(q))
+        .then(function(r){ return r.json(); })
+        .then(function(data){ render(data.users || []); })
+        .catch(function(){});
+    }, 220);
+  });
+  input.addEventListener('keydown', function(e){
+    if (!box.classList.contains('is-open')) return;
+    if (e.key === 'ArrowDown'){ e.preventDefault(); setActive(Math.min(activeIdx+1, results.length-1)); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); setActive(Math.max(activeIdx-1, 0)); }
+    else if (e.key === 'Enter'){
+      if (activeIdx >= 0){ e.preventDefault(); pick(activeIdx); }
+      else if (results.length === 1){ e.preventDefault(); pick(0); }
+    } else if (e.key === 'Escape'){ box.classList.remove('is-open'); }
+  });
+  box.addEventListener('click', function(e){
+    var item = e.target.closest('.tools-vip-suggest-item');
+    if (!item) return;
+    pick(parseInt(item.getAttribute('data-idx'), 10));
+  });
+  box.addEventListener('mousemove', function(e){
+    var item = e.target.closest('.tools-vip-suggest-item');
+    if (!item) return;
+    setActive(parseInt(item.getAttribute('data-idx'), 10));
+  });
+  document.addEventListener('click', function(e){
+    if (!e.target.closest('.tools-vip-username-wrap')){ box.classList.remove('is-open'); }
+  });
+  input.addEventListener('focus', function(){
+    if (box.innerHTML) box.classList.add('is-open');
+  });
+})();
+</script>
+{% endblock %}

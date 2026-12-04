@@ -1,0 +1,430 @@
+{% extends 'base.html' %}
+
+{% block title %}Bot Telegram - Admin{% endblock %}
+
+{% macro uname(uid) -%}
+{%- set u = d.users.get(uid) -%}{%- set l = d.links.get(uid) -%}
+<a href="{{ url_for('admin.user_detail', user_id=uid) }}">{{ u.username if u else '#' ~ uid }}</a>
+{%- if l %}<div class="tg-sub"><i class="bi bi-telegram"></i> {{ l.first_name or '' }}{% if l.tg_username %} <a href="https://t.me/{{ l.tg_username }}" target="_blank" rel="noopener">@{{ l.tg_username }}</a>{% endif %}</div>{% endif -%}
+{%- endmacro %}
+
+{% block content %}
+{% set k = d.kpi %}
+<div class="container py-4 tg-admin">
+    <div class="tg-head">
+        <div>
+            <h2 class="tg-title"><i class="bi bi-telegram"></i> Bot Telegram</h2>
+            <p class="tg-subtitle">Thống kê bán hàng, đơn, nạp tiền, ticket. Lọc theo ngày, kênh, danh mục, sản phẩm, khách.</p>
+        </div>
+        <div class="tg-presets">
+            {% for key, label in [('today', 'Hôm nay'), ('7d', '7 ngày'), ('30d', '30 ngày'), ('month', 'Tháng này'), ('all', 'Tất cả')] %}
+            {% set qa = args.copy() %}{% set _ = qa.pop('date_from', None) %}{% set _ = qa.pop('date_to', None) %}
+            <a href="{{ url_for('telegram.admin_page', period=key, **qa) }}" class="{% if f.preset == key %}active{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if message %}
+    <div class="alert {% if ok %}alert-success{% else %}alert-danger{% endif %}">{{ message }}</div>
+    {% endif %}
+
+    <!-- Bộ lọc -->
+    <form method="get" class="tg-card tg-filter">
+        <label>Từ ngày<input type="date" name="date_from" value="{{ f.date_from or '' }}"></label>
+        <label>Đến ngày<input type="date" name="date_to" value="{{ f.date_to or '' }}"></label>
+        <label>Kênh
+            <select name="channel">
+                {% for v, t in [('tg', 'Telegram'), ('web', 'Web'), ('all', 'Tất cả kênh')] %}
+                <option value="{{ v }}" {% if f.channel == v %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Danh mục
+            <select name="cat">
+                <option value="">Tất cả</option>
+                {% for c in d.categories %}
+                <option value="{{ c.id }}" {% if f.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="tg-wide">Sản phẩm
+            <select name="product">
+                <option value="">Tất cả</option>
+                {% for p in d.products %}
+                <option value="{{ p.id }}" {% if f.product_id == p.id %}selected{% endif %}>#{{ p.id }} {{ p.name }}{% if p.category %} ({{ p.category }}){% endif %}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Trạng thái đơn
+            <select name="status">
+                {% for v, t in [('all', 'Tất cả'), ('ok', 'Thành công'), ('cancelled', 'Đã hủy')] %}
+                <option value="{{ v }}" {% if f.status == v %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="tg-wide">Khách hàng<input type="search" name="q" value="{{ f.q }}" placeholder="username, email, tên / @username / ID Telegram, #ID"></label>
+        <div class="tg-filter-actions">
+            <button class="tg-btn primary"><i class="bi bi-funnel"></i> Lọc</button>
+            <a class="tg-btn" href="{{ url_for('telegram.admin_page') }}"><i class="bi bi-x-lg"></i> Bỏ lọc</a>
+            <a class="tg-btn" href="{{ url_for('telegram.admin_export', **args) }}"><i class="bi bi-download"></i> Xuất CSV</a>
+        </div>
+    </form>
+
+    <!-- KPI -->
+    <div class="tg-kpis">
+        <div class="tg-kpi"><span>Doanh thu</span><b>{{ k.revenue|vn_currency }}đ</b><small>{% if k.share is not none %}{{ '%.1f'|format(k.share) }}% doanh thu shop{% else %}Đơn thành công{% endif %}</small></div>
+        <div class="tg-kpi"><span>Chi phí</span><b>{{ k.cost|vn_currency }}đ</b><small>Giảm giá: {{ k.discount|vn_currency }}đ</small></div>
+        <div class="tg-kpi {% if k.profit > 0 %}pos{% elif k.profit < 0 %}neg{% endif %}"><span>Lợi nhuận</span><b>{{ k.profit|vn_currency }}đ</b><small>{% if k.revenue %}Biên {{ '%.1f'|format(k.profit / k.revenue * 100) }}%{% else %}&nbsp;{% endif %}</small></div>
+        <div class="tg-kpi"><span>Đơn thành công</span><b>{{ k.orders|vn_currency }}</b><small>TB {{ k.aov|vn_currency }}đ/đơn</small></div>
+        <div class="tg-kpi"><span>Sản phẩm đã bán</span><b>{{ k.sold|vn_currency }}</b><small>{{ k.buyers }} khách mua</small></div>
+        <div class="tg-kpi {% if k.cancelled %}neg{% endif %}"><span>Đơn hủy</span><b>{{ k.cancelled }}</b><small>{{ k.cancelled_amount|vn_currency }}đ</small></div>
+        <div class="tg-kpi"><span>Nạp tiền</span><b>{{ k.deposits|vn_currency }}đ</b><small>{{ k.deposit_count }} giao dịch thành công</small></div>
+        <div class="tg-kpi"><span>{% if f.channel == 'tg' %}Khách mới (bot){% else %}Khách mới{% endif %}</span><b>{{ k.new_users }}</b><small>Tổng liên kết bot: {{ d.now.linked }}</small></div>
+    </div>
+
+    <!-- Biểu đồ -->
+    <div class="tg-card">
+        <div class="tg-card-head"><h6><i class="bi bi-bar-chart"></i> Doanh thu & lợi nhuận</h6>
+            <span class="tg-muted">{{ {'hour': 'Theo giờ', 'month': 'Theo tháng'}.get(d.chart.mode, 'Theo ngày') }}</span></div>
+        {% if d.chart.revenue|sum > 0 %}
+        <div class="tg-chart"><canvas id="tgChart"></canvas></div>
+        {% else %}
+        <p class="tg-empty">Chưa có đơn thành công trong khoảng này.</p>
+        {% endif %}
+    </div>
+
+    <!-- Xếp hạng -->
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="tg-card h-100">
+                <div class="tg-card-head"><h6><i class="bi bi-trophy"></i> Top sản phẩm</h6></div>
+                {% if d.top_products %}
+                <div class="table-responsive"><table class="tg-table">
+                    <thead><tr><th>#</th><th>Sản phẩm</th><th class="r">SL</th><th class="r">Đơn</th><th class="r">Doanh thu</th><th class="r">Lợi nhuận</th></tr></thead>
+                    <tbody>
+                    {% for pid, name, qty, n, rev, cost in d.top_products %}
+                    <tr>
+                        <td><span class="tg-rank r{{ loop.index }}">{{ loop.index }}</span></td>
+                        <td>{% if pid %}<a href="{{ url_for('telegram.admin_page', **dict(args, product=pid)) }}" title="Lọc theo sản phẩm này">{{ name }}</a>{% else %}{{ name }}{% endif %}</td>
+                        <td class="r">{{ qty|vn_currency }}</td>
+                        <td class="r">{{ n }}</td>
+                        <td class="r">{{ rev|vn_currency }}đ</td>
+                        <td class="r {% if rev - cost < 0 %}neg{% else %}pos{% endif %}">{{ (rev - cost)|vn_currency }}đ</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table></div>
+                {% else %}<p class="tg-empty">Chưa có dữ liệu.</p>{% endif %}
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="tg-card h-100">
+                <div class="tg-card-head"><h6><i class="bi bi-people"></i> Top khách hàng</h6></div>
+                {% if d.top_users %}
+                <div class="table-responsive"><table class="tg-table">
+                    <thead><tr><th>#</th><th>Khách</th><th class="r">Đơn</th><th class="r">Chi tiêu</th></tr></thead>
+                    <tbody>
+                    {% for uid, n, spent, last in d.top_users %}
+                    <tr>
+                        <td><span class="tg-rank r{{ loop.index }}">{{ loop.index }}</span></td>
+                        <td>{{ uname(uid) }}<div class="tg-sub">Mua gần nhất {{ last|timeago }}</div></td>
+                        <td class="r"><a href="{{ url_for('telegram.admin_page', **dict(args, q='#' ~ uid)) }}" title="Lọc theo khách này">{{ n }}</a></td>
+                        <td class="r">{{ spent|vn_currency }}đ</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table></div>
+                {% else %}<p class="tg-empty">Chưa có dữ liệu.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Đơn hàng -->
+    <div class="tg-card mt-3" id="orders">
+        <div class="tg-card-head"><h6><i class="bi bi-receipt"></i> Đơn hàng</h6><span class="tg-muted">{{ d.orders.total }} đơn</span></div>
+        {% if d.orders.items %}
+        <div class="table-responsive"><table class="tg-table">
+            <thead><tr><th>Mã đơn</th><th>Thời gian</th><th>Khách</th><th>Sản phẩm</th><th class="r">Tổng</th><th class="r">Lợi nhuận</th><th>Kênh</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+            {% for o in d.orders.items %}
+            {% set ns = namespace(cost=0, has=false) %}
+            {% for it in o.items %}{% if it.cost_snapshot %}{% set ns.cost = ns.cost + (it.cost_price or 0) * (it.quantity or 0) %}{% set ns.has = true %}{% endif %}{% endfor %}
+            <tr>
+                <td class="nw"><a href="{{ url_for('admin.order_detail', order_id=o.id) }}">{{ o.order_code }}</a></td>
+                <td class="nw">{{ o.created_at|vn_datetime_min }}</td>
+                <td>{{ uname(o.user_id) }}</td>
+                <td>{% for it in o.items %}<div>{{ it.product_name }} <span class="tg-muted">× {{ it.quantity }}</span></div>{% endfor %}
+                    {% if o.discount_code %}<div class="tg-sub"><i class="bi bi-ticket-perforated"></i> {{ o.discount_code }} −{{ o.discount_amount|vn_currency }}đ</div>{% endif %}</td>
+                <td class="r nw">{{ o.total_amount|vn_currency }}đ</td>
+                <td class="r nw">{% if ns.has and o.id in d.ok_ids %}{{ (o.total_amount - ns.cost)|vn_currency }}đ{% else %}<span class="tg-muted">—</span>{% endif %}</td>
+                <td>{% if o.id in d.tg_orders %}<span class="tg-pill tg"><i class="bi bi-telegram"></i> Bot</span>{% else %}<span class="tg-pill">Web</span>{% endif %}</td>
+                <td>{% if o.status == 'cancelled' %}<span class="tg-pill neg">Đã hủy</span>{% elif o.is_preorder and o.preorder_status == 'waiting' %}<span class="tg-pill warn">Chờ giao</span>{% elif o.id in d.ok_ids %}<span class="tg-pill pos">Thành công</span>{% else %}<span class="tg-pill">{{ o.status }}</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% if d.orders.pages > 1 %}
+        <nav class="tg-pager">
+            {% if d.orders.has_prev %}<a href="{{ url_for('telegram.admin_page', page=d.orders.prev_num, **args) }}#orders">‹</a>{% endif %}
+            {% for p in d.orders.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}<a href="{{ url_for('telegram.admin_page', page=p, **args) }}#orders" class="{% if p == d.orders.page %}active{% endif %}">{{ p }}</a>{% else %}<span>…</span>{% endif %}
+            {% endfor %}
+            {% if d.orders.has_next %}<a href="{{ url_for('telegram.admin_page', page=d.orders.next_num, **args) }}#orders">›</a>{% endif %}
+        </nav>
+        {% endif %}
+        {% else %}<p class="tg-empty">Không có đơn nào khớp bộ lọc.</p>{% endif %}
+    </div>
+
+    <!-- Nạp tiền & ticket -->
+    <div class="row g-3 mt-0">
+        <div class="col-lg-7">
+            <div class="tg-card h-100">
+                <div class="tg-card-head"><h6><i class="bi bi-wallet2"></i> Nạp tiền gần đây</h6>
+                    <span class="tg-muted">Đang chờ: {{ d.now.pending_topups }} · <a href="{{ url_for('admin.deposits') }}">Quản lý nạp</a></span></div>
+                {% if d.deposits %}
+                <div class="table-responsive"><table class="tg-table">
+                    <thead><tr><th>Mã</th><th>Thời gian</th><th>Khách</th><th class="r">Số tiền</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                    {% for t in d.deposits %}
+                    <tr>
+                        <td>{{ t.transaction_code }}</td>
+                        <td class="nw">{{ t.created_at|vn_datetime_min }}</td>
+                        <td>{{ uname(t.user_id) }}</td>
+                        <td class="r nw">{{ t.amount|vn_currency }}đ</td>
+                        <td>{% if t.status == 'completed' %}<span class="tg-pill pos">Thành công</span>{% elif t.status == 'pending' and not t.is_expired %}<span class="tg-pill warn">Đang chờ</span>{% elif t.status == 'cancelled' %}<span class="tg-pill neg">Đã hủy</span>{% else %}<span class="tg-pill">Hết hạn</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table></div>
+                {% else %}<p class="tg-empty">Chưa có giao dịch nạp trong khoảng này.</p>{% endif %}
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="tg-card h-100">
+                <div class="tg-card-head"><h6><i class="bi bi-life-preserver"></i> Ticket hỗ trợ đang mở</h6><span class="tg-muted">Chờ trả lời: {{ d.now.open_tickets }}</span></div>
+                {% if d.tickets %}
+                <ul class="tg-tickets">
+                    {% for t in d.tickets %}
+                    <li>
+                        <div class="tg-ticket-top"><b>#{{ t.id }} {{ t.subject }}</b>{% if t.status == 'open' %}<span class="tg-pill warn">Chờ trả lời</span>{% else %}<span class="tg-pill">Đã trả lời</span>{% endif %}</div>
+                        <div class="tg-sub">{{ uname(t.user_id) }} · {{ t.updated_at|timeago }}</div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <p class="tg-muted small mb-0 mt-2">Trả lời ticket trong bot: /admin → 🆘 Ticket.</p>
+                {% else %}<p class="tg-empty">Không có ticket đang mở.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo hằng ngày -->
+    <div class="tg-card mt-0" id="daily">
+        <div class="tg-card-head"><h6><i class="bi bi-alarm"></i> Thông báo hằng ngày (giờ Việt Nam)</h6>
+            <span class="tg-muted">{% if daily.last_sent %}Đã gửi gần nhất: {{ daily.last_sent }}{% else %}Chưa gửi lần nào{% endif %}</span></div>
+        <form method="post" class="d-grid gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="form" value="daily">
+            <label class="d-flex align-items-center gap-2">
+                <input type="checkbox" name="daily_enabled" value="1" {% if daily.enabled %}checked{% endif %}>
+                Bật gửi tự động mỗi ngày
+            </label>
+            <label>Giờ gửi (giờ Việt Nam)<input type="time" name="send_time" value="{{ daily.send_time }}" class="tg-input" required></label>
+            <label>Nội dung (ví dụ: Chúc bạn ngày mới tốt đẹp)<textarea name="daily_text" rows="3" class="tg-input" style="height:auto" placeholder="Chúc bạn ngày mới tốt đẹp">{{ daily.text }}</textarea></label>
+            <label>Sản phẩm gửi kèm (mỗi sản phẩm có nút 🛒 Mua ngay)
+                <select name="pids" multiple size="6" class="tg-input" style="height:auto">
+                    {% for p in d.products %}
+                    <option value="{{ p.id }}" {% if p.id in daily.pids %}selected{% endif %}>#{{ p.id }} {{ p.name }}{% if p.category %} ({{ p.category }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="tg-btn primary" type="submit" name="daily_action" value="save"><i class="bi bi-save"></i> Lưu lịch gửi</button>
+                <button class="tg-btn" type="submit" name="daily_action" value="test_admin"><i class="bi bi-send"></i> Gửi thử cho Admin</button>
+            </div>
+        </form>
+        <p class="tg-muted small mb-0 mt-2">Bot gửi 1 tin nội dung, sau đó mỗi sản phẩm 1 tin kèm nút 🛒 Mua ngay cho toàn bộ khách đã liên kết. Nút <b>Gửi thử cho Admin</b> chỉ gửi tới tài khoản admin.</p>
+    </div>
+
+    <!-- Gửi thử thông báo nhập hàng (chỉ Admin) -->
+    <div class="tg-card mt-0" id="restock-test">
+        <div class="tg-card-head">
+            <h6><i class="bi bi-send-check"></i> Gửi thử thông báo nhập hàng (chỉ gửi Admin)</h6>
+            <span class="tg-muted">Không gửi khách · Không đổi tồn kho</span>
+        </div>
+        <form method="post" class="row g-2 align-items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="form" value="restock_test">
+            <div class="col-md-6">
+                <label class="d-flex flex-column gap-1 small tg-muted">Sản phẩm
+                    <select name="test_product_id" class="tg-input" required>
+                        {% for p in d.products %}
+                        {% if not p.is_vip_tool_product %}
+                        <option value="{{ p.id }}">#{{ p.id }} {{ p.name }}{% if p.category %} ({{ p.category }}){% endif %}</option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+            <div class="col-md-3">
+                <label class="d-flex flex-column gap-1 small tg-muted">Số lượng hiển thị test
+                    <input type="number" name="test_added_count" class="tg-input" min="1" max="1000000" value="100" required>
+                </label>
+            </div>
+            <div class="col-md-3">
+                <button class="tg-btn primary w-100" type="submit"><i class="bi bi-send"></i> Gửi thử cho Admin</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Cài đặt bot -->
+    <div class="row g-3 mt-0">
+        <div class="col-lg-6">
+            <div class="tg-card h-100">
+                <div class="tg-card-head"><h6><i class="bi bi-cpu"></i> Trạng thái bot</h6></div>
+                {% if bot %}
+                <p class="mb-1"><span class="tg-pill pos">Đang chạy</span> <b>@{{ bot.username or '…' }}</b></p>
+                <p class="mb-1 tg-muted">Token: {{ token_masked }} · Chế độ: {{ mode }}</p>
+                {% else %}
+                <p class="mb-1"><span class="tg-pill">Chưa chạy</span> Chưa cấu hình token</p>
+                {% endif %}
+                <p class="mb-0 tg-muted">Tồn kho: {{ d.now.stock|vn_currency }} · Khách liên kết: {{ d.now.linked }}</p>
+                {% if speed %}
+                <p class="mb-1 mt-2 tg-muted">Tốc độ phản hồi ({{ speed.n }} lượt): p50 {{ speed.p50|round|int }}ms · p95 {{ speed.p95|round|int }}ms · max {{ speed.max|round|int }}ms · ≥100ms: {{ speed.over100 }}</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="tg-card h-100">
+                <div class="tg-card-head"><h6><i class="bi bi-arrow-repeat"></i> Đổi bot (token từ @BotFather)</h6></div>
+                <form method="post" class="d-grid gap-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input name="token" class="tg-input" autocomplete="off" placeholder="123456789:AA...">
+                    <button class="tg-btn primary">Đổi bot ngay</button>
+                </form>
+                <p class="tg-muted small mt-2 mb-0">Không cần restart; dữ liệu shop giữ nguyên.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.tg-admin .tg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+.tg-admin .tg-title { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 1.6rem; }
+.tg-admin .tg-subtitle { margin: 0; color: var(--c-fg-muted) !important; font-size: 13px; }
+.tg-admin .tg-presets { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-surface); }
+.tg-admin .tg-presets a { padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--c-fg-muted) !important; text-decoration: none; }
+.tg-admin .tg-presets a:hover { color: var(--c-fg) !important; }
+.tg-admin .tg-presets a.active { background: var(--c-bg); color: var(--c-fg) !important; box-shadow: 0 0 0 1px var(--c-border); }
+.tg-admin .tg-card { background: var(--c-card); border: 1px solid var(--c-border); border-radius: 12px; padding: 16px 18px; color: var(--c-fg); margin-bottom: 16px; }
+.tg-admin .row .tg-card { margin-bottom: 0; }
+.tg-admin .tg-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.tg-admin .tg-card-head h6 { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--c-fg) !important; }
+.tg-admin .tg-muted, .tg-admin .tg-muted * { color: var(--c-fg-muted) !important; font-size: 12.5px; }
+.tg-admin .tg-sub, .tg-admin .tg-sub * { color: var(--c-fg-subtle) !important; font-size: 12px; }
+.tg-admin .tg-sub .bi-telegram { color: #29a9eb !important; }
+.tg-admin .tg-empty { margin: 0; padding: 20px 0; text-align: center; color: var(--c-fg-subtle) !important; }
+.tg-admin a { color: var(--c-fg); }
+.tg-admin a:hover { color: var(--c-fg-soft); }
+
+.tg-admin .tg-filter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tg-admin .tg-filter label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 12px; font-weight: 600; color: var(--c-fg-muted) !important; }
+.tg-admin .tg-filter .tg-wide { grid-column: span 2; }
+.tg-admin .tg-filter input, .tg-admin .tg-filter select, .tg-admin .tg-input {
+    height: 38px; width: 100%; padding: 0 10px; border: 1px solid var(--c-border); border-radius: 8px;
+    background: var(--c-surface); color: var(--c-fg); font-size: 13.5px; font-weight: 400;
+}
+.tg-admin .tg-filter input:focus, .tg-admin .tg-filter select:focus, .tg-admin .tg-input:focus { outline: none; border-color: var(--c-border-strong); }
+.tg-admin .tg-filter-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.tg-admin .tg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid var(--c-border); border-radius: 8px; background: var(--c-surface); color: var(--c-fg) !important; font-size: 13.5px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.tg-admin .tg-btn:hover { border-color: var(--c-border-strong); }
+.tg-admin .tg-btn.primary { background: var(--c-fg); border-color: var(--c-fg); color: var(--c-bg) !important; }
+.tg-admin .tg-btn.primary * { color: var(--c-bg) !important; }
+
+.tg-admin .tg-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tg-admin .tg-kpi { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px; border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-card); }
+.tg-admin .tg-kpi span { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--c-fg-muted) !important; }
+.tg-admin .tg-kpi b { font-family: var(--bz-font-mono, monospace); font-size: 1.4rem; font-weight: 600; line-height: 1.15; color: var(--c-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-admin .tg-kpi small { font-size: 12px; color: var(--c-fg-subtle) !important; }
+.tg-admin .tg-kpi.pos b, .tg-admin .tg-table .pos { color: var(--c-green) !important; }
+.tg-admin .tg-kpi.neg b, .tg-admin .tg-table .neg { color: var(--c-red) !important; }
+
+.tg-admin .tg-chart { position: relative; height: 300px; }
+.tg-admin .tg-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tg-admin .tg-table th { padding: 8px 10px; border-bottom: 1px solid var(--c-border); font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--c-fg-muted) !important; white-space: nowrap; }
+.tg-admin .tg-table td { padding: 10px; border-bottom: 1px solid var(--c-border); color: var(--c-fg) !important; vertical-align: top; }
+.tg-admin .tg-table tbody tr:last-child td { border-bottom: 0; }
+.tg-admin .tg-table tbody tr:hover td { background: var(--c-surface); }
+.tg-admin .tg-table .r { text-align: right; }
+.tg-admin .tg-table .nw { white-space: nowrap; }
+.tg-admin .tg-rank { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: var(--c-surface); border: 1px solid var(--c-border); font-size: 12px; font-weight: 700; color: var(--c-fg-muted) !important; }
+.tg-admin .tg-rank.r1 { background: rgba(234, 179, 8, .15); border-color: rgba(234, 179, 8, .4); color: #eab308 !important; }
+.tg-admin .tg-rank.r2 { background: rgba(161, 161, 170, .15); border-color: rgba(161, 161, 170, .4); color: var(--c-fg-soft) !important; }
+.tg-admin .tg-rank.r3 { background: rgba(217, 119, 6, .15); border-color: rgba(217, 119, 6, .4); color: #d97706 !important; }
+.tg-admin .tg-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--c-border-strong); border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; color: var(--c-fg-muted) !important; }
+.tg-admin .tg-pill * { color: inherit !important; }
+.tg-admin .tg-pill.pos { border-color: rgba(var(--c-green-rgb), .35); background: rgba(var(--c-green-rgb), .08); color: var(--c-green) !important; }
+.tg-admin .tg-pill.neg { border-color: rgba(var(--c-red-rgb), .35); background: rgba(var(--c-red-rgb), .08); color: var(--c-red) !important; }
+.tg-admin .tg-pill.warn { border-color: rgba(234, 179, 8, .35); background: rgba(234, 179, 8, .08); color: #eab308 !important; }
+.tg-admin .tg-pill.tg { border-color: rgba(41, 169, 235, .35); background: rgba(41, 169, 235, .08); color: #29a9eb !important; }
+.tg-admin .tg-pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 12px; }
+.tg-admin .tg-pager a, .tg-admin .tg-pager span { min-width: 32px; height: 32px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--c-border); border-radius: 8px; font-size: 13px; text-decoration: none; color: var(--c-fg-muted) !important; }
+.tg-admin .tg-pager a.active { background: var(--c-fg); border-color: var(--c-fg); color: var(--c-bg) !important; }
+.tg-admin .tg-tickets { list-style: none; margin: 0; padding: 0; }
+.tg-admin .tg-tickets li { padding: 10px 0; border-bottom: 1px solid var(--c-border); }
+.tg-admin .tg-tickets li:last-child { border-bottom: 0; }
+.tg-admin .tg-ticket-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.tg-admin .tg-ticket-top b { color: var(--c-fg) !important; font-weight: 600; font-size: 13.5px; }
+
+@media (max-width: 991.98px) {
+    .tg-admin .tg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tg-admin .tg-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px) {
+    .tg-admin .tg-filter { grid-template-columns: 1fr; }
+    .tg-admin .tg-filter .tg-wide { grid-column: auto; }
+    .tg-admin .tg-kpi b { font-size: 1.15rem; }
+    .tg-admin .tg-chart { height: 240px; }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+{% if d.chart.revenue|sum > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    const data = {{ d.chart|tojson }};
+    const css = getComputedStyle(document.documentElement);
+    const muted = css.getPropertyValue('--c-fg-muted').trim() || '#a1a1aa';
+    const grid = css.getPropertyValue('--c-border').trim() || '#27272a';
+    const vnd = v => Math.round(v).toLocaleString('vi-VN') + 'đ';
+    new Chart(document.getElementById('tgChart'), {
+        data: {
+            labels: data.labels,
+            datasets: [
+                { type: 'bar', label: 'Chi phí', data: data.cost, backgroundColor: 'rgba(239, 68, 68, .8)', borderRadius: 4, stack: 's', maxBarThickness: 36 },
+                { type: 'bar', label: 'Lợi nhuận', data: data.profit, backgroundColor: 'rgba(34, 197, 94, .85)', borderRadius: 4, stack: 's', maxBarThickness: 36 },
+                { type: 'line', label: 'Số đơn', data: data.orders, yAxisID: 'y1', borderColor: '#29a9eb', backgroundColor: '#29a9eb', cubicInterpolationMode: 'monotone', pointRadius: 2 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { labels: { color: muted, boxWidth: 12 } },
+                tooltip: { callbacks: {
+                    label: c => c.dataset.yAxisID === 'y1' ? ` Số đơn: ${c.raw}` : ` ${c.dataset.label}: ${vnd(c.raw)}`,
+                    footer: items => 'Doanh thu: ' + vnd(data.revenue[items[0].dataIndex])
+                } }
+            },
+            scales: {
+                x: { stacked: true, ticks: { color: muted, maxRotation: 0, autoSkip: true }, grid: { display: false } },
+                y: { stacked: true, ticks: { color: muted, callback: v => v >= 1e6 ? (v / 1e6) + 'tr' : v >= 1e3 ? (v / 1e3) + 'k' : v }, grid: { color: grid } },
+                y1: { position: 'right', beginAtZero: true, ticks: { color: muted, precision: 0 }, grid: { display: false } }
+            }
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

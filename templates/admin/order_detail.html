@@ -1,0 +1,824 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ order.order_code }} - Admin{% endblock %}
+
+{% block content %}
+<style>
+.order-detail-header {
+    background: var(--c-card);
+    color: var(--c-fg-3);
+    padding: 1.75rem;
+    border-radius: 16px;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--c-border);
+}
+
+.order-detail-header h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.order-detail-header h1 i,
+.section-heading i,
+.status-card-title i,
+.back-link i {
+    color: var(--c-fg-2);
+}
+
+.order-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 1.1rem;
+}
+
+.order-code-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.55rem 0.9rem;
+    border-radius: 10px;
+    background: var(--c-border);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-2);
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-weight: 700;
+    font-size: 0.92rem;
+}
+
+.order-status-badge,
+.status-badge-large {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    border: 1px solid transparent;
+}
+
+
+.order-status-badge.confirmed,
+.status-badge-large.confirmed {
+    background: rgba(59, 130, 246, 0.12);
+    color: #6aa7ff;
+    border-color: rgba(59, 130, 246, 0.2);
+}
+
+.order-status-badge.shipped,
+.status-badge-large.shipped {
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    color: var(--c-fg-2);
+    border-color: rgba(var(--c-fg2-rgb), 0.2);
+}
+
+.order-status-badge.cancelled,
+.status-badge-large.cancelled {
+    background: rgba(var(--c-red-rgb), 0.12);
+    color: var(--c-red);
+    border-color: rgba(var(--c-red-rgb), 0.22);
+}
+
+.order-status-badge.success,
+.status-badge-large.success {
+    background: rgba(var(--c-green-rgb), 0.12);
+    color: var(--c-green);
+    border-color: rgba(var(--c-green-rgb), 0.22);
+}
+
+.order-detail-breadcrumb .breadcrumb {
+    margin-bottom: 0;
+}
+
+.order-detail-breadcrumb .breadcrumb-item,
+.order-detail-breadcrumb .breadcrumb-item.active,
+.order-detail-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+    color: var(--c-fg-muted);
+}
+
+.order-detail-breadcrumb .breadcrumb-item a {
+    color: var(--c-fg-soft);
+    text-decoration: none;
+}
+
+.order-detail-breadcrumb .breadcrumb-item a:hover {
+    color: var(--c-fg-2);
+}
+
+.info-card,
+.products-card,
+.status-update-card {
+    background: var(--c-card);
+    border-radius: 16px;
+    border: 1px solid var(--c-border);
+    height: 100%;
+}
+
+.info-card {
+    padding: 1.35rem;
+}
+
+.info-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    margin-bottom: 1rem;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    color: var(--c-fg-2);
+}
+
+.info-label {
+    font-size: 0.82rem;
+    color: var(--c-fg-muted);
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.info-value {
+    font-size: 1.22rem;
+    font-weight: 700;
+    color: var(--c-fg-3);
+}
+
+.info-value.text-success,
+.order-money,
+.table-products .money-text {
+    color: var(--c-green) !important;
+}
+
+.info-sub {
+    font-size: 0.9rem;
+    color: var(--c-fg-muted);
+    margin-top: 0.35rem;
+}
+
+.products-card,
+.status-update-card {
+    overflow: hidden;
+}
+
+.card-header {
+    background: var(--c-card);
+    border-bottom: 1px solid var(--c-border);
+    padding: 1.15rem 1.35rem;
+}
+
+.section-heading,
+.status-card-title {
+    margin: 0;
+    font-weight: 700;
+    color: var(--c-fg-3);
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 1rem;
+}
+
+.table-products,
+.accounts-table {
+    margin: 0;
+    color: var(--c-fg-2);
+}
+
+.table-products thead th,
+.accounts-table thead th {
+    background: var(--c-border);
+    border-bottom: 1px solid var(--c-border-strong);
+    color: var(--c-fg-muted);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.95rem 1rem;
+}
+
+.table-products tbody td,
+.table-products tfoot td,
+.accounts-table tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    background: transparent;
+    border-bottom: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+}
+
+.table-products tbody tr:hover,
+.accounts-table tbody tr:hover {
+    background: var(--c-border-2);
+}
+
+.table-products tfoot td {
+    background: var(--c-surface);
+    border-top: 1px solid var(--c-border);
+    font-weight: 700;
+}
+
+.quantity-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    background: var(--c-border);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-3);
+    font-weight: 700;
+}
+
+.copy-btn.copied,
+.copy-all-btn.copied {
+    border-color: rgba(var(--c-green-rgb), 0.3) !important;
+    background: rgba(var(--c-green-rgb), 0.12) !important;
+    color: var(--c-green) !important;
+}
+
+.admin-order-account-panel,
+.order-account-panel {
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+}
+
+.admin-order-account-panel .account-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--c-border);
+    background: var(--c-card);
+}
+
+.admin-order-account-panel .account-header-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--c-fg-2);
+    font-weight: 800;
+}
+
+.admin-order-account-panel .account-header-title i {
+    color: var(--c-fg);
+}
+
+.admin-order-account-panel .account-count-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    color: var(--c-fg);
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.admin-order-account-panel .copy-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 9px;
+    border: 1px solid rgba(var(--c-fg-rgb), 0.28);
+    background: rgba(var(--c-fg-rgb), 0.1);
+    color: var(--c-fg);
+    font-weight: 800;
+}
+
+.admin-order-account-panel .copy-all-btn:hover {
+    background: var(--c-fg);
+    color: var(--c-surface);
+}
+
+.admin-order-account-panel .account-table {
+    color: var(--c-fg-2);
+}
+
+.admin-order-account-panel .account-table tbody tr {
+    border-bottom: 1px solid var(--c-border);
+}
+
+.admin-order-account-panel .account-table tbody tr:last-child {
+    border-bottom: 0;
+}
+
+.admin-order-account-panel .account-table td {
+    vertical-align: middle;
+    padding: 12px;
+    background: transparent;
+    border-color: var(--c-border);
+}
+
+.admin-order-account-panel .account-index {
+    width: 48px;
+    color: var(--c-fg-muted);
+    font-weight: 800;
+    text-align: center;
+}
+
+.admin-order-account-panel .account-table code {
+    display: block;
+    color: var(--c-fg-2);
+    background: transparent;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+
+.admin-order-account-panel .account-copy-col {
+    width: 56px;
+    text-align: right;
+}
+
+.admin-order-account-panel .copy-btn {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+}
+
+.empty-accounts {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--c-fg-muted);
+}
+
+.empty-accounts i {
+    display: block;
+    font-size: 2.5rem;
+    margin-bottom: 0.75rem;
+    color: var(--c-border-strong);
+}
+
+.status-update-card .card-body {
+    padding: 1.35rem;
+}
+
+.form-label {
+    color: var(--c-fg-3);
+    font-weight: 600;
+    margin-bottom: 0.6rem;
+}
+
+.form-select {
+    min-height: 48px;
+    background-color: var(--c-surface);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-3);
+    border-radius: 12px;
+}
+
+.form-select:focus {
+    background-color: var(--c-surface);
+    color: var(--c-fg-3);
+    border-color: rgba(var(--c-fg2-rgb), 0.6);
+    box-shadow: 0 0 0 3px rgba(var(--c-fg2-rgb), 0.14);
+}
+
+.btn-update-status {
+    width: 100%;
+    min-height: 48px;
+    border: none;
+    border-radius: 12px;
+    background: var(--c-fg-2);
+    color: var(--c-surface);
+    font-weight: 700;
+}
+
+.btn-update-status:hover {
+    background: var(--c-fg-2);
+    color: var(--c-surface);
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 46px;
+    padding: 0 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-card);
+    color: var(--c-fg-2);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.back-link:hover {
+    border-color: rgba(var(--c-fg2-rgb), 0.4);
+    color: var(--c-fg-2);
+}
+
+@media (max-width: 991.98px) {
+    .status-update-card {
+        height: auto;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .order-detail-header {
+        padding: 1.35rem;
+    }
+
+    .order-detail-header h1 {
+        font-size: 1.5rem;
+    }
+
+    .info-card {
+        padding: 1.15rem;
+    }
+
+    .accounts-delivered-box {
+        margin: 0.85rem;
+        padding: 1rem;
+    }
+}
+</style>
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3 order-detail-breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.orders') }}">Đơn hàng</a></li>
+            <li class="breadcrumb-item active">{{ order.order_code }}</li>
+        </ol>
+    </nav>
+
+    <div class="order-detail-header">
+        <h1>
+            <i class="bi bi-receipt-cutoff"></i>
+            Chi tiết đơn hàng
+        </h1>
+        <div class="order-meta-row">
+            <span class="order-code-badge">{{ order.order_code }}</span>
+            <span class="order-status-badge success"><i class="bi bi-check-circle"></i> Thành công</span>
+            {% if order.is_preorder %}
+                {% if order.preorder_status == 'fulfilled' %}
+                <span class="order-status-badge success"><i class="bi bi-clock-history"></i> Đặt trước · Đã giao đủ</span>
+                {% elif order.preorder_status == 'refunded' %}
+                <span class="order-status-badge cancelled"><i class="bi bi-clock-history"></i> Đặt trước · Đã hoàn phần thiếu</span>
+                {% else %}
+                <span class="order-status-badge shipped"><i class="bi bi-clock-history"></i> Đặt trước · Đang chờ giao</span>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if order.is_preorder %}
+    <div class="section-card" style="background:var(--c-card); border:1px solid var(--c-border); border-radius:14px; padding:1.25rem; margin-bottom:1.5rem;">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h6 class="mb-2" style="color:var(--c-fg-2);"><i class="bi bi-clock-history"></i> Đơn đặt trước</h6>
+                <div style="color:var(--c-fg-2);">
+                    Đã giao <strong>{{ order.preorder_delivered_qty }}</strong> /
+                    <strong>{{ order.preorder_total_qty }}</strong> sản phẩm
+                    {% if order.preorder_remaining_qty > 0 %}
+                        · Còn <strong class="text-warning">{{ order.preorder_remaining_qty }}</strong> chờ giao khi có hàng
+                    {% endif %}
+                </div>
+            </div>
+            {% if order.preorder_status == 'waiting' and order.status != 'cancelled' and order.preorder_remaining_qty > 0 %}
+            <form method="POST" action="{{ url_for('admin.preorder_refund', order_id=order.id) }}"
+                  class="js-confirm-form"
+                  data-confirm="Hoàn tiền {{ order.preorder_remaining_qty }} sản phẩm chưa giao cho khách?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-warning btn-sm">
+                    <i class="bi bi-cash-coin"></i> Huỷ & hoàn tiền phần chưa giao
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-4 col-md-6">
+            <div class="info-card customer">
+                <div class="info-icon">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+                <div class="info-label">Khách hàng</div>
+                <div class="info-value">{{ order.user.username }}</div>
+                <div class="info-sub">{{ order.user.email }}</div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6">
+            <div class="info-card date">
+                <div class="info-icon">
+                    <i class="bi bi-calendar-event"></i>
+                </div>
+                <div class="info-label">Ngày đặt hàng</div>
+                <div class="info-value">{{ order.created_at|vn_date }}</div>
+                <div class="info-sub">{{ (order.created_at|vn_datetime)[-9:] }}</div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6">
+            <div class="info-card amount">
+                <div class="info-icon">
+                    <i class="bi bi-cash-stack"></i>
+                </div>
+                <div class="info-label">Tổng tiền</div>
+                <div class="info-value order-money">{{ order.total_amount|vn_currency }}đ</div>
+                <div class="info-sub">ID: #{{ order.id }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="products-card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="section-heading mb-0">
+                        <i class="bi bi-box-seam"></i>
+                        Sản phẩm trong đơn hàng
+                    </h5>
+                    <div class="d-flex gap-2">
+                        {% if needs_backfill %}
+                        <form method="POST" action="{{ url_for('admin.backfill_order_item_cost', order_id=order.id) }}"
+                              class="js-confirm-form"
+                              data-confirm="Backfill chi phí cho {{ items_missing_cost }} sản phẩm đang thiếu?&#10;&#10;Hệ thống sẽ lấy Product.cost_price HIỆN TẠI của đúng từng sản phẩm và snapshot vào đơn này.&#10;&#10;Các sản phẩm đã có chi phí sẽ KHÔNG bị ghi đè.">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <button type="submit" class="btn btn-sm btn-warning">
+                                <i class="bi bi-arrow-down-circle"></i> Backfill ({{ items_missing_cost }})
+                            </button>
+                        </form>
+                        {% endif %}
+                        <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editCostModal">
+                            <i class="bi bi-pencil-square"></i> Sửa chi phí
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-products mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th class="text-center">Số lượng</th>
+                                    <th class="text-end">Đơn giá</th>
+                                    <th class="text-end">Chi phí</th>
+                                    <th class="text-end">Lợi nhuận</th>
+                                    <th class="text-end">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items %}
+                                {% set item_cost = item.total_cost() %}
+                                {% set item_profit = item.profit() %}
+                                <tr>
+                                    <td class="fw-bold">{{ item.product_name }}</td>
+                                    <td class="text-center">
+                                        <span class="quantity-badge">{{ item.quantity }}</span>
+                                    </td>
+                                    <td class="text-end">{{ item.price_at_purchase|vn_currency }}đ</td>
+                                    <td class="text-end" style="color: var(--c-fg-muted);">
+                                        {% if item_cost is not none %}
+                                            {{ item_cost|vn_currency }}đ
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end {% if item_profit is not none %}{% if item_profit < 0 %}text-danger{% else %}text-success{% endif %}{% endif %}" style="font-weight: 700;">
+                                        {% if item_profit is not none %}
+                                            {{ item_profit|vn_currency }}đ
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end fw-bold money-text">{{ item.subtotal()|vn_currency }}đ</td>
+                                </tr>
+                                {% if item.delivered_accounts %}
+                                {% set delivered_lines = item.delivered_account_lines %}
+                                <tr>
+                                    <td colspan="6" class="p-0">
+                                        <div class="account-list-box order-account-panel admin-order-account-panel mt-0">
+                                            <div class="account-list-header">
+                                                <div class="account-header-title">
+                                                    <i class="bi bi-key-fill"></i>
+                                                    <span>Tài khoản đã giao</span>
+                                                    <span class="account-count-chip">{{ item.delivered_accounts|length }}</span>
+                                                </div>
+                                                <button class="btn btn-sm copy-all-btn"
+                                                        onclick="copyAllAccounts(this)"
+                                                        data-accounts="{{ delivered_lines|join('\n')|e }}">
+                                                    <i class="bi bi-clipboard"></i> Copy tất cả
+                                                </button>
+                                            </div>
+                                            <div class="table-responsive">
+                                                <table class="table account-table mb-0">
+                                                    <tbody>
+                                                        {% for acc in item.delivered_accounts %}
+                                                        <tr>
+                                                            <td class="account-index">{{ loop.index }}</td>
+                                                            <td>
+                                                                <code>{{ delivered_lines[loop.index0] }}</code>
+                                                            </td>
+                                                            <td class="account-copy-col">
+                                                                <button class="btn btn-sm btn-outline-secondary copy-btn"
+                                                                        type="button"
+                                                                        data-account="{{ delivered_lines[loop.index0]|e }}"
+                                                                        onclick="copyAccountFromButton(this)"
+                                                                        aria-label="Copy tài khoản {{ loop.index }}">
+                                                                    <i class="bi bi-clipboard"></i>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                        {% endfor %}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="p-0">
+                                        <div class="empty-accounts">
+                                            <i class="bi bi-inbox"></i>
+                                            <p class="mb-0">Chưa có tài khoản nào được giao</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <a href="{{ url_for('admin.orders') }}" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                Quay lại danh sách
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Cost Modal -->
+<div class="modal fade" id="editCostModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="background: var(--c-card); color: var(--c-fg-2); border: 1px solid var(--c-border);">
+            <div class="modal-header" style="border-bottom: 1px solid var(--c-border);">
+                <h5 class="modal-title">
+                    <i class="bi bi-pencil-square text-warning"></i> Sửa chi phí đơn {{ order.order_code }}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.update_order_item_cost', order_id=order.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-body">
+                    <div class="alert alert-info" role="alert" style="background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.3); color: #6aa7ff;">
+                        <i class="bi bi-info-circle"></i>
+                        Nhập chi phí đơn vị (cho 1 sản phẩm). Hệ thống sẽ tự tính tổng chi phí = chi phí × số lượng.
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark" style="background: var(--c-surface);">
+                            <thead>
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th class="text-center">SL</th>
+                                    <th class="text-end">Đơn giá</th>
+                                    <th class="text-end">Chi phí/cái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items %}
+                                <tr>
+                                    <td>
+                                        {{ item.product_name }}
+                                        {% if not item.cost_snapshot %}
+                                        <span class="badge bg-warning text-dark" style="font-size: 0.65rem;">Chưa có cost</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">{{ item.quantity }}</td>
+                                    <td class="text-end">{{ item.price_at_purchase|vn_currency }}đ</td>
+                                    <td class="text-end" style="width: 180px;">
+                                        {# Phân biệt None vs 0: nếu chưa snapshot thì placeholder = '—' #}
+                                        {% if item.cost_snapshot and item.cost_price is not none %}
+                                            <input type="number" name="item_cost_{{ item.id }}" class="form-control form-control-sm text-end"
+                                                   value="{{ item.cost_price }}" min="0" step="1">
+                                        {% else %}
+                                            <input type="number" name="item_cost_{{ item.id }}" class="form-control form-control-sm text-end"
+                                                   value="" min="0" step="1" placeholder="—">
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid var(--c-border);">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-check2"></i> Lưu chi phí
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function copyToClipboard(text) {
+    const value = String(text || '').trim();
+    if (!value) {
+        throw new Error('Không có nội dung để sao chép');
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+        return;
+    }
+    const textarea = document.createElement('textarea');
+    textarea.value = value;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    textarea.style.top = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+        document.execCommand('copy');
+    } finally {
+        document.body.removeChild(textarea);
+    }
+}
+
+function copyText(button, text) {
+    copyToClipboard(text)
+        .then(() => {
+            const oldHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-check2"></i>';
+            button.classList.add('copied');
+            setTimeout(() => {
+                button.innerHTML = oldHtml;
+                button.classList.remove('copied');
+            }, 1000);
+        })
+        .catch(() => {
+            const oldHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-x-lg"></i>';
+            setTimeout(() => {
+                button.innerHTML = oldHtml;
+            }, 1000);
+        });
+}
+
+function copyAllAccounts(button) {
+    const text = button.dataset.accounts || '';
+    copyToClipboard(text)
+        .then(() => {
+            const oldHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-check2-circle"></i> Đã sao chép';
+            button.classList.add('copied');
+            setTimeout(() => {
+                button.innerHTML = oldHtml;
+                button.classList.remove('copied');
+            }, 1000);
+        })
+        .catch(() => {
+            const oldHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-x-circle"></i> Lỗi copy';
+            setTimeout(() => {
+                button.innerHTML = oldHtml;
+            }, 1000);
+        });
+}
+
+function copyAccountFromButton(button) {
+    copyText(button, button.dataset.account || '');
+}
+
+document.addEventListener('submit', function(event) {
+    const form = event.target.closest('form.js-confirm-form');
+    if (!form) return;
+    const msg = form.getAttribute('data-confirm') || 'Xác nhận thao tác?';
+    if (!window.confirm(msg)) {
+        event.preventDefault();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,864 @@
+{% extends 'base.html' %}
+
+{% block title %}Đơn hàng của tôi{% endblock %}
+
+{% block content %}
+<div class="container py-4 my-orders-page">
+    <!-- Page Header -->
+    <div class="orders-page-header mb-4">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="header-icon-wrapper">
+                    <i class="bi bi-receipt-cutoff"></i>
+                </div>
+                <div>
+                    <h1 class="orders-page-title mb-1">Đơn hàng của tôi</h1>
+                    <p class="orders-page-subtitle mb-0">Theo dõi lịch sử mua hàng và trạng thái giao tài khoản của bạn</p>
+                </div>
+            </div>
+            <a href="{{ url_for('products.index') }}" class="orders-shop-cta">
+                <i class="bi bi-bag-plus"></i> Mua thêm sản phẩm
+            </a>
+        </div>
+    </div>
+
+    {% if orders.items %}
+    <!-- Statistics Cards -->
+    {% set kpi_total = order_stats.total if order_stats is defined else orders.total %}
+    {% set kpi_success = order_stats.success if order_stats is defined else (orders.items|selectattr('status', 'equalto', 'pending')|list|length + orders.items|selectattr('status', 'equalto', 'delivered')|list|length) %}
+    {% set kpi_processing = order_stats.processing if order_stats is defined else (orders.items|selectattr('status', 'equalto', 'confirmed')|list|length + orders.items|selectattr('status', 'equalto', 'shipped')|list|length) %}
+    {% set kpi_spent = order_stats.spent if order_stats is defined else (orders.items|sum(attribute='total_amount')) %}
+    <div class="row g-3 mb-4 orders-kpi-grid">
+        <div class="col-6 col-lg-3">
+            <div class="stat-card order-kpi-card kpi-primary">
+                <div class="stat-card-top">
+                    <span class="stat-label">Tổng đơn hàng</span>
+                    <div class="stat-icon stat-icon-primary">
+                        <i class="bi bi-bag-check"></i>
+                    </div>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ kpi_total }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card order-kpi-card kpi-success">
+                <div class="stat-card-top">
+                    <span class="stat-label">Thành công</span>
+                    <div class="stat-icon stat-icon-success">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ kpi_success }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card order-kpi-card kpi-warning">
+                <div class="stat-card-top">
+                    <span class="stat-label">Đang xử lý</span>
+                    <div class="stat-icon stat-icon-warning">
+                        <i class="bi bi-clock"></i>
+                    </div>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ kpi_processing }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card order-kpi-card kpi-info">
+                <div class="stat-card-top">
+                    <span class="stat-label">Tổng chi tiêu</span>
+                    <div class="stat-icon stat-icon-info">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value is-currency">{{ kpi_spent|vn_currency }}<span class="stat-unit">đ</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Table - Desktop -->
+    <div class="orders-table-wrapper d-none d-lg-block">
+        <div class="table-responsive">
+            <table class="table orders-table">
+                <thead>
+                    <tr>
+                        <th>Mã đơn hàng</th>
+                        <th>Ngày đặt</th>
+                        <th>Sản phẩm</th>
+                        <th class="text-center">Số lượng</th>
+                        <th class="text-end">Tổng tiền</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders.items %}
+                    <tr class="order-row">
+                        <td>
+                            <span class="order-code-badge">{{ order.order_code }}</span>
+                        </td>
+                        <td>
+                            <div class="order-date">
+                                <i class="bi bi-calendar3 me-1"></i>
+                                {{ order.created_at|vn_date }}
+                            </div>
+                            <div class="order-time">{{ (order.created_at|vn_datetime_min).split(' ')[1] }}</div>
+                        </td>
+                        <td>
+                            <div class="order-products">
+                                {% for item in order.items %}
+                                <div class="product-item">
+                                    <i class="bi bi-box-seam me-1"></i>
+                                    {{ item.product_name }}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            {% for item in order.items %}
+                            <div class="quantity-badge">{{ item.quantity }}</div>
+                            {% endfor %}
+                        </td>
+                        <td class="text-end">
+                            <div class="order-total">{{ order.total_amount|vn_currency }}đ</div>
+                        </td>
+                        <td class="text-center">
+                            {% if order.is_preorder %}
+                                {% if order.preorder_status == 'fulfilled' %}
+                                <span class="status-badge status-success">
+                                    <i class="bi bi-check-circle-fill"></i> Đặt trước - Đã giao đủ
+                                </span>
+                                {% elif order.preorder_status == 'refunded' %}
+                                <span class="status-badge status-danger">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Đặt trước - Đã hoàn phần dư
+                                </span>
+                                {% else %}
+                                <span class="status-badge status-warning">
+                                    <i class="bi bi-clock-history"></i> Đặt trước ({{ order.preorder_delivered_qty }}/{{ order.preorder_total_qty }})
+                                </span>
+                                {% endif %}
+                            {% elif order.status == 'pending' %}
+                            <span class="status-badge status-success">
+                                <i class="bi bi-check-circle-fill"></i> Thành công
+                            </span>
+                            {% elif order.status == 'confirmed' %}
+                            <span class="status-badge status-info">
+                                <i class="bi bi-info-circle-fill"></i> Đã xác nhận
+                            </span>
+                            {% elif order.status == 'shipped' %}
+                            <span class="status-badge status-primary">
+                                <i class="bi bi-truck"></i> Đang giao
+                            </span>
+                            {% elif order.status == 'delivered' %}
+                            <span class="status-badge status-success">
+                                <i class="bi bi-check-circle-fill"></i> Đã giao
+                            </span>
+                            {% elif order.status == 'cancelled' %}
+                            <span class="status-badge status-danger">
+                                <i class="bi bi-x-circle-fill"></i> Đã hủy
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <a href="{{ url_for('orders.order_detail', order_id=order.id) }}"
+                               class="btn-view-detail">
+                                <i class="bi bi-eye"></i> Chi tiết
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Orders Cards - Mobile -->
+    <div class="orders-cards-wrapper d-lg-none">
+        {% for order in orders.items %}
+        <div class="order-card">
+            <div class="order-card-header">
+                <span class="order-code-badge">{{ order.order_code }}</span>
+                {% if order.is_preorder %}
+                <span class="status-badge status-warning">
+                    <i class="bi bi-clock-history"></i>
+                    {% if order.preorder_status == 'fulfilled' %}Đặt trước - đã giao đủ
+                    {% elif order.preorder_status == 'refunded' %}Đặt trước - đã hoàn phần thiếu
+                    {% else %}Đặt trước {{ order.preorder_delivered_qty }}/{{ order.preorder_total_qty }}{% endif %}
+                </span>
+                {% endif %}
+                {% if order.status == 'pending' %}
+                <span class="status-badge status-success">
+                    <i class="bi bi-check-circle-fill"></i> Thành công
+                </span>
+                {% elif order.status == 'confirmed' %}
+                <span class="status-badge status-info">
+                    <i class="bi bi-info-circle-fill"></i> Đã xác nhận
+                </span>
+                {% elif order.status == 'shipped' %}
+                <span class="status-badge status-primary">
+                    <i class="bi bi-truck"></i> Đang giao
+                </span>
+                {% elif order.status == 'delivered' %}
+                <span class="status-badge status-success">
+                    <i class="bi bi-check-circle-fill"></i> Đã giao
+                </span>
+                {% elif order.status == 'cancelled' %}
+                <span class="status-badge status-danger">
+                    <i class="bi bi-x-circle-fill"></i> Đã hủy
+                </span>
+                {% endif %}
+            </div>
+            <div class="order-card-body">
+                <div class="order-info-row">
+                    <span class="info-label"><i class="bi bi-calendar3"></i> Ngày đặt</span>
+                    <span class="info-value">{{ order.created_at|vn_datetime_min }}</span>
+                </div>
+                <div class="order-info-row">
+                    <span class="info-label"><i class="bi bi-box-seam"></i> Sản phẩm</span>
+                    <div class="info-value">
+                        {% for item in order.items %}
+                        <div>{{ item.product_name }} <span class="text-muted">(x{{ item.quantity }})</span></div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="order-info-row">
+                    <span class="info-label"><i class="bi bi-currency-dollar"></i> Tổng tiền</span>
+                    <span class="info-value order-total">{{ order.total_amount|vn_currency }}đ</span>
+                </div>
+            </div>
+            <div class="order-card-footer">
+                <a href="{{ url_for('orders.order_detail', order_id=order.id) }}"
+                   class="btn-view-detail-mobile">
+                    <i class="bi bi-eye"></i> Xem chi tiết
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if orders.pages > 1 or orders.total > per_page %}
+    <div class="pagination-wrapper">
+        <div class="pagination-info">
+            <i class="bi bi-list-ul"></i>
+            <span>
+                Tổng <strong>{{ orders.total }}</strong> đơn hàng
+            </span>
+        </div>
+
+        <div class="pagination-actions">
+            <div class="page-size-control">
+                <button type="button" class="page-size-toggle" aria-expanded="false">
+                    <i class="bi bi-sliders"></i>
+                    <span>{{ per_page }}</span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="page-size-menu" hidden>
+                    <a href="{{ url_for('orders.my_orders', page=1, per_page=25) }}" class="page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                    <a href="{{ url_for('orders.my_orders', page=1, per_page=50) }}" class="page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                    <a href="{{ url_for('orders.my_orders', page=1, per_page=100) }}" class="page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                    <a href="{{ url_for('orders.my_orders', page=1, per_page=200) }}" class="page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                </div>
+            </div>
+
+            <ul class="pagination-custom">
+                {% if orders.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('orders.my_orders', page=orders.prev_num, per_page=per_page) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+                {% endif %}
+                {% for page_num in orders.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                {% if page_num %}
+                <li class="page-item{% if page_num == orders.page %} active{% endif %}">
+                    <a class="page-link" href="{{ url_for('orders.my_orders', page=page_num, per_page=per_page) }}">{{ page_num }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+                {% endif %}
+                {% endfor %}
+                {% if orders.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('orders.my_orders', page=orders.next_num, per_page=per_page) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state">
+        <div class="empty-state-icon">
+            <i class="bi bi-bag-x"></i>
+        </div>
+        <h4 class="empty-state-title">Chưa có đơn hàng nào</h4>
+        <p class="empty-state-text">Bạn chưa thực hiện đơn hàng nào. Hãy khám phá các sản phẩm của chúng tôi!</p>
+        <a href="{{ url_for('products.index') }}" class="btn-empty-action">
+            <i class="bi bi-bag-plus"></i> Bắt đầu mua hàng
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+/* Page Header */
+.my-orders-page .orders-page-header {
+    background: var(--c-card);
+    padding: 20px 24px;
+    border-radius: 16px;
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.my-orders-page .header-icon-wrapper {
+    width: 48px;
+    height: 48px;
+    background: rgba(240, 185, 11, 0.12);
+    border: 1px solid rgba(240, 185, 11, 0.28);
+    color: #f0b90b;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+}
+
+html[data-theme="light"] .my-orders-page .header-icon-wrapper {
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.28);
+}
+
+.my-orders-page .orders-page-title {
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--c-fg);
+}
+
+.my-orders-page .orders-page-subtitle {
+    font-size: 0.9rem;
+    color: var(--c-fg-muted);
+}
+
+.my-orders-page .orders-shop-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.18s ease;
+}
+
+.my-orders-page .orders-shop-cta:hover {
+    background: var(--c-fg);
+    border-color: var(--c-fg);
+    color: var(--c-bg);
+    transform: translateY(-1px);
+}
+
+/* Compact KPI cards; scoped to override the shared stat-card alignment. */
+body.binance-theme .my-orders-page .order-kpi-card {
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    background: var(--c-card) !important;
+    border: 1px solid var(--c-border) !important;
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch !important;
+    gap: 8px;
+    min-height: 0 !important;
+    box-shadow: none !important;
+}
+
+.my-orders-page .order-kpi-card::before,
+.my-orders-page .order-kpi-card::after {
+    content: none;
+}
+
+.my-orders-page .stat-card-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+}
+
+body.binance-theme .my-orders-page .order-kpi-card .stat-label {
+    margin: 0 !important;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--c-fg-muted) !important;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+}
+
+body.binance-theme .my-orders-page .order-kpi-card .stat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    background: var(--c-surface) !important;
+    border: 1px solid var(--c-border) !important;
+    color: var(--c-fg-2) !important;
+}
+
+body.binance-theme .my-orders-page .order-kpi-card .stat-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    flex: 0 0 auto !important;
+    justify-content: flex-start !important;
+    text-align: left;
+}
+
+body.binance-theme .my-orders-page .order-kpi-card .stat-value {
+    font-size: 1.55rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+    color: var(--c-fg) !important;
+    line-height: 1.15;
+    margin-bottom: 0;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+}
+
+.my-orders-page .order-kpi-card .stat-unit {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-left: 2px;
+    opacity: 0.88;
+}
+
+/* Orders Table */
+.orders-table-wrapper {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+}
+
+.orders-table {
+    margin: 0;
+}
+
+.orders-table thead {
+    background: var(--c-surface);
+    border-bottom: 1px solid var(--c-border);
+}
+
+.orders-table thead th {
+    padding: 0.9rem 1rem;
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--c-fg-muted);
+    border: none;
+}
+
+.orders-table tbody tr {
+    border-bottom: 1px solid var(--c-border);
+    transition: background-color 0.16s ease;
+}
+
+.orders-table tbody tr:hover {
+    background: var(--c-surface);
+}
+
+.orders-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.orders-table tbody td {
+    padding: 1.05rem 1rem;
+    vertical-align: middle;
+    color: var(--c-fg-2);
+}
+
+.order-code-badge {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg);
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+}
+
+.order-date {
+    font-weight: 600;
+    color: var(--c-fg-2);
+    font-size: 0.88rem;
+}
+
+.order-time {
+    font-size: 0.78rem;
+    color: var(--c-fg-muted);
+    margin-top: 0.15rem;
+}
+
+.order-products .product-item {
+    font-size: 0.9rem;
+    color: var(--c-fg-2);
+    padding: 0.2rem 0;
+}
+
+.quantity-badge {
+    display: inline-block;
+    padding: 0.25rem 0.65rem;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: 7px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-fg);
+    font-size: 0.85rem;
+    margin: 0.15rem 0;
+}
+
+.order-total {
+    font-size: 1.02rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-fg);
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.8rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+.status-success {
+    background: rgba(34, 197, 94, 0.14);
+    border: 1px solid rgba(34, 197, 94, 0.28);
+    color: var(--c-green);
+}
+
+.status-info {
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    color: #60a5fa;
+}
+
+html[data-theme="light"] .status-info { color: #2563eb; }
+
+.status-primary {
+    background: rgba(99, 102, 241, 0.14);
+    border: 1px solid rgba(99, 102, 241, 0.28);
+    color: #818cf8;
+}
+
+html[data-theme="light"] .status-primary { color: #4f46e5; }
+
+.status-danger {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    color: var(--c-red);
+}
+
+.status-warning {
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #fbbf24;
+}
+
+html[data-theme="light"] .status-warning { color: #b45309; }
+
+.btn-view-detail {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.95rem;
+    background: var(--c-surface);
+    color: var(--c-fg);
+    border: 1px solid var(--c-border-strong);
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-view-detail:hover {
+    background: var(--c-fg);
+    color: var(--c-bg);
+    border-color: var(--c-fg);
+    transform: translateY(-1px);
+}
+
+/* Mobile Cards */
+.orders-cards-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.order-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+    transition: all 0.2s ease;
+}
+
+.order-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.order-card-header {
+    padding: 0.85rem 1rem;
+    background: var(--c-surface);
+    border-bottom: 1px solid var(--c-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.order-card-body {
+    padding: 0.85rem 1rem;
+}
+
+.order-info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.order-info-row:last-child {
+    border-bottom: none;
+}
+
+.info-label {
+    font-size: 0.83rem;
+    color: var(--c-fg-muted);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+
+.info-value {
+    font-size: 0.88rem;
+    color: var(--c-fg-2);
+    font-weight: 600;
+    text-align: right;
+}
+
+.order-card-footer {
+    padding: 0.85rem 1rem;
+    background: var(--c-surface);
+    border-top: 1px solid var(--c-border);
+}
+
+.btn-view-detail-mobile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.65rem 1rem;
+    background: var(--c-fg);
+    color: var(--c-bg);
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-align: center;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-view-detail-mobile:hover {
+    opacity: 0.92;
+    color: var(--c-bg);
+}
+
+/* Pagination */
+.pagination-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.pagination-info {
+    font-size: 0.88rem;
+    color: var(--c-fg-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 3.5rem 2rem;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+}
+
+.empty-state-icon {
+    font-size: 4rem;
+    color: var(--c-fg-subtle);
+    margin-bottom: 1.25rem;
+}
+
+.empty-state-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--c-fg);
+    margin-bottom: 0.5rem;
+}
+
+.empty-state-text {
+    font-size: 0.95rem;
+    color: var(--c-fg-muted);
+    margin-bottom: 1.75rem;
+}
+
+.btn-empty-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.65rem;
+    background: var(--c-fg);
+    color: var(--c-bg);
+    border-radius: 10px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-empty-action:hover {
+    transform: translateY(-2px);
+    opacity: 0.92;
+    color: var(--c-bg);
+}
+
+/* Responsive */
+@media (max-width: 991px) {
+    .my-orders-page .orders-page-header {
+        padding: 16px 18px;
+    }
+
+    .my-orders-page .header-icon-wrapper {
+        width: 42px;
+        height: 42px;
+        font-size: 1.25rem;
+    }
+
+    .my-orders-page .orders-page-title {
+        font-size: 1.25rem;
+    }
+
+    body.binance-theme .my-orders-page .order-kpi-card {
+        padding: 15px 16px;
+    }
+
+    body.binance-theme .my-orders-page .order-kpi-card .stat-value {
+        font-size: 1.45rem;
+    }
+
+    .pagination-wrapper {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .pagination-info {
+        justify-content: center;
+        width: 100%;
+    }
+}
+
+@media (max-width: 575px) {
+    .my-orders-page .orders-shop-cta {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .my-orders-page .orders-kpi-grid {
+        --bs-gutter-x: 0.65rem;
+        --bs-gutter-y: 0.65rem;
+    }
+
+    body.binance-theme .my-orders-page .order-kpi-card {
+        padding: 13px 14px;
+        gap: 6px;
+    }
+
+    body.binance-theme .my-orders-page .order-kpi-card .stat-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 0.95rem;
+        border-radius: 9px;
+    }
+
+    body.binance-theme .my-orders-page .order-kpi-card .stat-value {
+        font-size: 1.25rem;
+    }
+
+    body.binance-theme .my-orders-page .order-kpi-card .stat-label {
+        font-size: 0.76rem;
+    }
+
+}
+</style>
+{% endblock %}

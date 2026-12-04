@@ -1,0 +1,96 @@
+<!-- Recent Orders and Deposits (auto-refresh fragment) -->
+<div class="col-lg-6 mb-3 d-flex">
+    <div class="recent-activity-panel recent-activity-panel-orders w-100">
+        <div class="recent-activity-header">
+            <div class="recent-activity-heading">
+                <span class="recent-activity-icon-wrap"><i class="bi bi-cart-check"></i></span>
+                <div>
+                    <h5>ĐƠN HÀNG GẦN ĐÂY</h5>
+                    <p>Cập nhật các giao dịch mua mới nhất</p>
+                </div>
+            </div>
+            {% if current_user.is_authenticated and current_user.is_admin() %}
+            <label class="small"><input type="checkbox" data-demo-kind="orders" {% if activity_demo_enabled('orders') %}checked{% endif %}> Tự tạo minh họa</label>
+            {% endif %}
+        </div>
+        <div class="recent-activity-content{% if current_user.is_authenticated and current_user.is_admin() or activity_demo_enabled('orders') %} recent-activity-content-scrollable{% endif %}" data-activity-list="orders">
+        {% if recent_orders %}
+            {% for order in recent_orders %}
+            {% set total_quantity = order.items|sum(attribute='quantity') %}
+            {% set first_item = order.items[0] if order.items else none %}
+            <div class="activity-item activity-item-order" data-activity-key="order-{{ order.id }}">
+                <div class="activity-item-inner">
+                    <div class="activity-item-main">
+                        <div class="activity-item-line">
+                            <span class="activity-user">{% if current_user.is_authenticated and current_user.is_admin() %}{{ order.user.username }}{% else %}{{ order.user.username[:3] }}***{% endif %}</span>
+                            <span class="activity-text">mua</span>
+                            <span class="activity-quantity">{{ total_quantity }}</span>
+                            {% if first_item %}
+                            <span class="activity-product">{{ first_item.product_name[:30] }}{% if first_item.product_name|length > 30 %}...{% endif %}{% if order.items|length > 1 %} +{{ order.items|length - 1 }}{% endif %}</span>
+                            {% endif %}
+                        </div>
+                        <div class="activity-item-meta">
+                            <span class="activity-label">{{ 'Đơn minh họa' if order.demo|default(false) else 'Tổng thanh toán' }}</span>
+                            <span class="activity-amount">{{ order.total_amount|vn_currency }}đ</span>
+                        </div>
+                    </div>
+                    <div class="activity-item-side">
+                        <time class="time-badge" datetime="{{ order.created_at|vn_iso }}">{{ order.created_at|timeago }}</time>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="recent-activity-empty">
+                <i class="bi bi-inbox"></i>
+                <span>Chưa có đơn hàng nào</span>
+            </div>
+        {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-6 mb-3 d-flex">
+    <div class="recent-activity-panel recent-activity-panel-deposits w-100">
+        <div class="recent-activity-header">
+            <div class="recent-activity-heading">
+                <span class="recent-activity-icon-wrap"><i class="bi bi-credit-card"></i></span>
+                <div>
+                    <h5>NẠP TIỀN GẦN ĐÂY</h5>
+                    <p>Hiển thị các lần nạp tiền thành công mới nhất</p>
+                </div>
+            </div>
+            {% if current_user.is_authenticated and current_user.is_admin() %}
+            <label class="small"><input type="checkbox" data-demo-kind="deposits" {% if activity_demo_enabled('deposits') %}checked{% endif %}> Tự tạo minh họa</label>
+            {% endif %}
+        </div>
+        <div class="recent-activity-content{% if current_user.is_authenticated and current_user.is_admin() or activity_demo_enabled('deposits') %} recent-activity-content-scrollable{% endif %}" data-activity-list="deposits">
+        {% if recent_deposits %}
+            {% for deposit in recent_deposits %}
+            <div class="activity-item activity-item-deposit" data-activity-key="deposit-{{ deposit.id }}">
+                <div class="activity-item-inner">
+                    <div class="activity-item-main">
+                        <div class="activity-item-line">
+                            <span class="activity-user">{% if current_user.is_authenticated and current_user.is_admin() %}{{ deposit.user.username }}{% else %}{{ deposit.user.username[:3] }}***{% endif %}</span>
+                            <span class="activity-text">vừa nạp thành công</span>
+                        </div>
+                        <div class="activity-item-meta">
+                            <span class="activity-label">{{ 'Nạp minh họa' if deposit.demo|default(false) else 'Số tiền nạp' }}</span>
+                            <span class="activity-amount">{{ deposit.amount|vn_currency }}đ</span>
+                        </div>
+                    </div>
+                    <div class="activity-item-side">
+                        <time class="time-badge" datetime="{{ deposit.updated_at|vn_iso }}">{{ deposit.updated_at|timeago }}</time>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="recent-activity-empty">
+                <i class="bi bi-inbox"></i>
+                <span>Chưa có giao dịch nào</span>
+            </div>
+        {% endif %}
+        </div>
+    </div>
+</div>

@@ -1,0 +1,46 @@
+{% macro sale_original(product) -%}
+<del class="product-sale-original" aria-label="Giá gốc">{{ product.original_price|vn_currency }}đ</del>
+{%- endmacro %}
+
+{% macro sale_countdown(sale) -%}
+{%- set seconds = sale.remaining|round(0, 'ceil')|int -%}
+{%- set hours = '%02d'|format(seconds // 3600) -%}
+{%- set minutes = '%02d'|format((seconds % 3600) // 60) -%}
+{%- set secs = '%02d'|format(seconds % 60) -%}
+<span class="product-sale-countdown font-monospace{% if sale.duration >= 360000 %} has-long-hours{% endif %}"
+      data-sale-end="{{ sale.ends_at }}" data-sale-now="{{ sale.now }}" data-sale-duration="{{ sale.duration }}"
+      data-sale-repeat="{{ '1' if sale.repeat else '0' }}" role="timer" aria-label="Thời gian giảm giá còn lại">
+    <span class="visually-hidden" data-sale-sr>{{ hours }}:{{ minutes }}:{{ secs }}</span>
+    <span class="sale-cd-unit sale-cd-h" aria-hidden="true"><span class="sale-cd-num" data-sale-part="h">{{ hours }}</span><span class="sale-cd-suffix">h</span></span>
+    <span class="sale-cd-unit sale-cd-m" aria-hidden="true"><span class="sale-cd-num" data-sale-part="m">{{ minutes }}</span><span class="sale-cd-suffix">m</span></span>
+    <span class="sale-cd-unit sale-cd-s" aria-hidden="true"><span class="sale-cd-num" data-sale-part="s">{{ secs }}</span><span class="sale-cd-suffix">s</span></span>
+</span>
+{%- endmacro %}
+
+{% macro price_info_box(product, label, display_price) -%}
+{% set sale = product.sale_state %}
+{% set price_text = display_price|vn_currency %}
+<div class="product-info-box price-box{% if sale %} is-on-sale{% endif %}">
+    <div class="price-box-grid">
+        <div class="info-box-icon price-icon" aria-hidden="true">
+            <i class="bi bi-tag-fill"></i>
+        </div>
+        <div class="info-box-content price-box-main">
+            <span class="info-box-label">{{ label }}</span>
+            <div class="price-box-values">
+                <span class="info-box-value price-value">
+                    <span class="price-value-content">{{ price_text }}</span>
+                </span>
+                {% if sale %}
+                {{ sale_original(product) }}
+                {% endif %}
+            </div>
+        </div>
+        {% if sale %}
+        <div class="price-box-timer">
+            {{ sale_countdown(sale) }}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{%- endmacro %}

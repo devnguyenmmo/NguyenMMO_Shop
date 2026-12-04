@@ -1,0 +1,979 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+{% from 'partials/product_sale.html' import sale_original, sale_countdown %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}">{{ _('Home') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('products.index') }}">{{ _('Products') }}</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+    
+    <!-- Single unified card -->
+    <div class="card product-detail-unified">
+        <div class="card-body">
+            <div class="product-detail-content">
+                    {% if product.category %}
+                    <span class="product-category-badge">{{ product.category }}</span>
+                    {% endif %}
+
+                    <h2 class="product-detail-title">{{ product.name }}</h2>
+
+                    {% set sale = product.sale_state %}
+                    <div class="product-detail-price-row">
+                        <div class="product-detail-price">{{ display_price|vn_currency }}đ</div>
+                        {% if sale %}
+                        {{ sale_original(product) }}
+                        {{ sale_countdown(sale) }}
+                        {% endif %}
+                    </div>
+
+                    {% if product.is_vip_tool_product %}
+                    <span class="product-stock-badge stock-available">
+                        <i class="bi bi-lightning-charge-fill"></i> VIP {{ product.vip_days_per_unit }} {{ _('days') }} — {{ _('activate immediately') }}
+                    </span>
+                    {% if vip_status %}
+                    <div class="product-alert alert-info mt-2">
+                        <i class="bi bi-patch-check-fill"></i>
+                        Bạn đang có VIP{% if vip_status.expires_at %}, hết hạn {{ vip_status.expires_at|vn_datetime_min }}{% else %} vĩnh viễn{% endif %}. Mua thêm sẽ cộng dồn vào hạn hiện tại.
+                    </div>
+                    {% endif %}
+                    {% elif display_stock > 0 %}
+                    <span class="product-stock-badge stock-available" data-product-id="{{ product.id }}">
+                        <i class="bi bi-check-circle"></i> {{ _('In stock') }}: <span class="stock-value-inline">{{ "{:,}".format(display_stock)|replace(",", ".") }}</span>
+                    </span>
+                    {% else %}
+                    <span class="product-stock-badge stock-unavailable" data-product-id="{{ product.id }}">
+                        <i class="bi bi-x-circle"></i> {{ _('Out of stock') }}
+                    </span>
+                    {% endif %}
+
+                    <div class="product-detail-divider"></div>
+
+                    <h5 class="product-detail-section-title">{{ _('Product description') }}</h5>
+                    <p class="product-detail-description">{{ product.description or _('No description.') }}</p>
+
+                    {% set detail_tiers = quantity_tiers if quantity_tiers is defined else [] %}
+                    {% if detail_tiers %}
+                    <div class="detail-qty-tiers-card">
+                        <div class="detail-qty-tiers-title">
+                            <i class="bi bi-layers-half"></i> Ưu đãi mua nhiều (trong 1 lần mua)
+                        </div>
+                        <div class="detail-qty-tiers-chips" id="detailQtyTiersChips">
+                            {% for tier in detail_tiers %}
+                            <button type="button" class="detail-qty-tier-chip"
+                                    data-min="{{ tier.min }}"
+                                    data-max="{{ tier.max if tier.max is not none else '' }}"
+                                    {% if tier.note %}title="{{ tier.note }}"{% endif %}>
+                                <span class="tier-range">{{ tier.range_label }}</span>
+                                <span class="tier-val">
+                                    {% if tier.type == 'percentage' %}
+                                        Giảm {{ '%g'|format(tier.value) }}%
+                                    {% else %}
+                                        Giá {{ tier.value|round|int|vn_currency }}đ/SP
+                                    {% endif %}
+                                </span>
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="product-detail-divider"></div>
+
+                    {% if current_user.is_authenticated %}
+                        {% if display_stock > 0 %}
+                        <form method="POST" action="{{ url_for('products.buy', product_id=product.id) }}" class="product-buy-form" id="detailBuyForm">
+                            {{ form.hidden_tag() }}
+                            <div class="buy-form-group">
+                                <div class="quantity-wrapper">
+                                    <label class="quantity-label">{% if product.is_vip_tool_product %}{{ _('Weeks') }}{% else %}{{ _('Quantity') }}{% endif %}</label>
+                                    {{ form.quantity(class="quantity-input", id="detailBuyQty", min="1", max=([display_stock, max_order_quantity]|min), value="1") }}
+                                </div>
+                                <button type="submit" class="btn-buy-product">
+                                    <i class="bi bi-cart-plus"></i> {{ _('Buy now') }}
+                                </button>
+                            </div>
+                            <div class="detail-live-summary" id="detailBuySummary">
+                                <span>Đơn giá: <strong id="detailBuyUnitPrice">{{ display_price|vn_currency }}đ</strong></span>
+                                <span class="detail-live-discount d-none" id="detailBuyDiscountWrap">Tiết kiệm: <strong id="detailBuyDiscount">0đ</strong></span>
+                                <span>Thành tiền: <strong class="detail-live-total" id="detailBuyTotal">{{ display_price|vn_currency }}đ</strong></span>
+                            </div>
+                            {% if product.is_vip_tool_product %}
+                            <small class="text-muted d-block mt-2">{{ _('Each unit = %(days)s VIP days. Tool access is enabled right after purchase.', days=product.vip_days_per_unit) }}</small>
+                            {% endif %}
+                            {% if product.contact_admin %}
+                            <small class="text-muted d-block mt-2">
+                                <i class="bi bi-person-lines-fill"></i> {{ _('Contact admin to receive this order: after purchase, message') }}
+                                <a href="{{ ADMIN_CONTACT_URL }}" target="_blank" rel="noopener noreferrer">Telegram admin</a> kèm mã đơn để nhận hàng.
+                            </small>
+                            {% endif %}
+                        </form>
+                        {% endif %}
+
+                        {% if preorder_config and preorder_config.enabled and not product.is_vip_tool_product and not product.contact_admin %}
+                        {% if display_stock <= 0 %}
+                        <div class="product-alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> {{ _('This product is out of stock. You can preorder and pay now; we will deliver gradually when stock returns.') }}
+                        </div>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('products.preorder', product_id=product.id) }}" class="product-buy-form{% if display_stock > 0 %} mt-3{% endif %}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="buy-form-group">
+                                <div class="quantity-wrapper">
+                                    <label class="quantity-label">{{ _('Preorder quantity') }}</label>
+                                    <input type="number" name="quantity" class="quantity-input"
+                                           min="{{ preorder_config.min_qty }}" max="{{ preorder_config.max_qty }}"
+                                           value="{{ preorder_config.min_qty }}" required>
+                                </div>
+                                <button type="submit" class="btn-buy-product" style="background:var(--c-fg-2); color:var(--c-card);">
+                                    <i class="bi bi-clock-history"></i> {{ _('Preorder') }}
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-2">{{ _('Preorder and pay now; we deliver when stock arrives. Min %(min)s, max %(max)s items.', min=preorder_config.min_qty, max=preorder_config.max_qty) }}</small>
+                        </form>
+                        {% elif display_stock <= 0 and not product.is_vip_tool_product %}
+                        <div class="product-alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> {{ _('This product is currently out of stock.') }}
+                        </div>
+                        {% endif %}
+                    {% else %}
+                    <div class="product-alert alert-info">
+                        <i class="bi bi-info-circle"></i> {{ _('Please') }} <a href="{{ url_for('auth.login') }}">{{ _('log in') }}</a> {{ _('to buy.') }}
+                    </div>
+                    {% endif %}
+
+                    <div class="product-detail-meta">
+                        <div class="meta-item">
+                            <i class="bi bi-calendar"></i>
+                            <span>{{ _('Posted') }}: {{ product.created_at|vn_date }}</span>
+                        </div>
+                        <div class="meta-item">
+                            <i class="bi bi-box"></i>
+                            {% if product.is_vip_tool_product %}
+                            <span>{% if product.vip_stock_unlimited %}Hàng số, số lượng vô hạn{% else %}Còn {{ product.vip_stock_remaining }} suất mở bán{% endif %}</span>
+                            {% else %}
+                            <span>Còn <span class="stock-value-inline" data-product-id="{{ product.id }}">{{ "{:,}".format(display_stock)|replace(",", ".") }}</span> tài khoản</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if current_user.is_authenticated and current_user.is_admin() and product.private_user_stock_enabled %}
+                    <div class="product-detail-divider"></div>
+
+                    <div class="admin-top-buyers-section">
+                        <div class="admin-top-buyers-header">
+                            <h5 class="product-detail-section-title mb-0">Top 10 user mua nhiều nhất</h5>
+                            <span class="admin-top-buyers-note">Theo kho riêng của sản phẩm này</span>
+                        </div>
+
+                        {% if admin_top_buyers %}
+                        <div class="admin-top-buyers-table-wrap">
+                            <table class="admin-top-buyers-table">
+                                <thead>
+                                    <tr>
+                                        <th>Top</th>
+                                        <th>User</th>
+                                        <th>Đã mua</th>
+                                        <th>Stock còn lại</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for buyer in admin_top_buyers %}
+                                    <tr>
+                                        <td>
+                                            <span class="top-rank-badge">#{{ buyer.rank }}</span>
+                                        </td>
+                                        <td>
+                                            <div class="buyer-user-cell">
+                                                <span class="buyer-username">{{ buyer.username }}</span>
+                                                <span class="buyer-user-id">ID: {{ buyer.user_id }}</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="buyer-total-bought">{{ buyer.total_bought }}</span>
+                                        </td>
+                                        <td>
+                                            <span class="buyer-remaining-stock{% if buyer.remaining_stock <= 0 %} empty{% endif %}">{{ buyer.remaining_stock }}</span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="product-alert alert-info mb-0">
+                            <i class="bi bi-info-circle"></i> Chưa có user nào mua sản phẩm này.
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+/* Unified Product Detail Card */
+.product-detail-unified {
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+.product-image-wrapper {
+    height: 100%;
+    min-height: 500px;
+    background: linear-gradient(135deg, var(--c-fg-3) 0%, #c3cfe2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+.product-detail-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    max-height: 500px;
+}
+
+.product-detail-image-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    color: #6c757d;
+}
+
+.product-detail-image-placeholder i {
+    font-size: 5rem;
+}
+
+.product-detail-image-placeholder span {
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+.product-detail-content {
+    padding: 2.5rem;
+}
+
+@media (max-width: 768px) {
+    .product-image-wrapper {
+        min-height: 300px;
+    }
+
+    .product-detail-content {
+        padding: 1.5rem;
+    }
+}
+
+/* Realtime Stock Styles for Detail Page */
+.stock-value-inline {
+    display: inline-block;
+    min-width: 30px;
+    text-align: center;
+    font-weight: 700;
+    transition: all 0.3s ease;
+}
+
+.product-stock-badge {
+    transition: all 0.3s ease;
+}
+
+.admin-top-buyers-section {
+    margin-top: 1.5rem;
+    padding: 18px;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+    color: var(--c-fg-2);
+}
+
+.admin-top-buyers-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.admin-top-buyers-header .product-detail-section-title {
+    color: var(--c-fg-2);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.admin-top-buyers-note {
+    display: inline-flex;
+    align-items: center;
+    color: var(--c-fg-muted);
+    background: rgba(var(--c-white-rgb), 0.03);
+    border: 1px solid var(--c-border);
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.admin-top-buyers-table-wrap {
+    overflow: hidden;
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+    background: var(--c-bg);
+}
+
+.admin-top-buyers-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--c-bg);
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-top-buyers-table th,
+.admin-top-buyers-table td {
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.admin-top-buyers-table th {
+    color: var(--c-fg-muted);
+    background: var(--c-card);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.admin-top-buyers-table td {
+    color: var(--c-fg-2);
+    font-size: 13px;
+    border-top: 1px solid var(--c-border);
+}
+
+.admin-top-buyers-table tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+.admin-top-buyers-table tbody tr:hover {
+    background: var(--c-surface-2);
+}
+
+.admin-top-buyers-table tbody tr:first-child td {
+    border-top: none;
+}
+
+.admin-top-buyers-table th:nth-child(1),
+.admin-top-buyers-table td:nth-child(1) {
+    width: 76px;
+}
+
+.admin-top-buyers-table th:nth-child(3),
+.admin-top-buyers-table th:nth-child(4),
+.admin-top-buyers-table td:nth-child(3),
+.admin-top-buyers-table td:nth-child(4) {
+    text-align: right;
+}
+
+.top-rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: rgba(var(--c-fg-rgb), 0.1);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.2);
+    color: var(--c-fg);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.admin-top-buyers-table tbody tr:nth-child(2) .top-rank-badge,
+.admin-top-buyers-table tbody tr:nth-child(3) .top-rank-badge {
+    background: rgba(var(--c-fg-rgb), 0.08);
+    border-color: rgba(var(--c-fg-rgb), 0.16);
+    color: rgba(var(--c-fg-rgb), 0.92);
+}
+
+.admin-top-buyers-table tbody tr:nth-child(n + 4) .top-rank-badge {
+    background: var(--c-card);
+    border-color: var(--c-border);
+    color: var(--c-fg-muted);
+}
+
+.buyer-user-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.buyer-username {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--c-fg-2);
+}
+
+.buyer-user-id {
+    color: var(--c-fg-muted-2);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.buyer-total-bought {
+    color: var(--c-fg);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.buyer-remaining-stock {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 56px;
+    color: var(--c-green);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.buyer-remaining-stock.empty {
+    color: var(--c-red);
+}
+
+@media (max-width: 576px) {
+    .admin-top-buyers-section {
+        padding: 12px;
+    }
+
+    .admin-top-buyers-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .admin-top-buyers-table-wrap {
+        overflow-x: auto;
+    }
+
+    .admin-top-buyers-table {
+        min-width: 520px;
+    }
+
+    .admin-top-buyers-table th,
+    .admin-top-buyers-table td {
+        padding: 12px;
+    }
+}
+
+.product-stock-badge.stock-updated .stock-value-inline {
+    animation: stock-bounce 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.product-stock-badge.stock-increased .stock-value-inline {
+    animation: stock-increase 0.8s ease-out;
+}
+
+.product-stock-badge.stock-decreased .stock-value-inline {
+    animation: stock-decrease 0.8s ease-out;
+}
+
+@keyframes stock-bounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+}
+
+@keyframes stock-increase {
+    0% { transform: translateY(0); opacity: 1; }
+    50% { transform: translateY(-5px); opacity: 0.8; }
+    100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes stock-decrease {
+    0% { transform: translateY(0); opacity: 1; }
+    50% { transform: translateY(5px); opacity: 0.8; }
+    100% { transform: translateY(0); opacity: 1; }
+}
+
+/* Realtime indicator */
+.realtime-indicator {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: rgba(102, 126, 234, 0.95);
+    color: var(--c-white);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s ease;
+}
+
+.realtime-indicator.active {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.realtime-indicator .pulse-dot {
+    width: 8px;
+    height: 8px;
+    background: #38ef7d;
+    border-radius: 50%;
+    animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+/* Quantity discount tiers & live total on detail page */
+.detail-qty-tiers-card {
+    margin-top: 1rem;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+}
+
+.detail-qty-tiers-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--c-fg-2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.detail-qty-tiers-title i {
+    color: var(--c-green);
+}
+
+.detail-qty-tiers-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.detail-qty-tier-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-card);
+    color: var(--c-fg-2);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.detail-qty-tier-chip:hover {
+    border-color: rgba(var(--c-green-rgb), 0.5);
+}
+
+.detail-qty-tier-chip .tier-val {
+    color: var(--c-green);
+    font-weight: 800;
+}
+
+.detail-qty-tier-chip.is-active {
+    background: rgba(var(--c-green-rgb), 0.14);
+    border-color: var(--c-green);
+    color: var(--c-fg);
+}
+
+.detail-live-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    font-size: 0.85rem;
+    color: var(--c-fg-muted);
+}
+
+.detail-live-summary strong {
+    color: var(--c-fg-2);
+}
+
+.detail-live-discount strong {
+    color: var(--c-green);
+}
+
+.detail-live-total {
+    color: var(--c-fg) !important;
+    font-size: 0.95rem;
+}
+</style>
+
+<script type="application/json" id="detailProductPricingData">{{ (pricing_meta if pricing_meta is defined else {})|tojson }}</script>
+<script>
+// Realtime Stock Update for Product Detail Page
+class ProductDetailStockManager {
+    constructor(productId) {
+        this.productId = productId;
+        this.updateInterval = 10000; // 10s: chung nhịp với listing, tránh dồn request Neon
+        this.intervalId = null;
+        this.currentStock = null;
+        this._pending = false;
+        this.init();
+    }
+
+    init() {
+        // Trang detail có poller riêng: báo cho poller toàn cục (base.html) nhường,
+        // tránh gọi trùng cả endpoint batch lẫn endpoint từng sản phẩm.
+        window.__stockUpdateInitialized = true;
+        // Get initial stock value
+        const stockElement = document.querySelector('.stock-value-inline[data-product-id]');
+        if (stockElement) {
+            this.currentStock = parseInt(stockElement.textContent.replace(/\./g, ''), 10);
+        }
+
+        // Start polling
+        this.startPolling();
+
+        // Show indicator
+        this.showIndicator();
+
+        // Stop polling when page is hidden
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.stopPolling();
+            } else {
+                this.startPolling();
+            }
+        });
+    }
+
+    startPolling() {
+        if (this.intervalId) return;
+
+        this.intervalId = setInterval(() => {
+            this.updateStock();
+        }, this.updateInterval);
+    }
+
+    stopPolling() {
+        if (this.intervalId) {
+            clearInterval(this.intervalId);
+            this.intervalId = null;
+        }
+    }
+
+    async updateStock() {
+        if (this._pending || document.hidden) return;
+        this._pending = true;
+        try {
+            const response = await fetch(`/api/products/${this.productId}/stock`);
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const data = await response.json();
+
+            if (data.success && data.data) {
+                this.processStockUpdate(data.data.stock);
+            }
+        } catch (error) {
+            console.error('Stock update error:', error);
+        } finally {
+            this._pending = false;
+        }
+    }
+
+    processStockUpdate(newStock) {
+        const stockElements = document.querySelectorAll('.stock-value-inline[data-product-id]');
+        const badgeElement = document.querySelector('.product-stock-badge[data-product-id]');
+
+        if (this.currentStock !== null && this.currentStock !== newStock) {
+            // Animate change
+            stockElements.forEach(element => {
+                this.animateStockChange(element, this.currentStock, newStock);
+            });
+
+            if (badgeElement) {
+                this.animateBadgeChange(badgeElement, this.currentStock, newStock);
+            }
+
+            // Update badge class if stock becomes 0 or available
+            if (badgeElement) {
+                if (newStock === 0 && this.currentStock > 0) {
+                    // Changed to out of stock
+                    badgeElement.classList.remove('stock-available');
+                    badgeElement.classList.add('stock-unavailable');
+                    badgeElement.innerHTML = '<i class="bi bi-x-circle"></i> Hết hàng';
+                } else if (newStock > 0 && this.currentStock === 0) {
+                    // Changed to in stock
+                    badgeElement.classList.remove('stock-unavailable');
+                    badgeElement.classList.add('stock-available');
+                    badgeElement.innerHTML = `<i class="bi bi-check-circle"></i> Còn <span class="stock-value-inline" data-product-id="${this.productId}">${Number(newStock).toLocaleString('vi-VN')}</span> tài khoản`;
+                }
+            }
+        }
+
+        // Update all stock displays
+        stockElements.forEach(element => {
+            element.textContent = Number(newStock).toLocaleString('vi-VN');
+        });
+
+        this.currentStock = newStock;
+    }
+
+    animateStockChange(element, oldStock, newStock) {
+        const badge = element.closest('.product-stock-badge');
+        if (!badge) return;
+
+        badge.classList.remove('stock-updated', 'stock-increased', 'stock-decreased');
+        void badge.offsetWidth; // Trigger reflow
+
+        badge.classList.add('stock-updated');
+
+        if (newStock > oldStock) {
+            badge.classList.add('stock-increased');
+        } else if (newStock < oldStock) {
+            badge.classList.add('stock-decreased');
+        }
+
+        setTimeout(() => {
+            badge.classList.remove('stock-updated', 'stock-increased', 'stock-decreased');
+        }, 800);
+    }
+
+    animateBadgeChange(badge, oldStock, newStock) {
+        badge.classList.remove('stock-updated', 'stock-increased', 'stock-decreased');
+        void badge.offsetWidth;
+
+        badge.classList.add('stock-updated');
+
+        if (newStock > oldStock) {
+            badge.classList.add('stock-increased');
+        } else if (newStock < oldStock) {
+            badge.classList.add('stock-decreased');
+        }
+
+        setTimeout(() => {
+            badge.classList.remove('stock-updated', 'stock-increased', 'stock-decreased');
+        }, 800);
+    }
+
+    showIndicator() {
+        const indicator = document.createElement('div');
+        indicator.className = 'realtime-indicator';
+        indicator.innerHTML = `
+            <span class="pulse-dot"></span>
+            <span>Cập nhật realtime</span>
+        `;
+        document.body.appendChild(indicator);
+
+        setTimeout(() => {
+            indicator.classList.add('active');
+        }, 500);
+
+        setTimeout(() => {
+            indicator.classList.remove('active');
+        }, 3500);
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const productElement = document.querySelector('[data-product-id]');
+    if (productElement) {
+        const productId = productElement.getAttribute('data-product-id');
+        new ProductDetailStockManager(productId);
+    }
+
+    // Kẹp số lượng theo min/max (đọc từ thuộc tính input, theo setting động)
+    document.querySelectorAll('.quantity-input').forEach(function(input) {
+        const getMin = () => parseInt(input.min, 10) || 1;
+        const getMax = () => parseInt(input.max, 10) || Infinity;
+
+        // Gõ vượt max -> hạ ngay về max
+        input.addEventListener('input', function() {
+            const val = parseInt(input.value, 10);
+            if (!isNaN(val) && val > getMax()) {
+                input.value = getMax();
+            }
+        });
+
+        // Rời ô nhập -> kẹp cả cận dưới
+        input.addEventListener('change', function() {
+            let val = parseInt(input.value, 10);
+            if (isNaN(val)) val = getMin();
+            input.value = Math.min(Math.max(val, getMin()), getMax());
+        });
+
+        // Chặn submit nếu vẫn ngoài khoảng (phòng trường hợp khác)
+        if (input.form) {
+            input.form.addEventListener('submit', function(e) {
+                const val = parseInt(input.value, 10);
+                if (isNaN(val) || val < getMin() || val > getMax()) {
+                    e.preventDefault();
+                    input.value = Math.min(Math.max(isNaN(val) ? getMin() : val, getMin()), getMax());
+                    input.focus();
+                }
+            });
+        }
+    });
+    // Live quantity discount calculation on Product Detail page
+    (function initDetailQtyPricing() {
+        const metaEl = document.getElementById('detailProductPricingData');
+        if (!metaEl) return;
+        let meta = null;
+        try {
+            meta = JSON.parse(metaEl.textContent || 'null');
+        } catch (e) {
+            meta = null;
+        }
+        if (!meta) return;
+
+        function fmtVND(n) {
+            return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function calcDetailPricing(qty) {
+            const q = Math.max(1, parseInt(qty, 10) || 1);
+            const origUnit = Number(meta.orig) || 0;
+            const baseUnit = Number(meta.base) || origUnit;
+            const origTotal = Math.round(origUnit * q);
+            const totalBefore = baseUnit * q;
+
+            let bestCodeAmt = 0;
+            for (const c of (meta.codes || [])) {
+                if (totalBefore < (Number(c.min_order) || 0)) continue;
+                let amt = c.type === 'percentage'
+                    ? totalBefore * (Number(c.value) || 0) / 100
+                    : (Number(c.value) || 0);
+                if (c.type === 'percentage' && Number(c.max_discount) > 0) {
+                    amt = Math.min(amt, Number(c.max_discount));
+                }
+                amt = Math.round(Math.min(Math.max(amt, 0), totalBefore));
+                if (amt > bestCodeAmt) bestCodeAmt = amt;
+            }
+
+            let bestTier = null;
+            let bestTierAmt = 0;
+            let bestKey = [-1, -1, -1];
+            for (const t of (meta.tiers || [])) {
+                const minQ = Number(t.min) || 1;
+                const maxQ = (t.max === null || t.max === undefined) ? null : Number(t.max);
+                if (q < minQ) continue;
+                if (maxQ !== null && q > maxQ) continue;
+                let amt = 0;
+                if (t.type === 'percentage') {
+                    amt = Math.round(totalBefore * Math.min(Math.max(Number(t.value) || 0, 0), 100) / 100);
+                } else if (t.type === 'unit_price') {
+                    amt = Math.max(0, Math.round(totalBefore - Math.round((Number(t.value) || 0) * q)));
+                }
+                amt = Math.round(Math.min(Math.max(amt, 0), totalBefore));
+                if (amt <= 0) continue;
+                const narrow = maxQ !== null ? -maxQ : -1e9;
+                if (
+                    amt > bestKey[0] ||
+                    (amt === bestKey[0] && minQ > bestKey[1]) ||
+                    (amt === bestKey[0] && minQ === bestKey[1] && narrow > bestKey[2])
+                ) {
+                    bestKey = [amt, minQ, narrow];
+                    bestTier = t;
+                    bestTierAmt = amt;
+                }
+            }
+
+            let autoAmt = 0;
+            let activeTier = null;
+            if (bestTierAmt > 0 && bestTierAmt >= bestCodeAmt) {
+                autoAmt = bestTierAmt;
+                activeTier = bestTier;
+            } else if (bestCodeAmt > 0) {
+                autoAmt = bestCodeAmt;
+            }
+
+            const total = Math.max(0, Math.round(totalBefore - autoAmt));
+            const discount = Math.max(0, origTotal - total);
+            return { total, discount, unitPrice: total / q, activeTier };
+        }
+
+        const buyQty = document.getElementById('detailBuyQty');
+        const unitEl = document.getElementById('detailBuyUnitPrice');
+        const discWrap = document.getElementById('detailBuyDiscountWrap');
+        const discEl = document.getElementById('detailBuyDiscount');
+        const totalEl = document.getElementById('detailBuyTotal');
+        const chips = Array.from(document.querySelectorAll('.detail-qty-tier-chip'));
+
+        function refreshDetailSummary() {
+            const q = buyQty ? (parseInt(buyQty.value, 10) || 1) : 1;
+            const res = calcDetailPricing(q);
+            if (unitEl) unitEl.textContent = fmtVND(res.unitPrice) + 'đ';
+            if (totalEl) totalEl.textContent = fmtVND(res.total) + 'đ';
+            if (discWrap && discEl) {
+                if (res.discount > 0) {
+                    discWrap.classList.remove('d-none');
+                    discEl.textContent = '-' + fmtVND(res.discount) + 'đ' + (res.activeTier && res.activeTier.label ? ' (' + res.activeTier.label + ')' : '');
+                } else {
+                    discWrap.classList.add('d-none');
+                }
+            }
+            chips.forEach(function(chip) {
+                const cMin = parseInt(chip.getAttribute('data-min'), 10);
+                const cMaxRaw = chip.getAttribute('data-max');
+                const cMax = cMaxRaw ? parseInt(cMaxRaw, 10) : null;
+                const isMatch = res.activeTier && Number(res.activeTier.min) === cMin && (res.activeTier.max === null ? cMax === null : Number(res.activeTier.max) === cMax);
+                chip.classList.toggle('is-active', Boolean(isMatch));
+            });
+        }
+
+        if (buyQty) {
+            buyQty.addEventListener('input', refreshDetailSummary);
+            buyQty.addEventListener('change', refreshDetailSummary);
+        }
+        chips.forEach(function(chip) {
+            chip.addEventListener('click', function() {
+                if (!buyQty) return;
+                const target = parseInt(chip.getAttribute('data-min'), 10) || 1;
+                const max = parseInt(buyQty.max, 10) || Infinity;
+                const min = parseInt(buyQty.min, 10) || 1;
+                buyQty.value = Math.min(Math.max(target, min), max);
+                refreshDetailSummary();
+            });
+        });
+        refreshDetailSummary();
+    })();
+});
+</script>
+{% endblock %}

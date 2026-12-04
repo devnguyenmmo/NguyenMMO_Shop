@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - Tools{% endblock %}
+
+{% block content %}
+<div class="container tools-page">
+    <div class="tool-detail-card">
+        <a href="/tools" class="tool-back-link">
+            <i class="bi bi-arrow-left"></i> Quay lại Tools
+        </a>
+        <h1 class="tool-detail-title">{{ title }}</h1>
+        <p class="tool-detail-desc">Công cụ này đang chờ custom. Bạn có thể thêm form, bảng, API hoặc logic xử lý tại đây.</p>
+        <div class="tool-detail-placeholder">
+            <i class="bi bi-gear"></i>
+            <p>Nội dung công cụ sẽ được thêm tại đây</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

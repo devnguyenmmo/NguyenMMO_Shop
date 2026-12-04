@@ -1,0 +1,2021 @@
+{% extends 'base.html' %}
+
+{% block title %}Lịch sử Comment Console - Admin{% endblock %}
+
+{% block content %}
+<script>
+const adminCsrfToken = {{ csrf_token()|tojson }};
+</script>
+<style>
+.cmt-history-page {
+    min-height: calc(100vh - 80px);
+    background: var(--c-bg);
+    color: var(--c-fg-2);
+    padding: 28px 0 56px;
+}
+
+.cmt-history-shell {
+    width: min(1440px, calc(100% - 48px));
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* ── Header ── */
+.cmt-history-header {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.cmt-history-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.cmt-history-header-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.25);
+    color: var(--c-fg);
+    flex-shrink: 0;
+}
+
+.cmt-history-header-text h2 {
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 4px;
+    color: var(--c-white);
+}
+
+.cmt-history-header-text p {
+    margin: 0;
+    color: var(--c-fg-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.cmt-sold-uid-setting {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.cmt-sold-uid-setting h3 { margin: 0 0 5px; color: var(--c-white); font-size: 16px; font-weight: 800; }
+.cmt-sold-uid-setting p { margin: 0; color: var(--c-fg-muted); font-size: 13px; }
+.cmt-sold-uid-setting-control { display: flex; align-items: center; gap: 12px; flex-shrink: 0; color: var(--c-fg-muted); font-size: 13px; font-weight: 700; }
+.cmt-sold-uid-setting .form-check-input { width: 2.75rem; height: 1.4rem; cursor: pointer; background-color: var(--c-bg); border-color: var(--c-border-strong); }
+.cmt-sold-uid-setting .form-check-input:checked { background-color: var(--c-fg); border-color: var(--c-fg); }
+.cmt-sold-uid-setting .form-check-input:focus { box-shadow: 0 0 0 .2rem rgba(var(--c-fg-rgb), .18); }
+
+/* ── Stat mini cards ── */
+.cmt-stat-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.cmt-stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--c-fg-muted);
+}
+
+.cmt-stat-chip strong {
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 13px;
+}
+
+.cmt-stat-chip.all { border-color: rgba(var(--c-fg-rgb), 0.3); color: var(--c-fg); }
+.cmt-stat-chip.all strong { color: var(--c-fg); }
+.cmt-stat-chip.completed { border-color: rgba(var(--c-green-rgb), 0.3); color: var(--c-green); }
+.cmt-stat-chip.completed strong { color: var(--c-green); }
+.cmt-stat-chip.failed { border-color: rgba(var(--c-red-rgb), 0.3); color: var(--c-red); }
+.cmt-stat-chip.failed strong { color: var(--c-red); }
+.cmt-stat-chip.running { border-color: rgba(var(--c-fg-rgb), 0.3); color: var(--c-fg); }
+.cmt-stat-chip.running strong { color: var(--c-fg); }
+
+/* ── Filter card ── */
+.cmt-filter-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+    padding: 16px 18px;
+}
+
+.cmt-filter-form {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.cmt-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 160px;
+    flex: 1;
+}
+
+.cmt-filter-group label {
+    color: var(--c-fg-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.cmt-filter-group input {
+    background: var(--c-bg);
+    color: var(--c-fg-2);
+    border: 1px solid var(--c-border);
+    border-radius: 10px;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    width: 100%;
+    transition: border-color 0.2s;
+}
+
+.cmt-filter-group input:focus {
+    outline: none;
+    border-color: rgba(var(--c-fg-rgb), 0.5);
+    box-shadow: 0 0 0 2px rgba(var(--c-fg-rgb), 0.08);
+}
+
+.cmt-filter-group input::placeholder {
+    color: #5f6b7a;
+    font-weight: 400;
+}
+
+.cmt-filter-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-cmt-apply {
+    background: var(--c-fg);
+    color: var(--c-surface);
+    border: 1px solid var(--c-fg);
+    border-radius: 10px;
+    padding: 0 18px;
+    height: 40px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+}
+
+.btn-cmt-apply:hover {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+}
+
+.btn-cmt-reset {
+    background: transparent;
+    color: var(--c-fg-2);
+    border: 1px solid var(--c-border);
+    border-radius: 10px;
+    padding: 0 16px;
+    height: 40px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    white-space: nowrap;
+}
+
+.btn-cmt-reset:hover {
+    border-color: var(--c-fg);
+    color: var(--c-fg);
+}
+
+/* ── Table card ── */
+.cmt-table-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.cmt-table-header {
+    background: var(--c-card);
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--c-border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cmt-table-header h5 {
+    margin: 0;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--c-fg-2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cmt-table-header h5 i {
+    color: var(--c-fg);
+}
+
+.cmt-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.cmt-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    color: var(--c-fg-2);
+    font-size: 13.5px;
+}
+
+.cmt-table thead th {
+    background: var(--c-surface);
+    color: var(--c-fg-muted-2);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--c-border);
+    white-space: nowrap;
+    text-align: left;
+}
+
+.cmt-table tbody tr {
+    border-bottom: 1px solid var(--c-border);
+    transition: background-color 0.15s;
+}
+
+.cmt-table tbody tr:hover {
+    background-color: var(--c-border-2);
+}
+
+.cmt-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.cmt-table tbody td {
+    padding: 13px 16px;
+    vertical-align: middle;
+    background: transparent;
+}
+
+/* ── Column styles ── */
+.cmt-table .col-time {
+    white-space: nowrap;
+    color: var(--c-fg-muted);
+    font-size: 12.5px;
+}
+
+.cmt-table .col-user {
+    color: var(--c-fg-soft);
+    font-size: 13px;
+}
+
+.cmt-table .col-user strong {
+    color: var(--c-fg-2);
+}
+
+.cmt-table .col-session {
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 11.5px;
+}
+
+.session-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(var(--c-fg-rgb), 0.08);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.18);
+    color: var(--c-fg);
+    font-size: 11px;
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cmt-table .col-mono {
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 12.5px;
+    color: var(--c-fg-soft);
+}
+
+/* ── Result / badge ── */
+.cmt-table .col-result {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.badge-success-soft {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(var(--c-green-rgb), 0.12);
+    border: 1px solid rgba(var(--c-green-rgb), 0.25);
+    color: var(--c-green);
+    font-size: 11.5px;
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-weight: 700;
+}
+
+.badge-danger-soft {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(var(--c-red-rgb), 0.12);
+    border: 1px solid rgba(var(--c-red-rgb), 0.25);
+    color: var(--c-red);
+    font-size: 11.5px;
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-weight: 700;
+}
+
+/* ── Status badge ── */
+.cmt-table .col-status { white-space: nowrap; }
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1px solid;
+}
+
+.status-pill::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+.status-pill.completed {
+    background: rgba(var(--c-green-rgb), 0.1);
+    border-color: rgba(var(--c-green-rgb), 0.3);
+    color: var(--c-green);
+}
+
+.status-pill.failed {
+    background: rgba(var(--c-red-rgb), 0.1);
+    border-color: rgba(var(--c-red-rgb), 0.3);
+    color: var(--c-red);
+}
+
+.status-pill.running {
+    background: rgba(var(--c-fg-rgb), 0.1);
+    border-color: rgba(var(--c-fg-rgb), 0.3);
+    color: var(--c-fg);
+}
+
+.status-pill.stopped {
+    background: rgba(112, 122, 138, 0.1);
+    border-color: rgba(112, 122, 138, 0.3);
+    color: var(--c-fg-muted-2);
+}
+
+/* ── Action button ── */
+.btn-cmt-view {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    background: var(--c-border);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-2);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.btn-cmt-view:hover {
+    background: var(--c-fg);
+    border-color: var(--c-fg);
+    color: var(--c-surface);
+}
+
+.btn-cmt-view i { font-size: 13px; }
+
+/* ── Empty state ── */
+.cmt-empty-state {
+    text-align: center;
+    padding: 5rem 1rem;
+    color: var(--c-fg-muted-2);
+}
+
+.cmt-empty-state i {
+    font-size: 4.5rem;
+    margin-bottom: 1.2rem;
+    opacity: 0.25;
+    color: var(--c-fg);
+}
+
+.cmt-empty-state p {
+    margin: 0;
+    font-size: 14px;
+}
+
+/* ── Modal detail table ── */
+.comment-detail-modal .modal-content {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+    border-radius: 14px;
+}
+
+.comment-detail-modal .modal-header {
+    border-bottom: 1px solid var(--c-border);
+    padding: 16px 20px;
+    background: var(--c-card);
+}
+
+.comment-detail-modal .modal-title {
+    color: var(--c-fg-2);
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.comment-detail-modal .modal-title i { color: var(--c-fg); }
+
+.comment-detail-modal .modal-body {
+    padding: 16px 20px;
+    background: var(--c-bg);
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.comment-detail-modal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+.comment-detail-table-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 0;
+}
+
+.comment-detail-table {
+    color: var(--c-fg-2);
+    margin: 0;
+    font-size: 13px;
+}
+
+.comment-detail-table thead th {
+    background: var(--c-surface);
+    color: var(--c-fg-muted);
+    border-bottom: 1px solid var(--c-border);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: 11px 14px;
+    white-space: nowrap;
+}
+
+.comment-detail-table tbody td {
+    border-bottom: 1px solid var(--c-border);
+    padding: 12px 14px;
+    vertical-align: top;
+    background: transparent;
+}
+
+.comment-detail-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.comment-detail-table tbody tr:hover td {
+    background: var(--c-border-2);
+}
+
+.comment-detail-table .col-stt {
+    width: 56px;
+    color: var(--c-fg-muted);
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 12px;
+}
+
+.comment-detail-table .uid-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 160px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: rgba(var(--c-fg-rgb), 0.08);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.2);
+    color: var(--c-fg);
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.comment-detail-table .comment-content {
+    min-width: 220px;
+    max-width: 480px;
+    color: var(--c-fg-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.45;
+}
+
+.comment-detail-table .comment-url {
+    display: inline-block;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    color: var(--c-fg);
+    text-decoration: none;
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 11.5px;
+}
+
+.comment-detail-table .comment-url:hover {
+    color: var(--c-fg-2);
+    text-decoration: underline;
+}
+
+.comment-detail-table .comment-time,
+.comment-detail-table .comment-token {
+    color: var(--c-fg-soft);
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.comment-detail-table .comment-status {
+    white-space: nowrap;
+}
+
+.comment-detail-table .copy-token-cell {
+    width: 52px;
+    text-align: center;
+}
+
+.copy-token-btn {
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(var(--c-fg-rgb), 0.25);
+    border-radius: 8px;
+    background: rgba(var(--c-fg-rgb), 0.08);
+    color: var(--c-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.copy-token-btn:hover {
+    background: rgba(var(--c-fg-rgb), 0.16);
+    color: var(--c-fg-2);
+}
+
+.token-stats-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    color: var(--c-fg-muted);
+    font-size: 13px;
+}
+
+.token-stats-table .token-full {
+    display: inline-block;
+    max-width: 520px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--c-fg-soft);
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 12px;
+}
+
+.status-mini {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid;
+}
+
+.status-mini.success {
+    background: rgba(var(--c-green-rgb), 0.12);
+    border-color: rgba(var(--c-green-rgb), 0.25);
+    color: var(--c-green);
+}
+
+.status-mini.failed,
+.status-mini.error {
+    background: rgba(var(--c-red-rgb), 0.12);
+    border-color: rgba(var(--c-red-rgb), 0.25);
+    color: var(--c-red);
+}
+
+.detail-pagination-wrapper {
+    margin-top: 14px;
+}
+
+.detail-loading {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--c-fg-muted-2);
+}
+
+.detail-loading i {
+    font-size: 2rem;
+    opacity: 0.4;
+    color: var(--c-fg);
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ── Pagination ── */
+.cmt-pagination-wrapper {
+    background: var(--c-card);
+    border-top: 1px solid var(--c-border);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.cmt-pagination-info {
+    color: var(--c-fg-muted);
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.cmt-pagination-info i { color: var(--c-fg-muted-2); }
+
+.cmt-pagination-info strong {
+    color: var(--c-fg);
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.cmt-pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Page size dropdown */
+.cmt-page-size-control {
+    position: relative;
+}
+
+.cmt-page-size-toggle {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--c-border);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    white-space: nowrap;
+}
+
+.cmt-page-size-toggle:hover {
+    border-color: var(--c-fg);
+    color: var(--c-fg);
+}
+
+.cmt-page-size-toggle i { font-size: 12px; }
+
+.cmt-page-size-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    min-width: 130px;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 10px;
+    padding: 6px;
+    z-index: 100;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.cmt-page-size-option {
+    display: block;
+    padding: 9px 10px;
+    color: var(--c-fg-2);
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.15s, color 0.15s;
+}
+
+.cmt-page-size-option:hover {
+    background: var(--c-border);
+    color: var(--c-fg);
+}
+
+/* Detail modal page size dropdown */
+.page-size-control {
+    position: relative;
+}
+
+.page-size-toggle {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--c-border);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+    white-space: nowrap;
+}
+
+.page-size-toggle:hover {
+    border-color: var(--c-fg);
+    color: var(--c-fg);
+}
+
+.page-size-toggle i { font-size: 12px; }
+
+.page-size-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    min-width: 130px;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 10px;
+    padding: 6px;
+    z-index: 2000;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.page-size-option {
+    width: 100%;
+    display: block;
+    padding: 9px 10px;
+    color: var(--c-fg-2);
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.15s, color 0.15s;
+}
+
+.page-size-option:hover {
+    background: var(--c-border);
+    color: var(--c-fg);
+}
+
+/* Pagination custom */
+.cmt-pagination-custom {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 6px;
+    align-items: center;
+}
+
+.cmt-pagination-custom .cmt-page-item {
+    display: inline-block;
+}
+
+.cmt-pagination-custom .cmt-page-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--c-border);
+    border-radius: 8px;
+    background: var(--c-card);
+    color: var(--c-fg-2);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.cmt-pagination-custom .cmt-page-link:hover {
+    border-color: var(--c-fg);
+    color: var(--c-fg);
+    background: rgba(var(--c-fg-rgb), 0.08);
+}
+
+.cmt-pagination-custom .cmt-page-item.active .cmt-page-link {
+    background: var(--c-fg);
+    border-color: var(--c-fg);
+    color: var(--c-surface);
+    font-weight: 700;
+}
+
+.cmt-pagination-custom .cmt-page-item.disabled .cmt-page-link {
+    opacity: 0.4;
+    cursor: not-allowed;
+    color: var(--c-fg-muted-2);
+}
+
+.cmt-pagination-custom .cmt-page-item.disabled .cmt-page-link:hover {
+    border-color: var(--c-border);
+    color: var(--c-fg-muted-2);
+    background: var(--c-card);
+}
+
+/* ── Modal overrides ── */
+#detailModal .modal-content {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+}
+
+#detailModal .modal-header {
+    border-bottom: 1px solid var(--c-border);
+    padding: 16px 20px;
+}
+
+#detailModal .modal-title {
+    color: var(--c-fg-2);
+    font-weight: 700;
+    font-size: 16px;
+}
+
+#detailModal .modal-body {
+    padding: 20px;
+}
+
+/* ── Responsive ── */
+    @media (max-width: 768px) {
+    .cmt-history-shell {
+        width: calc(100% - 24px);
+    }
+
+    .cmt-history-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .cmt-stat-row {
+        width: 100%;
+    }
+
+    .cmt-filter-form {
+        flex-direction: column;
+    }
+
+    .cmt-filter-group {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .cmt-filter-actions {
+        width: 100%;
+    }
+
+    .cmt-filter-actions .btn-cmt-apply,
+    .cmt-filter-actions .btn-cmt-reset {
+        flex: 1;
+    }
+
+    .cmt-pagination-wrapper {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .cmt-pagination-info {
+        justify-content: center;
+    }
+
+    .cmt-pagination-actions {
+        justify-content: center;
+    }
+
+    .cmt-pagination-custom {
+        overflow-x: auto;
+        justify-content: center;
+        flex-wrap: nowrap;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+</style>
+
+<div class="cmt-history-page">
+    <div class="cmt-history-shell">
+
+        {# ── Page header ── #}
+        <div class="cmt-history-header">
+            <div class="cmt-history-header-left">
+                <div class="cmt-history-header-icon">
+                    <i class="bi bi-chat-left-text-fill"></i>
+                </div>
+                <div class="cmt-history-header-text">
+                    <h2>Lịch sử Comment Console</h2>
+                    <p>Theo dõi phiên chạy, token, post ID và kết quả comment theo từng session</p>
+                </div>
+            </div>
+            <div class="cmt-stat-row">
+                <div class="cmt-stat-chip all">
+                    <i class="bi bi-list-columns"></i>
+                    Tổng: <strong>{{ stat_total }}</strong>
+                </div>
+                <div class="cmt-stat-chip completed">
+                    <i class="bi bi-check-circle"></i>
+                    Completed: <strong>{{ stat_completed }}</strong>
+                </div>
+                <div class="cmt-stat-chip failed">
+                    <i class="bi bi-x-circle"></i>
+                    Failed: <strong>{{ stat_failed }}</strong>
+                </div>
+                <div class="cmt-stat-chip running">
+                    <i class="bi bi-play-circle"></i>
+                    Running: <strong>{{ stat_running }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="cmt-sold-uid-setting">
+            <div>
+                <h3>Giới hạn UID theo kho đã bán</h3>
+                <p>Khi bật, tool chỉ chạy token có UID từng được giao từ catalog của shop.</p>
+            </div>
+            <div class="cmt-sold-uid-setting-control">
+                <span id="soldUidSettingState">Đang tải...</span>
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="soldUidSetting" disabled>
+                </div>
+            </div>
+        </div>
+
+        <div class="cmt-sold-uid-setting">
+            <div>
+                <h3>Số luồng mặc định</h3>
+                <p>Lưu chỉ đổi giá trị mặc định; Reset user thường sẽ đưa mọi user thường về đúng mặc định.</p>
+            </div>
+            <div class="cmt-sold-uid-setting-control">
+                <span id="tokenConcurrencySettingState">Đang tải...</span>
+                <input type="number" id="defaultTokenConcurrency" min="1" max="200" class="form-control" style="width:90px;background:var(--c-bg);color:var(--c-fg-2);border:1px solid var(--c-border);" disabled>
+                <button type="button" class="btn-cmt-apply" id="saveTokenConcurrencySetting" disabled>Lưu</button>
+                <button type="button" class="btn-cmt-reset" id="resetUserTokenConcurrency" disabled>Reset user thường</button>
+            </div>
+        </div>
+
+        {# ── Filter card ── #}
+        <div class="cmt-filter-card">
+            <form class="cmt-filter-form" id="filterForm" method="GET" action="{{ url_for('admin.comment_console_history') }}">
+                <div class="cmt-filter-group">
+                    <label for="fromDate">Từ ngày</label>
+                    <input type="date" id="fromDate" name="from_date" value="{{ from_date or '' }}">
+                </div>
+                <div class="cmt-filter-group">
+                    <label for="toDate">Đến ngày</label>
+                    <input type="date" id="toDate" name="to_date" value="{{ to_date or '' }}">
+                </div>
+                <div class="cmt-filter-group">
+                    <label for="userQuery">User ID hoặc username</label>
+                    <input type="text" id="userQuery" name="user_query" value="{{ user_query or '' }}" placeholder="Nhập user ID hoặc username">
+                </div>
+                <div class="cmt-filter-actions">
+                    <button type="submit" class="btn-cmt-apply">
+                        <i class="bi bi-funnel"></i> Lọc
+                    </button>
+                    <a href="{{ url_for('admin.comment_console_history') }}" class="btn-cmt-reset">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </a>
+                    <button type="button" class="btn-cmt-reset" id="btnTokenStats">
+                        <i class="bi bi-table"></i> Thống kê token
+                    </button>
+                </div>
+                <input type="hidden" name="page" value="{{ page }}">
+                <input type="hidden" name="per_page" value="{{ per_page }}">
+            </form>
+        </div>
+
+        {# ── Table card ── #}
+        <div class="cmt-table-card">
+            <div class="cmt-table-header">
+                <h5>
+                    <i class="bi bi-list-ul"></i>
+                    Danh sách phiên chạy
+                </h5>
+            </div>
+
+            <div class="cmt-table-scroll">
+                <table class="cmt-table">
+                    <thead>
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>User</th>
+                            <th>Session</th>
+                            <th>Token</th>
+                            <th>Post ID</th>
+                            <th>Kết quả</th>
+                            <th>Trạng thái</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        {% if sessions %}
+                            {% for item in sessions %}
+                            <tr>
+                                <td class="col-time">{{ item.started_at }}</td>
+                                <td class="col-user">#<strong>{{ item.user_id }}</strong> {{ item.username }}</td>
+                                <td class="col-session">
+                                    <span class="session-chip" title="{{ item.session_id }}">{{ item.session_id }}</span>
+                                </td>
+                                <td class="col-mono">{{ item.tokens_count }}</td>
+                                <td class="col-mono">{{ item.post_ids_count }}</td>
+                                <td>
+                                    <div class="col-result">
+                                        <span class="badge-success-soft">{{ item.success_count }}</span>
+                                        <span style="color:var(--c-fg-muted-2);font-size:12px;">/</span>
+                                        <span class="badge-danger-soft">{{ item.failed_count }}</span>
+                                    </div>
+                                </td>
+                                <td class="col-status">
+                                    <span class="status-pill {{ item.status or 'stopped' }}">
+                                        {{ item.status or '—' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn-cmt-view" data-session="{{ item.session_id or '' }}">
+                                        <i class="bi bi-eye"></i> Xem
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="8">
+                                    <div class="cmt-empty-state">
+                                        <i class="bi bi-chat-left-text"></i>
+                                        <p>Chưa có lịch sử phiên chạy nào.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            {# ── Pagination ── #}
+            {% if pages > 1 %}
+            <div class="cmt-pagination-wrapper">
+                <div class="cmt-pagination-info">
+                    <i class="bi bi-list-columns"></i>
+                    <span>Tổng <strong>{{ total }}</strong> phiên chạy</span>
+                </div>
+
+                <div class="cmt-pagination-actions">
+                    {# Page size dropdown #}
+                    <div class="cmt-page-size-control">
+                        <button type="button" class="cmt-page-size-toggle" aria-expanded="false" aria-haspopup="true">
+                            <i class="bi bi-sliders"></i>
+                            <span>{{ per_page }}</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                        <div class="cmt-page-size-menu" hidden>
+                            <a href="{{ url_for('admin.comment_console_history', page=1, per_page=25, from_date=from_date or '', to_date=to_date or '', user_query=user_query or '') }}" class="cmt-page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                            <a href="{{ url_for('admin.comment_console_history', page=1, per_page=50, from_date=from_date or '', to_date=to_date or '', user_query=user_query or '') }}" class="cmt-page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                            <a href="{{ url_for('admin.comment_console_history', page=1, per_page=100, from_date=from_date or '', to_date=to_date or '', user_query=user_query or '') }}" class="cmt-page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                            <a href="{{ url_for('admin.comment_console_history', page=1, per_page=200, from_date=from_date or '', to_date=to_date or '', user_query=user_query or '') }}" class="cmt-page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                        </div>
+                    </div>
+
+                    {# Page numbers #}
+                    <ul class="cmt-pagination-custom">
+                        {# Prev #}
+                        <li class="cmt-page-item{% if not has_prev %} disabled{% endif %}">
+                            {% if has_prev %}
+                            <a class="cmt-page-link" href="{{ url_for('admin.comment_console_history', page=prev_num, per_page=per_page, from_date=from_date or '', to_date=to_date or '', user_query=user_query or '') }}" aria-label="Trang trước">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                            {% else %}
+                            <span class="cmt-page-link"><i class="bi bi-chevron-left"></i></span>
+                            {% endif %}
+                        </li>
+
+                        {# First page + ellipsis #}
+                        {% set start_page = [1, page - 2]|max %}
+                        {% set end_page = [pages, page + 2]|min %}
+                        {% if start_page > 1 %}
+                            <li class="cmt-page-item{% if page == 1 %} active{% endif %}">
+                                <a class="cmt-page-link" href="{{ url_for('admin.comment_console_history', page=1, per_page=per_page, from_date=from_date or '', to_date=to_date or '', user_query=user_query or '') }}">1</a>
+                            </li>
+                            {% if start_page > 2 %}
+                            <li class="cmt-page-item disabled"><span class="cmt-page-link">…</span></li>
+                            {% endif %}
+                        {% endif %}
+
+                        {# Page range #}
+                        {% for p in range(start_page, end_page + 1) %}
+                        <li class="cmt-page-item{% if page == p %} active{% endif %}">
+                            <a class="cmt-page-link" href="{{ url_for('admin.comment_console_history', page=p, per_page=per_page, from_date=from_date or '', to_date=to_date or '', user_query=user_query or '') }}">{{ p }}</a>
+                        </li>
+                        {% endfor %}
+
+                        {# Ellipsis + last page #}
+                        {% if end_page < pages %}
+                            {% if end_page < pages - 1 %}
+                            <li class="cmt-page-item disabled"><span class="cmt-page-link">…</span></li>
+                            {% endif %}
+                            <li class="cmt-page-item{% if page == pages %} active{% endif %}">
+                                <a class="cmt-page-link" href="{{ url_for('admin.comment_console_history', page=pages, per_page=per_page, from_date=from_date or '', to_date=to_date or '', user_query=user_query or '') }}">{{ pages }}</a>
+                            </li>
+                        {% endif %}
+
+                        {# Next #}
+                        <li class="cmt-page-item{% if not has_next %} disabled{% endif %}">
+                            {% if has_next %}
+                            <a class="cmt-page-link" href="{{ url_for('admin.comment_console_history', page=next_num, per_page=per_page, from_date=from_date or '', to_date=to_date or '', user_query=user_query or '') }}" aria-label="Trang sau">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                            {% else %}
+                            <span class="cmt-page-link"><i class="bi bi-chevron-right"></i></span>
+                            {% endif %}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            {% elif sessions %}
+            <div class="cmt-pagination-wrapper">
+                <div class="cmt-pagination-info">
+                    <i class="bi bi-list-columns"></i>
+                    <span>Tổng <strong>{{ total }}</strong> phiên chạy</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{# ── Detail modal ── #}
+<div class="modal fade comment-detail-modal" id="detailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-chat-square-text"></i>
+                    Chi tiết phiên bình luận
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                {# Session info header #}
+                <div id="detailSessionInfo" class="mb-3" style="display:none;"></div>
+                <div id="detailRequestData" class="mb-3" style="display:none;"></div>
+
+                {# Table card #}
+                <div class="comment-detail-table-card">
+                    <div class="table-responsive">
+                        <table class="table comment-detail-table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>UID</th>
+                                    <th>Nội dung</th>
+                                    <th>URL</th>
+                                    <th>TIME</th>
+                                    <th>TOKEN comment</th>
+                                    <th class="copy-token-cell"><button type="button" class="copy-token-btn" id="copyAllDetailTokens" title="Sao chép tất cả token"><i class="bi bi-copy"></i></button></th>
+                                </tr>
+                            </thead>
+                            <tbody id="detailCommentTableBody">
+                                <tr><td colspan="7"><div class="detail-loading"><i class="bi bi-arrow-repeat"></i></div></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {# Pagination #}
+                <div class="pagination-wrapper detail-pagination-wrapper">
+                    <div class="pagination-info">
+                        <i class="bi bi-list-ul"></i>
+                        <span>Tổng <strong id="detailTotalComments">0</strong> comment</span>
+                    </div>
+                    <div class="pagination-actions">
+                        <div class="page-size-control">
+                            <button type="button" class="page-size-toggle" id="detailPageSizeToggle" aria-expanded="false" aria-haspopup="true">
+                                <i class="bi bi-sliders"></i>
+                                <span id="detailPerPageLabel">10</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                            <div class="page-size-menu" id="detailPageSizeMenu" hidden>
+                                <button type="button" class="page-size-option" data-per-page="10">10 / trang</button>
+                                <button type="button" class="page-size-option" data-per-page="25">25 / trang</button>
+                                <button type="button" class="page-size-option" data-per-page="50">50 / trang</button>
+                                <button type="button" class="page-size-option" data-per-page="100">100 / trang</button>
+                                <button type="button" class="page-size-option" data-per-page="200">200 / trang</button>
+                            </div>
+                        </div>
+                        <ul class="pagination-custom" id="detailPagination"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade comment-detail-modal" id="tokenStatsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-table"></i>
+                    Thống kê token
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="token-stats-toolbar">
+                    <span id="tokenStatsTotal">0 token</span>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <button type="button" class="btn-cmt-reset" id="toggleTokenStatsFilter"><i class="bi bi-funnel"></i> Lọc user</button>
+                        <button type="button" class="copy-token-btn" id="copyAllTokenStats" title="Sao chép tất cả token"><i class="bi bi-copy"></i></button>
+                    </div>
+                </div>
+                <div id="tokenStatsFilterPanel" style="display:none;background:var(--c-bg);border:1px solid var(--c-border);border-radius:12px;padding:12px;margin-bottom:12px;">
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+                        <input type="text" id="tokenStatsUserSearch" class="form-control" placeholder="Tìm username hoặc ID..." style="max-width:260px;background:var(--c-surface);color:var(--c-fg-2);border:1px solid var(--c-border);">
+                        <label style="display:flex;align-items:center;gap:6px;color:var(--c-fg-soft);font-size:13px;margin:0;">
+                            <input type="checkbox" id="tokenStatsExcludeMode"> Lọc trừ user đã chọn
+                        </label>
+                        <button type="button" class="btn-cmt-reset" id="clearTokenStatsUserFilter">Bỏ lọc</button>
+                        <span id="tokenStatsUserCount" style="color:var(--c-fg-muted);font-size:13px;">0 user</span>
+                    </div>
+                    <div id="tokenStatsUserList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:180px;overflow:auto;"></div>
+                </div>
+                <div class="comment-detail-table-card">
+                    <div class="table-responsive">
+                        <table class="table comment-detail-table token-stats-table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Token</th>
+                                    <th class="copy-token-cell">Copy</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tokenStatsTableBody">
+                                <tr><td colspan="3"><div class="text-center py-4" style="color:var(--c-fg-muted-2);">Chưa tải dữ liệu</div></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // ── State ──
+    var currentDetailSession = null;
+    var currentDetailPage = 1;
+    var currentDetailPerPage = 10;
+    var currentDetailItems = [];
+    var allTokenStatsItems = [];
+    var currentTokenStatsItems = [];
+    var selectedTokenStatsUserIds = new Set();
+
+    // ── Helpers ──
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function maskToken(value) {
+        var raw = String(value == null ? '-' : value);
+        if (!raw || raw === '-') return '-';
+        if (raw.length <= 18) return raw;
+        return raw.slice(0, 6) + '...' + raw.slice(-4);
+    }
+
+    function copyText(text, message) {
+        var value = String(text || '').trim();
+        if (!value || value === '-') return;
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(value).then(function () {
+                alert(message || 'Đã sao chép');
+            });
+            return;
+        }
+        var textarea = document.createElement('textarea');
+        textarea.value = value;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(textarea);
+        alert(message || 'Đã sao chép');
+    }
+
+    function getItemToken(item) {
+        return String((item && (item.token_comment || item.token || item.account_token)) || '').trim();
+    }
+
+    function getStatusClass(status) {
+        var s = String(status || '').toLowerCase();
+        if (s === 'success' || s === 'completed') return 'success';
+        if (s === 'failed' || s === 'error' || s === 'error') return 'failed';
+        return 'failed';
+    }
+
+    function renderDetailRequestData(run) {
+        var el = document.getElementById('detailRequestData');
+        if (!el) return;
+        if (!run) {
+            el.style.display = 'none';
+            el.innerHTML = '';
+            return;
+        }
+
+        var fixedText = escapeHtml(run.fixed_text || '-');
+        var randomText = escapeHtml(run.random_text || '-');
+        var imagePath = escapeHtml(run.image_path || '-');
+        var useProxy = run.use_proxy ? 'Có' : 'Không';
+        var useImage = run.use_image ? 'Có' : 'Không';
+        var tokenConcurrency = escapeHtml(run.token_concurrency || 0);
+        var countRange = escapeHtml((run.count_min || 0) + ' - ' + (run.count_max || 0));
+        var delayRange = escapeHtml((run.delay_min || 0) + ' - ' + (run.delay_max || 0));
+        var postUseRange = escapeHtml((run.post_use_min || 0) + ' - ' + (run.post_use_max || 0));
+        var proxyKeysCount = escapeHtml(run.proxy_keys_count || 0);
+
+        el.innerHTML = '' +
+            '<div class="p-3 rounded" style="background:var(--c-bg);border:1px solid var(--c-border);">' +
+                '<div class="d-flex justify-content-between gap-3 flex-wrap mb-3">' +
+                    '<strong style="color:var(--c-fg-2);">Dữ liệu người dùng đã gửi</strong>' +
+                    '<span class="badge badge-soft-info">payload</span>' +
+                '</div>' +
+                '<div class="row g-3">' +
+                    '<div class="col-md-6"><div class="small mb-1" style="color:var(--c-fg-muted-2);">Nội dung cố định</div><div style="white-space:pre-wrap;color:var(--c-fg-2);">' + fixedText + '</div></div>' +
+                    '<div class="col-md-6"><div class="small mb-1" style="color:var(--c-fg-muted-2);">Nội dung ngẫu nhiên</div><div style="white-space:pre-wrap;color:var(--c-fg-2);">' + randomText + '</div></div>' +
+                    '<div class="col-md-3"><div class="small mb-1" style="color:var(--c-fg-muted-2);">Số comment/token</div><div style="color:var(--c-fg-2);">' + countRange + '</div></div>' +
+                    '<div class="col-md-3"><div class="small mb-1" style="color:var(--c-fg-muted-2);">Delay</div><div style="color:var(--c-fg-2);">' + delayRange + '</div></div>' +
+                    '<div class="col-md-3"><div class="small mb-1" style="color:var(--c-fg-muted-2);">Số lần dùng/post ID</div><div style="color:var(--c-fg-2);">' + postUseRange + '</div></div>' +
+                    '<div class="col-md-3"><div class="small mb-1" style="color:var(--c-fg-muted-2);">Token concurrency</div><div style="color:var(--c-fg-2);">' + tokenConcurrency + '</div></div>' +
+                    '<div class="col-md-3"><div class="small mb-1" style="color:var(--c-fg-muted-2);">Dùng proxy</div><div style="color:var(--c-fg-2);">' + useProxy + '</div></div>' +
+                    '<div class="col-md-3"><div class="small mb-1" style="color:var(--c-fg-muted-2);">Số key proxy</div><div style="color:var(--c-fg-2);">' + proxyKeysCount + '</div></div>' +
+                    '<div class="col-md-3"><div class="small mb-1" style="color:var(--c-fg-muted-2);">Dùng ảnh</div><div style="color:var(--c-fg-2);">' + useImage + '</div></div>' +
+                    '<div class="col-md-3"><div class="small mb-1" style="color:var(--c-fg-muted-2);">Đường dẫn ảnh</div><div style="white-space:pre-wrap;color:var(--c-fg-2);word-break:break-all;">' + imagePath + '</div></div>' +
+                '</div>' +
+            '</div>';
+        el.style.display = '';
+    }
+
+    // ── Render rows ──
+    function renderDetailRows(items, page, perPage) {
+        var tbody = document.getElementById('detailCommentTableBody');
+        if (!tbody) return;
+        currentDetailItems = Array.isArray(items) ? items : [];
+
+        if (!items || !items.length) {
+            tbody.innerHTML = '<tr><td colspan="7"><div class="text-center py-4" style="color:var(--c-fg-muted-2);">Không có comment nào trong session này</div></td></tr>';
+            return;
+        }
+
+        var rows = items.map(function (item, index) {
+            var stt = (page - 1) * perPage + index + 1;
+            var uid = escapeHtml(item.uid || '-');
+            var text = escapeHtml(item.text || item.content || item.message || '-');
+            var url = item.url || '';
+            var safeUrl = escapeHtml(url);
+            var time = escapeHtml(item.created_at || item.time || '-');
+            var rawToken = getItemToken(item) || '-';
+            var token = escapeHtml(maskToken(rawToken));
+            var safeRawToken = escapeHtml(rawToken);
+            var status = item.status || 'failed';
+            var statusClass = getStatusClass(status);
+
+            var urlCell;
+            if (url && url !== '-') {
+                urlCell = '<a class="comment-url" href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" title="' + safeUrl + '">' + safeUrl + '</a>';
+            } else {
+                urlCell = '<span style="color:var(--c-fg-muted-2);">-</span>';
+            }
+
+            return '<tr>' +
+                '<td class="col-stt">' + stt + '</td>' +
+                '<td><span class="uid-chip" title="' + uid + '">' + uid + '</span></td>' +
+                '<td><div class="comment-content">' + text + '</div></td>' +
+                '<td>' + urlCell + '</td>' +
+                '<td class="comment-time">' + time + '</td>' +
+                '<td><span class="comment-token" title="' + safeRawToken + '">' + token + '</span></td>' +
+                '<td class="copy-token-cell"><button type="button" class="copy-token-btn" data-copy-token="' + safeRawToken + '" title="Sao chép token"><i class="bi bi-copy"></i></button></td>' +
+                '</tr>';
+        });
+
+        tbody.innerHTML = rows.join('');
+    }
+
+    // ── Render pagination ──
+    function getTokenStatsUsers(items) {
+        var map = new Map();
+        (items || []).forEach(function (item) {
+            var userId = String(item.user_id || '');
+            if (!userId || map.has(userId)) return;
+            map.set(userId, { user_id: userId, username: item.username || '' });
+        });
+        return Array.from(map.values()).sort(function (a, b) {
+            return String(a.username || '').localeCompare(String(b.username || ''), 'vi');
+        });
+    }
+
+    function renderTokenStatsUsers() {
+        var listEl = document.getElementById('tokenStatsUserList');
+        var countEl = document.getElementById('tokenStatsUserCount');
+        if (!listEl) return;
+        var searchEl = document.getElementById('tokenStatsUserSearch');
+        var query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        var users = getTokenStatsUsers(allTokenStatsItems);
+        if (countEl) countEl.textContent = users.length + ' user';
+        var visibleUsers = users.filter(function (user) {
+            var label = (String(user.username || '') + ' #' + user.user_id).toLowerCase();
+            return !query || label.indexOf(query) !== -1;
+        });
+        if (!visibleUsers.length) {
+            listEl.innerHTML = '<div style="color:var(--c-fg-muted-2);font-size:13px;">Không có user phù hợp</div>';
+            return;
+        }
+        listEl.innerHTML = visibleUsers.map(function (user) {
+            var userId = escapeHtml(user.user_id);
+            var label = escapeHtml((user.username || '-') + ' (#' + user.user_id + ')');
+            var checked = selectedTokenStatsUserIds.has(String(user.user_id)) ? 'checked' : '';
+            return '<label style="display:flex;align-items:center;gap:8px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:10px;padding:8px;color:var(--c-fg-2);font-size:13px;">' +
+                '<input type="checkbox" class="token-stats-user-filter" value="' + userId + '" ' + checked + '>' +
+                '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + label + '">' + label + '</span>' +
+                '</label>';
+        }).join('');
+    }
+
+    function getFilteredTokenStatsItems() {
+        var excludeEl = document.getElementById('tokenStatsExcludeMode');
+        var excludeMode = !!(excludeEl && excludeEl.checked);
+        if (!selectedTokenStatsUserIds.size) return allTokenStatsItems.slice();
+        return allTokenStatsItems.filter(function (item) {
+            var selected = selectedTokenStatsUserIds.has(String(item.user_id || ''));
+            return excludeMode ? !selected : selected;
+        });
+    }
+
+    function renderTokenStats(items) {
+        var tbody = document.getElementById('tokenStatsTableBody');
+        var totalEl = document.getElementById('tokenStatsTotal');
+        if (!tbody) return;
+        currentTokenStatsItems = Array.isArray(items) ? items : [];
+        var userCount = getTokenStatsUsers(currentTokenStatsItems).length;
+        if (totalEl) totalEl.textContent = currentTokenStatsItems.length + ' token / ' + userCount + ' user';
+
+        if (!currentTokenStatsItems.length) {
+            tbody.innerHTML = '<tr><td colspan="3"><div class="text-center py-4" style="color:var(--c-fg-muted-2);">Không có token nào</div></td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = currentTokenStatsItems.map(function (item) {
+            var username = escapeHtml((item.username || '-') + ' (#' + item.user_id + ')');
+            var token = String(item.token || '').trim();
+            var safeToken = escapeHtml(token);
+            return '<tr>' +
+                '<td><span class="uid-chip" title="' + username + '">' + username + '</span></td>' +
+                '<td><span class="token-full" title="' + safeToken + '">' + safeToken + '</span></td>' +
+                '<td class="copy-token-cell"><button type="button" class="copy-token-btn" data-copy-stats-token="' + safeToken + '" title="Sao chép token"><i class="bi bi-copy"></i></button></td>' +
+                '</tr>';
+        }).join('');
+    }
+
+    function applyTokenStatsFilter() {
+        renderTokenStatsUsers();
+        renderTokenStats(getFilteredTokenStatsItems());
+    }
+
+    function loadTokenStats() {
+        var tbody = document.getElementById('tokenStatsTableBody');
+        var userQueryEl = document.getElementById('userQuery');
+        var userQuery = userQueryEl ? userQueryEl.value.trim() : '';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="3"><div class="detail-loading"><i class="bi bi-arrow-repeat"></i></div></td></tr>';
+        fetch('/tools/api/comment-console/admin/history/token-stats?user_query=' + encodeURIComponent(userQuery))
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (!data.success) throw new Error(data.error || 'Không thể tải token');
+                allTokenStatsItems = data.items || [];
+                selectedTokenStatsUserIds.clear();
+                applyTokenStatsFilter();
+            })
+            .catch(function () {
+                allTokenStatsItems = [];
+                currentTokenStatsItems = [];
+                if (tbody) tbody.innerHTML = '<tr><td colspan="3"><div class="text-center py-4" style="color:var(--c-red);">Không thể tải thống kê token</div></td></tr>';
+            });
+    }
+
+    function renderDetailPagination(page, pages) {
+        var el = document.getElementById('detailPagination');
+        if (!el) return;
+
+        var items = [];
+
+        function addItem(label, targetPage, options) {
+            options = options || {};
+            var disabled = options.disabled ? ' disabled' : '';
+            var active = options.active ? ' active' : '';
+            var icon = options.icon || '';
+            var html;
+            if (options.disabled) {
+                html = '<span class="page-link">' + (icon || escapeHtml(label)) + '</span>';
+            } else {
+                html = '<button type="button" class="page-link" data-page="' + targetPage + '">' + (icon || escapeHtml(label)) + '</button>';
+            }
+            items.push('<li class="page-item' + disabled + active + '">' + html + '</li>');
+        }
+
+        addItem('', page - 1, { disabled: page <= 1, icon: '<i class="bi bi-chevron-left"></i>' });
+
+        var pageList = [1];
+        for (var p = page - 2; p <= page + 2; p++) {
+            if (p > 1 && p < pages) pageList.push(p);
+        }
+        if (pages > 1) pageList.push(pages);
+        var uniquePages = pageList.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+
+        var last = 0;
+        uniquePages.forEach(function (p) {
+            if (p - last > 1) {
+                items.push('<li class="page-item disabled"><span class="page-link">…</span></li>');
+            }
+            addItem(String(p), p, { active: p === page });
+            last = p;
+        });
+
+        addItem('', page + 1, { disabled: page >= pages, icon: '<i class="bi bi-chevron-right"></i>' });
+
+        el.innerHTML = items.join('');
+
+        var btns = el.querySelectorAll('[data-page]');
+        for (var i = 0; i < btns.length; i++) {
+            btns[i].addEventListener('click', (function (btn) {
+                return function () {
+                    var nextPage = Number(btn.getAttribute('data-page'));
+                    loadCommentDetail(currentDetailSession, nextPage, currentDetailPerPage);
+                };
+            })(btns[i]));
+        }
+    }
+
+    // ── Main load function ──
+    function loadCommentDetail(sessionId, page, perPage) {
+        page = page || 1;
+        perPage = perPage || 10;
+        currentDetailSession = sessionId;
+        currentDetailPage = page;
+        currentDetailPerPage = perPage;
+
+        var tbody = document.getElementById('detailCommentTableBody');
+        var totalEl = document.getElementById('detailTotalComments');
+        var perPageLabel = document.getElementById('detailPerPageLabel');
+
+        if (tbody) tbody.innerHTML = '<tr><td colspan="7"><div class="detail-loading"><i class="bi bi-arrow-repeat"></i></div></td></tr>';
+        if (totalEl) totalEl.textContent = '0';
+
+        var url = '/tools/api/comment-console/admin/history/session-comments?session=' + encodeURIComponent(sessionId) + '&page=' + page + '&per_page=' + perPage;
+
+        fetch(url)
+            .then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                if (!data.success && data.error) throw new Error(data.error);
+
+                var items = data.items || [];
+                renderDetailRequestData(data.run || null);
+                renderDetailRows(items, data.page, data.per_page);
+                renderDetailPagination(data.page, data.pages);
+
+                if (totalEl) totalEl.textContent = data.total || 0;
+                if (perPageLabel) perPageLabel.textContent = data.per_page || perPage;
+
+                // Update per-page label in toggle
+                var toggleLabel = document.getElementById('detailPerPageLabel');
+                if (toggleLabel) toggleLabel.textContent = data.per_page || perPage;
+            })
+            .catch(function (err) {
+                renderDetailRequestData(null);
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="7"><div class="text-center py-4" style="color:var(--c-red);">Lỗi: ' + escapeHtml(err.message) + '</div></td></tr>';
+                }
+            });
+    }
+
+    // ── Sold UID setting toggle ──
+    function updateSoldUidSettingLabel(enabled) {
+        var stateEl = document.getElementById('soldUidSettingState');
+        if (!stateEl) return;
+        stateEl.textContent = enabled ? 'Đang bật' : 'Đang tắt';
+        stateEl.style.color = enabled ? '#4ade80' : '#a1a1aa';
+    }
+
+    function loadSoldUidSetting() {
+        var soldUidEl = document.getElementById('soldUidSetting');
+        if (!soldUidEl) return;
+        fetch('/admin/api/comment-console/settings/sold-uid')
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                soldUidEl.checked = !!data.enabled;
+                soldUidEl.disabled = false;
+                updateSoldUidSettingLabel(soldUidEl.checked);
+            })
+            .catch(function () {
+                var stateEl = document.getElementById('soldUidSettingState');
+                if (stateEl) {
+                    stateEl.textContent = 'Không tải được';
+                    stateEl.style.color = '#ef4444';
+                }
+                soldUidEl.disabled = true;
+            });
+    }
+
+    function saveSoldUidSetting(requestedValue) {
+        var soldUidEl = document.getElementById('soldUidSetting');
+        var stateEl = document.getElementById('soldUidSettingState');
+        if (!soldUidEl) return;
+        soldUidEl.disabled = true;
+        if (stateEl) stateEl.textContent = 'Đang lưu...';
+        fetch('/admin/api/comment-console/settings/sold-uid', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': adminCsrfToken
+            },
+            body: JSON.stringify({enabled: requestedValue})
+        })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (data.success) {
+                    soldUidEl.checked = !!data.enabled;
+                    updateSoldUidSettingLabel(soldUidEl.checked);
+                } else {
+                    soldUidEl.checked = !requestedValue;
+                    updateSoldUidSettingLabel(soldUidEl.checked);
+                }
+            })
+            .catch(function () {
+                soldUidEl.checked = !requestedValue;
+                updateSoldUidSettingLabel(soldUidEl.checked);
+            })
+            .finally(function () {
+                soldUidEl.disabled = false;
+            });
+    }
+
+    function setTokenConcurrencySettingState(text, color) {
+        var stateEl = document.getElementById('tokenConcurrencySettingState');
+        if (!stateEl) return;
+        stateEl.textContent = text;
+        stateEl.style.color = color || '#a1a1aa';
+    }
+
+    function loadTokenConcurrencySetting() {
+        var inputEl = document.getElementById('defaultTokenConcurrency');
+        var saveBtn = document.getElementById('saveTokenConcurrencySetting');
+        var resetBtn = document.getElementById('resetUserTokenConcurrency');
+        if (!inputEl) return;
+        fetch('/admin/api/comment-console/settings/token-concurrency')
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                inputEl.value = data.value || 5;
+                inputEl.disabled = false;
+                if (saveBtn) saveBtn.disabled = false;
+                if (resetBtn) resetBtn.disabled = false;
+                setTokenConcurrencySettingState('Đã tải', '#4ade80');
+            })
+            .catch(function () {
+                setTokenConcurrencySettingState('Không tải được', '#ef4444');
+            });
+    }
+
+    function saveTokenConcurrencySetting(resetUsers) {
+        var inputEl = document.getElementById('defaultTokenConcurrency');
+        var saveBtn = document.getElementById('saveTokenConcurrencySetting');
+        var resetBtn = document.getElementById('resetUserTokenConcurrency');
+        if (!inputEl) return;
+        var value = parseInt(inputEl.value, 10);
+        if (!Number.isFinite(value) || value < 1 || value > 200) {
+            setTokenConcurrencySettingState('Giá trị 1-200', '#ef4444');
+            return;
+        }
+        inputEl.disabled = true;
+        if (saveBtn) saveBtn.disabled = true;
+        if (resetBtn) resetBtn.disabled = true;
+        setTokenConcurrencySettingState(resetUsers ? 'Đang reset...' : 'Đang lưu...', '#fafafa');
+        fetch('/admin/api/comment-console/settings/token-concurrency', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': adminCsrfToken
+            },
+            body: JSON.stringify({value: value, reset_users: !!resetUsers})
+        })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (data.success) {
+                    inputEl.value = data.value;
+                    setTokenConcurrencySettingState(data.message || (resetUsers ? ('Đã reset ' + (data.updated_users || 0) + ' user về mặc định') : 'Đã lưu'), '#4ade80');
+                } else {
+                    setTokenConcurrencySettingState(data.message || 'Không thể lưu', '#ef4444');
+                }
+            })
+            .catch(function () {
+                setTokenConcurrencySettingState('Không thể lưu', '#ef4444');
+            })
+            .finally(function () {
+                inputEl.disabled = false;
+                if (saveBtn) saveBtn.disabled = false;
+                if (resetBtn) resetBtn.disabled = false;
+            });
+    }
+
+    // ── Init ──
+    document.addEventListener('DOMContentLoaded', function () {
+        var detailModalEl = document.getElementById('detailModal');
+        var detailModal = (window.bootstrap && detailModalEl) ? new bootstrap.Modal(detailModalEl) : null;
+        var tokenStatsModalEl = document.getElementById('tokenStatsModal');
+        var tokenStatsModal = (window.bootstrap && tokenStatsModalEl) ? new bootstrap.Modal(tokenStatsModalEl) : null;
+
+        var btnTokenStats = document.getElementById('btnTokenStats');
+        if (btnTokenStats) {
+            btnTokenStats.addEventListener('click', function () {
+                if (tokenStatsModal) tokenStatsModal.show();
+                loadTokenStats();
+            });
+        }
+
+        var tokenStatsBody = document.getElementById('tokenStatsTableBody');
+        if (tokenStatsBody) {
+            tokenStatsBody.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-copy-stats-token]');
+                if (!btn) return;
+                copyText(btn.getAttribute('data-copy-stats-token'), 'Đã sao chép token');
+            });
+        }
+
+        var copyAllTokenStats = document.getElementById('copyAllTokenStats');
+        if (copyAllTokenStats) {
+            copyAllTokenStats.addEventListener('click', function () {
+                var tokens = currentTokenStatsItems.map(function (item) { return String(item.token || '').trim(); }).filter(Boolean);
+                tokens = Array.from(new Set(tokens));
+                copyText(tokens.join('\n'), 'Đã sao chép ' + tokens.length + ' token');
+            });
+        }
+
+        var toggleTokenStatsFilter = document.getElementById('toggleTokenStatsFilter');
+        var tokenStatsFilterPanel = document.getElementById('tokenStatsFilterPanel');
+        if (toggleTokenStatsFilter && tokenStatsFilterPanel) {
+            toggleTokenStatsFilter.addEventListener('click', function () {
+                tokenStatsFilterPanel.style.display = tokenStatsFilterPanel.style.display === 'none' ? '' : 'none';
+                renderTokenStatsUsers();
+            });
+        }
+
+        var tokenStatsUserSearch = document.getElementById('tokenStatsUserSearch');
+        if (tokenStatsUserSearch) {
+            tokenStatsUserSearch.addEventListener('input', renderTokenStatsUsers);
+        }
+
+        var tokenStatsExcludeMode = document.getElementById('tokenStatsExcludeMode');
+        if (tokenStatsExcludeMode) {
+            tokenStatsExcludeMode.addEventListener('change', applyTokenStatsFilter);
+        }
+
+        var tokenStatsUserList = document.getElementById('tokenStatsUserList');
+        if (tokenStatsUserList) {
+            tokenStatsUserList.addEventListener('change', function (e) {
+                if (!e.target.classList.contains('token-stats-user-filter')) return;
+                var userId = String(e.target.value || '');
+                if (e.target.checked) selectedTokenStatsUserIds.add(userId);
+                else selectedTokenStatsUserIds.delete(userId);
+                applyTokenStatsFilter();
+            });
+        }
+
+        var clearTokenStatsUserFilter = document.getElementById('clearTokenStatsUserFilter');
+        if (clearTokenStatsUserFilter) {
+            clearTokenStatsUserFilter.addEventListener('click', function () {
+                selectedTokenStatsUserIds.clear();
+                if (tokenStatsUserSearch) tokenStatsUserSearch.value = '';
+                if (tokenStatsExcludeMode) tokenStatsExcludeMode.checked = false;
+                applyTokenStatsFilter();
+            });
+        }
+
+        // Click Xem button → open modal with page 1
+        var detailBody = document.getElementById('detailCommentTableBody');
+        if (detailBody) {
+            detailBody.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-copy-token]');
+                if (!btn) return;
+                copyText(btn.getAttribute('data-copy-token'), 'Đã sao chép token');
+            });
+        }
+
+        var copyAllDetailTokens = document.getElementById('copyAllDetailTokens');
+        if (copyAllDetailTokens) {
+            copyAllDetailTokens.addEventListener('click', function () {
+                var tokens = currentDetailItems.map(getItemToken).filter(function (token) { return token && token !== '-'; });
+                tokens = Array.from(new Set(tokens));
+                copyText(tokens.join('\n'), 'Đã sao chép ' + tokens.length + ' token');
+            });
+        }
+
+        var historyBody = document.getElementById('historyTableBody');
+        if (historyBody) {
+            historyBody.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-session]');
+                if (!btn) return;
+                currentDetailPage = 1;
+                currentDetailPerPage = 10;
+                if (detailModal) detailModal.show();
+                loadCommentDetail(btn.getAttribute('data-session'), 1, 10);
+            });
+        }
+
+        // Sold UID setting
+        var soldUidEl = document.getElementById('soldUidSetting');
+        if (soldUidEl) {
+            soldUidEl.addEventListener('change', function () {
+                saveSoldUidSetting(soldUidEl.checked);
+            });
+        }
+        loadSoldUidSetting();
+
+        var saveTokenConcurrencyBtn = document.getElementById('saveTokenConcurrencySetting');
+        if (saveTokenConcurrencyBtn) {
+            saveTokenConcurrencyBtn.addEventListener('click', function () {
+                saveTokenConcurrencySetting(false);
+            });
+        }
+        var resetTokenConcurrencyBtn = document.getElementById('resetUserTokenConcurrency');
+        if (resetTokenConcurrencyBtn) {
+            resetTokenConcurrencyBtn.addEventListener('click', function () {
+                if (!confirm('Reset số luồng của toàn bộ user thường về số mặc định hiện tại? Các chỉnh sửa thủ công trước đó của user thường sẽ bị ghi đè. Admin không bị thay đổi.')) return;
+                saveTokenConcurrencySetting(true);
+            });
+        }
+        loadTokenConcurrencySetting();
+
+        // Detail page size dropdown
+        var detailToggle = document.getElementById('detailPageSizeToggle');
+        var detailMenu = document.getElementById('detailPageSizeMenu');
+        if (detailToggle && detailMenu) {
+            detailToggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var isHidden = detailMenu.hasAttribute('hidden');
+                detailMenu.hidden = !isHidden;
+                detailToggle.setAttribute('aria-expanded', String(isHidden));
+            });
+
+            detailMenu.querySelectorAll('.page-size-option').forEach(function (opt) {
+                opt.addEventListener('click', function () {
+                    var perPage = Number(opt.getAttribute('data-per-page'));
+                    detailMenu.hidden = true;
+                    detailToggle.setAttribute('aria-expanded', 'false');
+                    if (currentDetailSession) {
+                        loadCommentDetail(currentDetailSession, 1, perPage);
+                    }
+                });
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!detailToggle.contains(e.target) && !detailMenu.contains(e.target)) {
+                    detailMenu.hidden = true;
+                    detailToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !detailMenu.hidden) {
+                    detailMenu.hidden = true;
+                    detailToggle.setAttribute('aria-expanded', 'false');
+                    detailToggle.focus();
+                }
+            });
+        }
+
+        // History page size dropdown (existing)
+        var histToggle = document.querySelector('.cmt-page-size-toggle');
+        var histMenu = document.querySelector('.cmt-page-size-menu');
+        if (histToggle && histMenu) {
+            histToggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var isHidden = histMenu.hasAttribute('hidden');
+                histMenu.hidden = !isHidden;
+                histToggle.setAttribute('aria-expanded', String(isHidden));
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!histToggle.contains(e.target) && !histMenu.contains(e.target)) {
+                    histMenu.hidden = true;
+                    histToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !histMenu.hidden) {
+                    histMenu.hidden = true;
+                    histToggle.setAttribute('aria-expanded', 'false');
+                    histToggle.focus();
+                }
+            });
+        }
+    });
+})();
+</script>
+{% endblock %}

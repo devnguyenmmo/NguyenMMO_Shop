@@ -1,0 +1,916 @@
+{% extends 'base.html' %}
+
+{% block title %}Chi tiết User: {{ user.username }} - Admin{% endblock %}
+
+{% block content %}
+<style>
+.user-detail-header {
+    background: var(--c-card);
+    color: var(--c-fg-3);
+    padding: 1.75rem;
+    border-radius: 16px;
+    margin-bottom: 2rem;
+    border: 1px solid var(--c-border);
+}
+
+.user-detail-header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+}
+
+.user-detail-subtitle {
+    margin: 0;
+    color: var(--c-fg-muted);
+}
+
+.user-avatar-large {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--c-fg-2);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.24);
+}
+
+.user-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.875rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-weight: 600;
+}
+
+.user-status-badge.role-admin {
+    background: rgba(var(--c-red-rgb), 0.12);
+    color: var(--c-red);
+    border-color: rgba(var(--c-red-rgb), 0.3);
+}
+
+.user-status-badge.role-user {
+    background: rgba(var(--c-fg-rgb), 0.12);
+    color: var(--c-fg);
+    border-color: rgba(var(--c-fg-rgb), 0.3);
+}
+
+.user-status-badge.state-active {
+    background: rgba(var(--c-green-rgb), 0.12);
+    color: var(--c-green);
+    border-color: rgba(var(--c-green-rgb), 0.3);
+}
+
+.user-status-badge.state-locked,
+.user-status-badge.state-expired {
+    background: rgba(132, 142, 156, 0.12);
+    color: var(--c-fg-muted);
+    border-color: rgba(132, 142, 156, 0.3);
+}
+
+.user-status-badge.meta-badge {
+    background: var(--c-border);
+    color: var(--c-fg-2);
+    border-color: var(--c-border);
+}
+
+.stat-card-detail {
+    background: var(--c-card);
+    border-radius: 14px;
+    padding: 1.4rem;
+    border: 1px solid var(--c-border);
+    height: 100%;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.stat-card-detail:hover {
+    transform: translateY(-2px);
+    border-color: rgba(var(--c-fg2-rgb), 0.25);
+}
+
+.stat-card-detail .stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    color: var(--c-fg-2);
+}
+
+.stat-card-detail .stat-label {
+    font-size: 0.875rem;
+    color: var(--c-fg-muted);
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.stat-card-detail .stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--c-fg-3);
+}
+
+.info-card-detail {
+    background: var(--c-card);
+    border-radius: 16px;
+    border: 1px solid var(--c-border);
+    overflow: hidden;
+    margin-bottom: 2rem;
+}
+
+.info-card-detail .card-header {
+    background: var(--c-card);
+    padding: 1.2rem 1.4rem;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.info-card-detail .card-header h5 {
+    margin: 0;
+    font-weight: 700;
+    color: var(--c-fg-3);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.info-card-detail .card-header h5 i {
+    color: var(--c-fg-2);
+}
+
+.info-card-detail .card-body,
+.info-card-detail .tab-content {
+    background: transparent;
+    color: var(--c-fg-2);
+}
+
+.nav-tabs-custom {
+    border-bottom: 1px solid var(--c-border);
+    margin-bottom: 0;
+    padding: 0.75rem 1rem 0;
+    gap: 0.75rem;
+}
+
+.nav-tabs-custom .nav-link {
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-muted);
+    font-weight: 600;
+    padding: 0.85rem 1.1rem;
+    border-radius: 10px 10px 0 0;
+    background: var(--c-border);
+    transition: all 0.2s ease;
+}
+
+.nav-tabs-custom .nav-link:hover {
+    color: var(--c-fg-3);
+    border-color: rgba(var(--c-fg2-rgb), 0.32);
+}
+
+.nav-tabs-custom .nav-link.active {
+    color: var(--c-fg);
+    background: var(--c-surface);
+    border-color: var(--c-border) var(--c-border) var(--c-surface);
+    box-shadow: inset 0 -2px 0 var(--c-fg);
+}
+
+.table-modern {
+    margin: 0;
+    color: var(--c-fg-2);
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--c-fg-2);
+    --bs-table-border-color: var(--c-border);
+    --bs-table-hover-bg: var(--c-border-2);
+    --bs-table-hover-color: var(--c-fg-3);
+}
+
+.table-modern thead th {
+    background: var(--c-border);
+    border-bottom: 1px solid var(--c-border);
+    color: var(--c-fg-muted);
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 1rem;
+}
+
+.table-modern tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    color: var(--c-fg-2);
+    background: transparent;
+}
+
+.table-modern code {
+    background: var(--c-border);
+    color: var(--c-fg-2);
+    padding: 0.35rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--c-border-strong);
+}
+
+.table-modern .badge,
+.detail-stat-box .badge {
+    border-radius: 999px;
+    padding: 0.4rem 0.75rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.table-modern .badge.bg-success,
+.detail-stat-box .badge.bg-success {
+    background: rgba(var(--c-green-rgb), 0.12) !important;
+    color: var(--c-green) !important;
+    border-color: rgba(var(--c-green-rgb), 0.3) !important;
+}
+
+.table-modern .badge.bg-warning,
+.detail-stat-box .badge.bg-warning {
+    background: rgba(var(--c-fg-rgb), 0.12) !important;
+    color: var(--c-fg) !important;
+    border-color: rgba(var(--c-fg-rgb), 0.3) !important;
+}
+
+.table-modern .badge.bg-danger,
+.detail-stat-box .badge.bg-danger {
+    background: rgba(var(--c-red-rgb), 0.12) !important;
+    color: var(--c-red) !important;
+    border-color: rgba(var(--c-red-rgb), 0.3) !important;
+}
+
+.table-modern .badge.bg-secondary,
+.detail-stat-box .badge.bg-secondary,
+.table-modern .badge.bg-light {
+    background: rgba(132, 142, 156, 0.12) !important;
+    color: var(--c-fg-muted) !important;
+    border-color: rgba(132, 142, 156, 0.3) !important;
+}
+
+.detail-stat-box .h3.text-primary,
+.detail-stat-box .text-primary {
+    color: var(--c-fg) !important;
+}
+
+.detail-stat-box .h3.text-success,
+.table-modern .text-success {
+    color: var(--c-green) !important;
+}
+
+.detail-stat-box .h3.text-warning,
+.detail-stat-box .text-warning {
+    color: var(--c-fg) !important;
+}
+
+.detail-stat-box {
+    background: var(--c-border);
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+}
+
+.detail-stat-box .text-muted,
+.empty-state-detail,
+.empty-state-detail p,
+.table-modern small {
+    color: var(--c-fg-muted) !important;
+}
+
+.empty-state-detail {
+    text-align: center;
+    padding: 3rem 1rem;
+}
+
+.empty-state-detail i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.3;
+    color: var(--c-fg-2);
+}
+
+.detail-progress {
+    background: var(--c-border);
+    height: 8px;
+}
+
+.detail-progress .progress-bar {
+    background: var(--c-fg-2);
+}
+
+/* ---------- Spending chart card (Binance dark mode) ---------- */
+.binance-card,
+.spending-chart-card {
+    background: var(--c-card) !important;
+    border: 1px solid var(--c-border) !important;
+    border-radius: 12px;
+    box-shadow: none;
+    overflow: hidden;
+    color: var(--c-fg-2);
+}
+
+.spending-chart-body,
+.card-body:has(#spendingChart) {
+    background: var(--c-card) !important;
+    color: var(--c-fg-2);
+    padding: 20px 24px;
+}
+
+.spending-chart-body .chart-header,
+.chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.chart-title,
+.spending-chart-body h6 {
+    color: var(--c-fg-muted) !important;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+    background: transparent;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.chart-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 320px;
+    background: var(--c-card);
+    border-radius: 10px;
+    border: 1px solid var(--c-border);
+    padding: 12px 14px;
+}
+
+.chart-canvas-wrap canvas#spendingChart {
+    background: var(--c-card) !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+}
+
+/* Badge số đơn trong bảng thống kê - dùng màu vàng Binance */
+.spending-stat-badge {
+    background: rgba(var(--c-fg-rgb), 0.12) !important;
+    color: var(--c-fg) !important;
+    border: 1px solid rgba(var(--c-fg-rgb), 0.35) !important;
+    border-radius: 999px;
+    padding: 0.35rem 0.7rem;
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+/* Nút "Quay lại" - secondary dark (Binance style) */
+.user-detail-actions .btn-outline-secondary {
+    background: var(--c-surface) !important;
+    color: var(--c-fg-2) !important;
+    border: 1px solid var(--c-border) !important;
+    border-radius: 6px;
+    font-weight: 600;
+    padding: 0.5rem 1.1rem;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.user-detail-actions .btn-outline-secondary:hover,
+.user-detail-actions .btn-outline-secondary:focus {
+    background: var(--c-border) !important;
+    color: var(--c-fg-2) !important;
+    border-color: var(--c-border) !important;
+}
+
+@media (max-width: 768px) {
+    .user-detail-header h1 {
+        font-size: 1.5rem;
+    }
+
+    .stat-card-detail {
+        margin-bottom: 1rem;
+    }
+
+    .nav-tabs-custom {
+        padding: 0.75rem 0.75rem 0;
+        gap: 0.5rem;
+    }
+
+    .nav-tabs-custom .nav-link {
+        width: 100%;
+        border-radius: 10px;
+    }
+
+    .spending-chart-body,
+    .card-body:has(#spendingChart) {
+        padding: 16px;
+    }
+
+    .chart-canvas-wrap {
+        height: 260px;
+        padding: 8px 10px;
+    }
+}
+</style>
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.users') }}">Users</a></li>
+            <li class="breadcrumb-item active">{{ user.username }}</li>
+        </ol>
+    </nav>
+
+    <div class="user-detail-header">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="user-avatar-large">
+                {{ user.username[0].upper() }}
+            </div>
+            <div>
+                <h1>{{ user.username }}</h1>
+                <p class="mb-0" style="opacity: 0.95;">{{ user.email }}</p>
+            </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            {% if user.role == 'admin' %}
+            <span class="badge bg-danger user-status-badge">
+                <i class="bi bi-shield-fill-check"></i> Admin
+            </span>
+            {% else %}
+            <span class="badge bg-primary user-status-badge">
+                <i class="bi bi-person"></i> User
+            </span>
+            {% endif %}
+
+            {% if user.is_active %}
+            <span class="badge bg-success user-status-badge">
+                <i class="bi bi-check-circle"></i> Hoạt động
+            </span>
+            {% else %}
+            <span class="badge bg-secondary user-status-badge">
+                <i class="bi bi-lock"></i> Đã khóa
+            </span>
+            {% endif %}
+
+            <span class="badge bg-light text-dark user-status-badge">
+                <i class="bi bi-calendar-plus"></i> Tham gia: {{ user.created_at|vn_date }}
+            </span>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-detail primary">
+                <div class="stat-icon">
+                    <i class="bi bi-wallet2"></i>
+                </div>
+                <div class="stat-label">Số dư hiện tại</div>
+                <div class="stat-value">{% if user.is_admin() %}Vô hạn{% else %}{{ user.balance|vn_currency }}đ{% endif %}</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-detail success">
+                <div class="stat-icon">
+                    <i class="bi bi-cart-check"></i>
+                </div>
+                <div class="stat-label">Tổng đơn hàng</div>
+                <div class="stat-value">{{ total_orders }}</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-detail warning">
+                <div class="stat-icon">
+                    <i class="bi bi-cash-coin"></i>
+                </div>
+                <div class="stat-label">Tổng đã chi</div>
+                <div class="stat-value">{{ total_spent|vn_currency }}đ</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-detail info">
+                <div class="stat-icon">
+                    <i class="bi bi-arrow-down-circle"></i>
+                </div>
+                <div class="stat-label">Tổng đã nạp</div>
+                <div class="stat-value">{{ total_deposits|vn_currency }}đ</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="info-card-detail">
+                <div class="card-header">
+                    <h5>
+                        <i class="bi bi-graph-up-arrow"></i>
+                        So sánh với doanh thu hệ thống
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="text-center p-3">
+                                <div class="text-muted mb-2">Tổng doanh thu hệ thống</div>
+                                <div class="h3 text-primary mb-0">{{ total_system_revenue|vn_currency }}đ</div>
+                                <small class="text-muted">{{ total_system_orders }} đơn hàng</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3">
+                                <div class="text-muted mb-2">Đóng góp của user</div>
+                                <div class="h3 text-success mb-0">{{ total_spent|vn_currency }}đ</div>
+                                <small class="text-muted">{{ total_orders }} đơn hàng</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3">
+                                <div class="text-muted mb-2">Tỷ lệ đóng góp</div>
+                                <div class="h3 text-warning mb-0">{{ "{:.2f}".format(contribution_percentage) }}%</div>
+                                <div class="progress mt-2" style="height: 8px;">
+                                    <div class="progress-bar bg-warning" role="progressbar" style="width: {{ contribution_percentage }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="info-card-detail">
+        <ul class="nav nav-tabs-custom" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="tab" href="#orders-tab">
+                    <i class="bi bi-bag"></i> Đơn hàng ({{ total_orders }})
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#deposits-tab">
+                    <i class="bi bi-credit-card"></i> Lịch sử nạp ({{ total_deposit_count }})
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#stats-tab">
+                    <i class="bi bi-graph-up"></i> Thống kê chi tiêu
+                </a>
+            </li>
+        </ul>
+
+        <div class="tab-content p-3">
+            <div class="tab-pane fade show active" id="orders-tab">
+                {% if orders %}
+                <div class="table-responsive">
+                    <table class="table table-modern table-hover">
+                        <thead>
+                            <tr>
+                                <th>Mã đơn</th>
+                                <th>Ngày đặt</th>
+                                <th>Sản phẩm</th>
+                                <th>Số lượng</th>
+                                <th>Tổng tiền</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr>
+                                <td><code>{{ order.order_code }}</code></td>
+                                <td>{{ order.created_at|vn_datetime_min }}</td>
+                                <td>
+                                    {% if order.items %}
+                                        {{ order.items[0].product_name }}
+                                        {% if order.items|length > 1 %}
+                                        <span class="badge bg-secondary">+{{ order.items|length - 1 }}</span>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                                <td>{{ order.items|sum(attribute='quantity') }}</td>
+                                <td class="fw-bold text-success">{{ order.total_amount|vn_currency }}đ</td>
+                                <td>
+                                    {% if order.status == 'completed' %}
+                                    <span class="badge bg-success">Thành công</span>
+                                    {% elif order.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark">Chờ xử lý</span>
+                                    {% elif order.status == 'cancelled' %}
+                                    <span class="badge bg-danger">Đã hủy</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ order.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('admin.order_detail', order_id=order.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> Chi tiết
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state-detail">
+                    <i class="bi bi-bag-x"></i>
+                    <p>User chưa có đơn hàng nào.</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="tab-pane fade" id="deposits-tab">
+                {% if wallet_transactions %}
+                <div class="table-responsive">
+                    <table class="table table-modern table-hover">
+                        <thead>
+                            <tr>
+                                <th>Mã GD</th>
+                                <th>Thời gian</th>
+                                <th>Số tiền</th>
+                                <th>Nội dung</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in wallet_transactions %}
+                            <tr>
+                                <td><code>{{ tx.transaction_code }}</code></td>
+                                <td>{{ tx.created_at|vn_datetime_min }}</td>
+                                <td class="fw-bold text-success">{{ tx.amount|vn_currency }}đ</td>
+                                <td><small>{{ tx.description }}</small></td>
+                                <td>
+                                    {% if tx.status == 'completed' %}
+                                    <span class="badge bg-success">Thành công</span>
+                                    {% elif tx.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark">Chờ xử lý</span>
+                                    {% elif tx.status == 'cancelled' %}
+                                    <span class="badge bg-danger">Đã hủy</span>
+                                    {% elif tx.status == 'expired' %}
+                                    <span class="badge bg-secondary">Hết hạn</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ tx.status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state-detail">
+                    <i class="bi bi-credit-card"></i>
+                    <p>User chưa có giao dịch nạp tiền nào.</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="tab-pane fade" id="stats-tab">
+                {% if daily_stats %}
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="spending-chart-card binance-card">
+                            <div class="card-body spending-chart-body">
+                                <div class="chart-header">
+                                    <h6 class="chart-title">Biểu đồ chi tiêu 30 ngày gần nhất</h6>
+                                </div>
+                                <div class="chart-canvas-wrap">
+                                    <canvas id="spendingChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-modern table-hover">
+                        <thead>
+                            <tr>
+                                <th>Ngày</th>
+                                <th>Số đơn</th>
+                                <th>Tổng chi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in daily_stats %}
+                            <tr>
+                                <td>{{ stat.date }}</td>
+                                <td><span class="badge spending-stat-badge">{{ stat.order_count }}</span></td>
+                                <td class="fw-bold text-success">{{ stat.total_amount|vn_currency }}đ</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state-detail">
+                    <i class="bi bi-graph-up"></i>
+                    <p>Chưa có dữ liệu thống kê chi tiêu trong 30 ngày qua.</p>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Giá riêng theo sản phẩm -->
+    <div class="section-card mt-3" id="user-prices">
+        <div class="section-header">
+            <h6 class="section-title"><i class="bi bi-tag-fill"></i> Giá riêng theo sản phẩm</h6>
+        </div>
+        <div class="section-body p-0">
+            <style>
+                .price-row { display:flex; align-items:center; gap:12px; padding:12px 20px; border-bottom:1px solid var(--c-border); }
+                .price-row:last-child { border-bottom:none; }
+                .price-product-name { flex:1; font-weight:500; color:var(--c-fg-2); font-size:.9rem; }
+                .price-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:4px; font-size:.8rem; font-weight:600; }
+                .price-badge.up { background:var(--c-border); color:var(--c-red); }
+                .price-badge.down { background:#1a2d1f; color:var(--c-green); }
+                .price-orig { color:var(--c-fg-muted); font-size:.82rem; text-decoration:line-through; }
+                .price-final { color:var(--c-fg-2); font-weight:700; font-size:.95rem; }
+                .price-add-form { padding:16px 20px; background:var(--c-surface); border-top:1px solid var(--c-border); display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+                .price-add-form label { font-size:.78rem; color:var(--c-fg-muted); margin-bottom:4px; display:block; }
+                .price-empty { padding:20px; text-align:center; color:var(--c-fg-muted); font-size:.85rem; }
+            </style>
+
+            {% if user_prices %}
+                {% for pid, up in user_prices.items() %}
+                {% set final = (up.product.price * (1 - up.discount_percent/100))|round|int %}
+                <div class="price-row">
+                    <div class="price-product-name">{{ up.product.name }}</div>
+                    <span class="price-badge {{ 'up' if up.discount_percent < 0 else 'down' }}">
+                        <i class="bi bi-{{ 'arrow-up' if up.discount_percent < 0 else 'arrow-down' }}"></i>
+                        {{ '%g'|format(up.discount_percent|abs) }}%
+                    </span>
+                    <span class="price-orig">{{ up.product.price|vn_currency }}đ</span>
+                    <i class="bi bi-arrow-right" style="color:var(--c-fg-muted);font-size:.75rem;"></i>
+                    <span class="price-final">{{ final|vn_currency }}đ</span>
+                    <form method="POST" action="{{ url_for('admin.delete_user_product_price', user_id=user.id, product_id=pid) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="return confirm('Xóa giá riêng?')" title="Xóa"><i class="bi bi-x-lg"></i></button>
+                    </form>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="price-empty"><i class="bi bi-info-circle me-1"></i>Chưa có giá riêng, đang dùng giá gốc.</div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('admin.set_user_product_price', user_id=user.id) }}" class="price-add-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div>
+                    <label>Sản phẩm</label>
+                    <select name="product_id" class="form-select form-select-sm" required style="min-width:220px">
+                        <option value="">-- Chọn --</option>
+                        {% for p in all_products %}
+                        <option value="{{ p.id }}">{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>% điều chỉnh <span style="color:var(--c-fg-muted)">(dương = giảm, âm = tăng)</span></label>
+                    <input type="number" name="discount_percent" class="form-control form-control-sm no-stepper" placeholder="vd: 10 hoặc -50" step="0.1" min="-500" max="100" required data-no-stepper style="width:160px">
+                </div>
+                <button type="submit" class="btn btn-sm btn-warning"><i class="bi bi-check2"></i> Lưu</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end user-detail-actions">
+        <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-primary">
+            <i class="bi bi-pencil"></i> Sửa thông tin
+        </a>
+        <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Quay lại
+        </a>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+{% if daily_stats %}
+// Plugin: tô nền canvas bằng màu tối để đồng bộ Binance dark mode
+const darkCanvasBackgroundPlugin = {
+    id: 'darkCanvasBackground',
+    beforeDraw(chart) {
+        const { ctx, width, height } = chart;
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-over';
+        ctx.fillStyle = '#111113';
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+    }
+};
+
+// Chuẩn bị dữ liệu cho biểu đồ
+const dates = [{% for stat in daily_stats|reverse %}'{{ stat.date }}',{% endfor %}];
+const amounts = [{% for stat in daily_stats|reverse %}{{ stat.total_amount }},{% endfor %}];
+
+// Tạo biểu đồ chi tiêu
+const ctx = document.getElementById('spendingChart');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: dates,
+        datasets: [{
+            label: 'Tổng chi',
+            data: amounts,
+            backgroundColor: 'rgba(250, 250, 250, 0.75)',
+            borderColor: '#fafafa',
+            borderWidth: 1,
+            borderRadius: 8,
+            borderSkipped: false,
+            hoverBackgroundColor: '#fafafa',
+            hoverBorderColor: '#e4e4e7',
+            barThickness: 'flex',
+            maxBarThickness: 40
+        }]
+    },
+    plugins: [darkCanvasBackgroundPlugin],
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false,
+                labels: {
+                    color: '#e4e4e7'
+                }
+            },
+            tooltip: {
+                enabled: true,
+                backgroundColor: '#18181b',
+                titleColor: '#fafafa',
+                bodyColor: '#e4e4e7',
+                borderColor: '#27272a',
+                borderWidth: 1,
+                cornerRadius: 8,
+                padding: 12,
+                displayColors: false,
+                callbacks: {
+                    label: function(context) {
+                        return 'Tổng chi: ' + new Intl.NumberFormat('vi-VN').format(context.raw) + 'đ';
+                    }
+                }
+            }
+        },
+        scales: {
+            x: {
+                grid: {
+                    color: '#27272a',
+                    drawBorder: false
+                },
+                ticks: {
+                    color: '#a1a1aa',
+                    font: {
+                        size: 11,
+                        weight: '500'
+                    }
+                },
+                title: {
+                    display: true,
+                    text: 'Ngày',
+                    color: '#a1a1aa',
+                    font: {
+                        size: 12,
+                        weight: '600'
+                    }
+                }
+            },
+            y: {
+                beginAtZero: true,
+                grid: {
+                    color: '#27272a',
+                    drawBorder: false
+                },
+                ticks: {
+                    color: '#a1a1aa',
+                    font: {
+                        size: 11,
+                        weight: '500'
+                    },
+                    callback: function(value) {
+                        if (value >= 1000000) return (value / 1000000) + 'M';
+                        if (value >= 1000) return (value / 1000) + 'K';
+                        return value;
+                    }
+                },
+                title: {
+                    display: true,
+                    text: 'Số tiền (VNĐ)',
+                    color: '#a1a1aa',
+                    font: {
+                        size: 12,
+                        weight: '600'
+                    }
+                }
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

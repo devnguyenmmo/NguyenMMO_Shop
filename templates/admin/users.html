@@ -1,0 +1,1192 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản lý người dùng - Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Page Header -->
+    <div class="admin-page-header mb-4">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center">
+                <div class="header-icon-wrapper me-3">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <div>
+                    <h2 class="mb-1">Quản lý người dùng</h2>
+                    <p class="text-muted mb-0">Theo dõi, phân quyền và quản lý trạng thái tài khoản trong hệ thống</p>
+                </div>
+            </div>
+            <a href="{{ url_for('admin.add_user') }}" class="btn-add-user">
+                <i class="bi bi-person-plus-fill"></i> Thêm người dùng
+            </a>
+        </div>
+    </div>
+
+    <!-- Bộ lọc nhanh (số liệu toàn hệ thống, bấm để lọc danh sách) -->
+    {% set _q = search_query or None %}
+    {% set _sort = sort_key if sort_key != 'newest' else None %}
+    <div class="user-filter-grid mb-3">
+        <a href="{{ url_for('admin.users', q=_q, sort=_sort) }}" class="stat-card stat-filter{% if not status_filter %} is-active{% endif %}">
+            <div class="stat-icon stat-icon-primary"><i class="bi bi-people"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ total_users }}</div>
+                <div class="stat-label">Tất cả người dùng</div>
+            </div>
+        </a>
+        <a href="{{ url_for('admin.users', q=_q, sort=_sort, status='admin') }}" class="stat-card stat-filter{% if status_filter == 'admin' %} is-active{% endif %}">
+            <div class="stat-icon stat-icon-danger"><i class="bi bi-shield-fill-check"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ admin_users }}</div>
+                <div class="stat-label">Quản trị viên</div>
+            </div>
+        </a>
+        <a href="{{ url_for('admin.users', q=_q, sort=_sort, status='active') }}" class="stat-card stat-filter{% if status_filter == 'active' %} is-active{% endif %}">
+            <div class="stat-icon stat-icon-success"><i class="bi bi-check-circle-fill"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ active_users }}</div>
+                <div class="stat-label">Đang hoạt động</div>
+            </div>
+        </a>
+        <a href="{{ url_for('admin.users', q=_q, sort=_sort, status='locked') }}" class="stat-card stat-filter{% if status_filter == 'locked' %} is-active{% endif %}">
+            <div class="stat-icon stat-icon-warning"><i class="bi bi-lock-fill"></i></div>
+            <div class="stat-content">
+                <div class="stat-value">{{ locked_users }}</div>
+                <div class="stat-label">Đã bị khóa</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Search Form -->
+    <form method="GET" action="{{ url_for('admin.users') }}" class="user-search-form mb-3">
+        <div class="user-search-card">
+            <div class="user-search-input-wrap">
+                <i class="bi bi-search"></i>
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ search_query or '' }}"
+                    class="user-search-input"
+                    placeholder="Tìm theo username, email hoặc ID..."
+                    autocomplete="off"
+                >
+            </div>
+            {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+            <select name="sort" class="user-sort-select" aria-label="Sắp xếp" onchange="this.form.submit()">
+                <option value="newest" {% if sort_key == 'newest' %}selected{% endif %}>Mới nhất</option>
+                <option value="balance" {% if sort_key == 'balance' %}selected{% endif %}>Số dư cao nhất</option>
+                <option value="name" {% if sort_key == 'name' %}selected{% endif %}>Tên A → Z</option>
+            </select>
+            <button type="submit" class="btn-user-search">
+                <i class="bi bi-search"></i>
+                <span class="btn-user-search-label">Tìm kiếm</span>
+            </button>
+            {% if search_query or status_filter or sort_key != 'newest' %}
+            <a href="{{ url_for('admin.users') }}" class="btn-user-clear">
+                <i class="bi bi-x-circle"></i>
+                <span class="btn-user-clear-label">Xóa lọc</span>
+            </a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if users %}
+    <!-- Users Table - Desktop -->
+    <div class="users-table-card d-none d-lg-block">
+        <div class="table-responsive">
+            <table class="table users-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Người dùng</th>
+                        <th>Email</th>
+                        <th class="text-end">Số dư</th>
+                        <th class="text-center">Vai trò</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th>Ngày tạo</th>
+                        <th class="text-center" style="width: 180px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr class="user-row">
+                        <td>
+                            <span class="user-id">#{{ user.id }}</span>
+                        </td>
+                        <td>
+                            <div class="user-info">
+                                <div class="user-avatar">
+                                    {{ user.username[0].upper() }}
+                                </div>
+                                <div class="user-details">
+                                    <div class="user-name">
+                                        {{ user.username }}
+                                        {% if user.id == current_user.id %}
+                                        <span class="badge-you">Bạn</span>
+                                        {% endif %}
+                                    </div>
+                                    {% set tg = tg_links.get(user.id) %}{% if tg %}
+                        <div class="user-tg"><i class="bi bi-telegram"></i> {{ tg.first_name or '' }}{% if tg.tg_username %} <a href="https://t.me/{{ tg.tg_username }}" target="_blank" rel="noopener">@{{ tg.tg_username }}</a>{% endif %}</div>{% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="user-email">
+                                <i class="bi bi-envelope me-1"></i>
+                                {{ user.email }}
+                            </div>
+                        </td>
+                        <td class="text-end">
+                            <span class="user-balance">{% if user.role == 'admin' %}Vô hạn{% else %}{{ (user.balance or 0)|vn_currency }}đ{% endif %}</span>
+                        </td>
+                        <td class="text-center">
+                            {% if user.role == 'admin' %}
+                            <span class="role-badge role-admin">
+                                <i class="bi bi-shield-fill-check"></i> Admin
+                            </span>
+                            {% else %}
+                            <span class="role-badge role-user">
+                                <i class="bi bi-person-fill"></i> User
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if user.is_active %}
+                            <span class="status-badge status-active">
+                                <i class="bi bi-check-circle-fill"></i> Hoạt động
+                            </span>
+                            {% else %}
+                            <span class="status-badge status-locked">
+                                <i class="bi bi-lock-fill"></i> Bị khóa
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="user-date">
+                                <i class="bi bi-calendar3 me-1"></i>
+                                {{ user.created_at|vn_date }}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{{ url_for('admin.user_detail', user_id=user.id) }}"
+                                   class="btn-action btn-action-view"
+                                   title="Xem chi tiết">
+                                    <i class="bi bi-eye-fill"></i>
+                                </a>
+                                <a href="{{ url_for('admin.edit_user', user_id=user.id) }}"
+                                   class="btn-action btn-action-edit"
+                                   title="Chỉnh sửa">
+                                    <i class="bi bi-pencil-fill"></i>
+                                </a>
+                                {% if user.id != current_user.id %}
+                                <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=user.id) }}"
+                                      class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit"
+                                            class="btn-action btn-action-lock"
+                                            title="{{ 'Mở khóa' if not user.is_active else 'Khóa tài khoản' }}">
+                                        <i class="bi bi-{{ 'unlock-fill' if not user.is_active else 'lock-fill' }}"></i>
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}"
+                                      class="d-inline js-confirm-form"
+                                      data-confirm="Bạn có chắc chắn muốn xóa người dùng {{ user.username }}? Hành động này không thể hoàn tác.">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit"
+                                            class="btn-action btn-action-delete"
+                                            title="Xóa người dùng">
+                                        <i class="bi bi-trash-fill"></i>
+                                    </button>
+                                </form>
+                                {% else %}
+                                <button class="btn-action btn-action-disabled" disabled title="Không thể thao tác trên tài khoản của bạn">
+                                    <i class="bi bi-lock-fill"></i>
+                                </button>
+                                <button class="btn-action btn-action-disabled" disabled title="Không thể thao tác trên tài khoản của bạn">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Users Cards - Mobile -->
+    <div class="users-cards-wrapper d-lg-none">
+        {% for user in users %}
+        <div class="user-card">
+            <div class="user-card-header">
+                <div class="user-info">
+                    <div class="user-avatar">
+                        {{ user.username[0].upper() }}
+                    </div>
+                    <div class="user-details">
+                        <div class="user-name">
+                            {{ user.username }}
+                            {% if user.id == current_user.id %}
+                            <span class="badge-you">Bạn</span>
+                            {% endif %}
+                        </div>
+                        <div class="user-email-mobile">{{ user.email }}</div>
+                        {% set tg = tg_links.get(user.id) %}{% if tg %}
+                        <div class="user-tg"><i class="bi bi-telegram"></i> {{ tg.first_name or '' }}{% if tg.tg_username %} <a href="https://t.me/{{ tg.tg_username }}" target="_blank" rel="noopener">@{{ tg.tg_username }}</a>{% endif %}</div>{% endif %}
+                    </div>
+                </div>
+                <div class="user-badges">
+                    {% if user.role == 'admin' %}
+                    <span class="role-badge role-admin">
+                        <i class="bi bi-shield-fill-check"></i> Admin
+                    </span>
+                    {% else %}
+                    <span class="role-badge role-user">
+                        <i class="bi bi-person-fill"></i> User
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="user-card-body">
+                <div class="user-info-row">
+                    <span class="info-label"><i class="bi bi-hash"></i> ID</span>
+                    <span class="info-value">#{{ user.id }}</span>
+                </div>
+                <div class="user-info-row">
+                    <span class="info-label"><i class="bi bi-wallet2"></i> Số dư</span>
+                    <span class="info-value user-balance">{% if user.role == 'admin' %}Vô hạn{% else %}{{ (user.balance or 0)|vn_currency }}đ{% endif %}</span>
+                </div>
+                <div class="user-info-row">
+                    <span class="info-label"><i class="bi bi-calendar3"></i> Ngày tạo</span>
+                    <span class="info-value">{{ user.created_at|vn_date }}</span>
+                </div>
+                <div class="user-info-row">
+                    <span class="info-label"><i class="bi bi-activity"></i> Trạng thái</span>
+                    {% if user.is_active %}
+                    <span class="status-badge status-active">
+                        <i class="bi bi-check-circle-fill"></i> Hoạt động
+                    </span>
+                    {% else %}
+                    <span class="status-badge status-locked">
+                        <i class="bi bi-lock-fill"></i> Bị khóa
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="user-card-footer">
+                <a href="{{ url_for('admin.edit_user', user_id=user.id) }}"
+                   class="btn-action-mobile btn-action-edit-mobile">
+                    <i class="bi bi-pencil-fill"></i> Chỉnh sửa
+                </a>
+                {% if user.id != current_user.id %}
+                <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=user.id) }}"
+                      class="d-inline flex-fill">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-action-mobile btn-action-lock-mobile">
+                        <i class="bi bi-{{ 'unlock-fill' if not user.is_active else 'lock-fill' }}"></i>
+                        {{ 'Mở khóa' if not user.is_active else 'Khóa' }}
+                    </button>
+                </form>
+                <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}"
+                      class="d-inline flex-fill js-confirm-form"
+                      data-confirm="Xóa người dùng {{ user.username }}?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-action-mobile btn-action-delete-mobile">
+                        <i class="bi bi-trash-fill"></i> Xóa
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <div class="pagination-wrapper">
+        <div class="pagination-info">
+            <i class="bi bi-list-ul"></i>
+            <span>
+                {% if search_query %}
+                Tìm thấy <strong>{{ pagination.total }}</strong> người dùng phù hợp với
+                <strong>"{{ search_query }}"</strong>
+                {% else %}
+                Tổng <strong>{{ pagination.total }}</strong> người dùng
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="pagination-actions">
+            <div class="page-size-control">
+                <button type="button" class="page-size-toggle" aria-expanded="false">
+                    <i class="bi bi-sliders"></i>
+                    <span>{{ per_page }}</span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+                <div class="page-size-menu" hidden>
+                    <a href="{{ url_for('admin.users', page=1, per_page=25, q=search_query or None, status=status_filter or None, sort=(sort_key if sort_key != 'newest' else None)) }}" class="page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                    <a href="{{ url_for('admin.users', page=1, per_page=50, q=search_query or None, status=status_filter or None, sort=(sort_key if sort_key != 'newest' else None)) }}" class="page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                    <a href="{{ url_for('admin.users', page=1, per_page=100, q=search_query or None, status=status_filter or None, sort=(sort_key if sort_key != 'newest' else None)) }}" class="page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                    <a href="{{ url_for('admin.users', page=1, per_page=200, q=search_query or None, status=status_filter or None, sort=(sort_key if sort_key != 'newest' else None)) }}" class="page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                </div>
+            </div>
+
+            <ul class="pagination-custom">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.users', page=pagination.prev_num, per_page=per_page, q=search_query or None, status=status_filter or None, sort=(sort_key if sort_key != 'newest' else None)) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+                {% endif %}
+                {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                {% if page_num %}
+                <li class="page-item{% if page_num == pagination.page %} active{% endif %}">
+                    <a class="page-link" href="{{ url_for('admin.users', page=page_num, per_page=per_page, q=search_query or None, status=status_filter or None, sort=(sort_key if sort_key != 'newest' else None)) }}">{{ page_num }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+                {% endif %}
+                {% endfor %}
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.users', page=pagination.next_num, per_page=per_page, q=search_query or None, status=status_filter or None, sort=(sort_key if sort_key != 'newest' else None)) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <!-- Empty state khi không có kết quả -->
+    <div class="empty-users-state">
+        <i class="bi bi-search"></i>
+        {% if search_query %}
+        <h5>Không tìm thấy người dùng</h5>
+        <p>Không có người dùng nào khớp với từ khóa <strong class="text-warning">"{{ search_query }}"</strong>.</p>
+        <a href="{{ url_for('admin.users') }}" class="btn-user-clear">
+            <i class="bi bi-x-circle"></i>
+            <span class="btn-user-clear-label">Xóa lọc</span>
+        </a>
+        {% else %}
+        <h5>Chưa có người dùng nào</h5>
+        <p>Hệ thống chưa có tài khoản người dùng nào.</p>
+        <a href="{{ url_for('admin.add_user') }}" class="btn-user-search">
+            <i class="bi bi-person-plus-fill"></i>
+            <span class="btn-user-search-label">Thêm người dùng đầu tiên</span>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<style>
+/* Page Header */
+.admin-page-header {
+    background: var(--c-card);
+    padding: 1.75rem;
+    border-radius: 16px;
+    color: var(--c-fg-3);
+    border: 1px solid var(--c-border);
+}
+
+.header-icon-wrapper {
+    width: 56px;
+    height: 56px;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    color: var(--c-fg-2);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.55rem;
+}
+
+.admin-page-header h2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--c-fg-3);
+}
+
+.admin-page-header p {
+    font-size: 0.95rem;
+    color: var(--c-fg-muted) !important;
+}
+
+.btn-add-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.78rem 1.35rem;
+    background: var(--c-fg-2);
+    color: var(--c-surface);
+    border: 1px solid var(--c-fg-2);
+    border-radius: 10px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-add-user:hover {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+    color: var(--c-surface);
+}
+
+/* Statistics Cards */
+.stat-card {
+    background: var(--c-card);
+    border-radius: 14px;
+    padding: 1.35rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border: 1px solid var(--c-border);
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(var(--c-fg2-rgb), 0.25);
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    color: var(--c-fg-2);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+}
+
+.stat-icon-primary,
+.stat-icon-danger,
+.stat-icon-success,
+.stat-icon-warning {
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    color: var(--c-fg-2);
+}
+
+.stat-content {
+    flex: 1;
+}
+
+.stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--c-fg-3);
+    line-height: 1;
+    margin-bottom: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    color: var(--c-fg-muted);
+    font-weight: 500;
+}
+
+/* Users Table - Binance style */
+.users-table-card {
+    background: var(--c-card);
+    border-radius: 16px;
+    border: 1px solid var(--c-border);
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+}
+
+.users-table-card .table-responsive {
+    background: var(--c-card);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.users-table {
+    --bs-table-bg: var(--c-card);
+    --bs-table-color: var(--c-fg-2);
+    --bs-table-border-color: var(--c-border);
+    --bs-table-striped-bg: var(--c-surface);
+    --bs-table-striped-color: var(--c-fg-2);
+    --bs-table-hover-bg: var(--c-border);
+    --bs-table-hover-color: var(--c-white);
+    margin: 0;
+    min-width: 980px;
+    background-color: var(--c-card);
+    color: var(--c-fg-2);
+    border-color: var(--c-border);
+}
+
+.users-table-card .table.users-table > :not(caption) > * > * {
+    background-color: transparent !important;
+    color: var(--c-fg-2) !important;
+    box-shadow: none !important;
+    border-color: var(--c-border) !important;
+}
+
+.users-table thead th {
+    background: var(--c-border) !important;
+    color: var(--c-fg-muted) !important;
+    padding: 14px 16px !important;
+    font-weight: 800 !important;
+    font-size: 0.74rem !important;
+    text-transform: uppercase;
+    letter-spacing: 0.055em;
+    border: none !important;
+    border-bottom: 1px solid var(--c-border-strong) !important;
+    white-space: nowrap;
+}
+
+.users-table tbody tr {
+    background: var(--c-card) !important;
+    border-bottom: 1px solid var(--c-border) !important;
+    transition: background 0.18s ease;
+}
+
+.users-table tbody tr:nth-of-type(even) {
+    background: var(--c-surface) !important;
+}
+
+.users-table tbody tr:hover {
+    background: var(--c-border) !important;
+}
+
+.users-table tbody tr:last-child {
+    border-bottom: none !important;
+}
+
+.users-table tbody td {
+    padding: 14px 16px !important;
+    vertical-align: middle;
+    color: var(--c-fg-2);
+    border-color: var(--c-border) !important;
+}
+
+.user-id {
+    font-family: "JetBrains Mono", "Consolas", "Menlo", monospace;
+    color: var(--c-fg);
+    font-weight: 700;
+    font-size: 0.92rem;
+    letter-spacing: 0.02em;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(var(--c-fg-rgb), 0.18), rgba(var(--c-fg-rgb), 0.06));
+    color: var(--c-fg);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.user-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.user-name {
+    font-weight: 700;
+    color: var(--c-fg-3);
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.badge-you {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    background: rgba(var(--c-fg-rgb), 0.14);
+    color: var(--c-fg);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.3);
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.user-tg { font-size: 12px; color: var(--c-fg-muted); margin-top: 2px; }
+.user-tg i { color: #29a9eb; }
+.user-tg a { color: inherit; }
+.user-email {
+    font-size: 0.875rem;
+    color: var(--c-fg-soft);
+    display: inline-flex;
+    align-items: center;
+}
+
+.user-email i {
+    color: var(--c-fg-muted);
+}
+
+.user-email-mobile,
+.user-date,
+.info-label {
+    font-size: 0.875rem;
+    color: var(--c-fg-muted);
+}
+
+.user-email-mobile {
+    margin-top: 0.15rem;
+    color: var(--c-fg-soft);
+}
+
+.user-date {
+    display: inline-flex;
+    align-items: center;
+    color: var(--c-fg-soft);
+    font-size: 0.875rem;
+}
+
+.user-date i {
+    color: var(--c-fg-muted);
+}
+
+.role-badge,
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.78rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.76rem;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.role-admin {
+    background: rgba(var(--c-fg-rgb), 0.12);
+    color: var(--c-fg);
+    border-color: rgba(var(--c-fg-rgb), 0.28);
+}
+
+.role-user {
+    background: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
+    border-color: rgba(59, 130, 246, 0.28);
+}
+
+.status-active {
+    background: rgba(var(--c-green-rgb), 0.12);
+    color: var(--c-green);
+    border-color: rgba(var(--c-green-rgb), 0.28);
+}
+
+.status-locked {
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    color: var(--c-fg-2);
+    border-color: rgba(var(--c-fg2-rgb), 0.28);
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.4rem;
+    justify-content: center;
+}
+
+.btn-action {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-border);
+    color: var(--c-fg-soft);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    text-decoration: none;
+}
+
+.btn-action:hover {
+    transform: translateY(-1px);
+}
+
+.btn-action-view:hover,
+.btn-action-edit:hover {
+    background: var(--c-fg);
+    border-color: var(--c-fg);
+    color: var(--c-surface);
+}
+
+.btn-action-lock:hover {
+    background: rgba(var(--c-fg-rgb), 0.18);
+    border-color: rgba(var(--c-fg-rgb), 0.4);
+    color: var(--c-fg);
+}
+
+.btn-action-delete:hover {
+    background: rgba(var(--c-red-rgb), 0.18);
+    border-color: rgba(var(--c-red-rgb), 0.4);
+    color: var(--c-red);
+}
+
+.btn-action-disabled {
+    background: var(--c-surface-2);
+    border-color: var(--c-border);
+    color: #5f6b7a;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* Mobile Cards */
+.users-cards-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.user-card {
+    background: var(--c-card);
+    border-radius: 14px;
+    border: 1px solid var(--c-border);
+    overflow: hidden;
+}
+
+.user-card-header {
+    padding: 1rem;
+    background: var(--c-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.user-card-body {
+    padding: 1rem;
+    background: var(--c-card);
+}
+
+.user-info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.user-info-row:last-child {
+    border-bottom: none;
+}
+
+.info-value {
+    font-size: 0.9rem;
+    color: var(--c-fg-3);
+    font-weight: 500;
+}
+
+.user-card-footer {
+    padding: 1rem;
+    background: var(--c-border);
+    display: flex;
+    gap: 0.5rem;
+    border-top: 1px solid var(--c-border);
+}
+
+.btn-action-mobile {
+    flex: 1;
+    padding: 0.7rem;
+    border-radius: 10px;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-border);
+    color: var(--c-fg-2);
+    font-weight: 600;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    text-decoration: none;
+}
+
+.btn-action-edit-mobile:hover {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+    color: var(--c-surface);
+}
+
+.btn-action-lock-mobile:hover {
+    background: rgba(var(--c-fg2-rgb), 0.22);
+    border-color: rgba(var(--c-fg2-rgb), 0.35);
+    color: var(--c-fg-2);
+}
+
+.btn-action-delete-mobile:hover {
+    background: rgba(var(--c-red-rgb), 0.15);
+    border-color: rgba(var(--c-red-rgb), 0.3);
+    color: var(--c-red);
+}
+
+/* Pagination */
+.pagination-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2rem;
+    padding: 1.25rem 1.4rem;
+    background: var(--c-card);
+    border-radius: 14px;
+    border: 1px solid var(--c-border);
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.pagination-info {
+    font-size: 0.9rem;
+    color: var(--c-fg-soft);
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.pagination-nav .pagination {
+    gap: 0.35rem;
+}
+
+.pagination .page-link {
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-2);
+    background: var(--c-border);
+    font-weight: 600;
+    padding: 0.5rem 0.78rem;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.pagination .page-link:hover {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+    color: var(--c-surface);
+}
+
+.pagination .page-item.active .page-link {
+    background: var(--c-fg-2);
+    color: var(--c-surface);
+    border-color: var(--c-fg-2);
+}
+
+.pagination .page-item.disabled .page-link {
+    color: #5f6b7a;
+    background: var(--c-border);
+    border-color: var(--c-border);
+}
+
+/* Responsive */
+@media (max-width: 991px) {
+    .admin-page-header {
+        padding: 1.5rem;
+    }
+
+    .admin-page-header .d-flex {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 1rem;
+    }
+
+    .btn-add-user {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .header-icon-wrapper {
+        width: 50px;
+        height: 50px;
+        font-size: 1.4rem;
+    }
+
+    .admin-page-header h2 {
+        font-size: 1.5rem;
+    }
+
+    .stat-card {
+        padding: 1.2rem;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+    }
+
+    .pagination-wrapper {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .pagination-info {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 575px) {
+    .stat-card {
+        padding: 1rem;
+    }
+
+    .stat-icon {
+        width: 42px;
+        height: 42px;
+        font-size: 1.15rem;
+    }
+
+    .stat-value {
+        font-size: 1.25rem;
+    }
+
+    .stat-label {
+        font-size: 0.8rem;
+    }
+
+    .user-avatar {
+        width: 35px;
+        height: 35px;
+        font-size: 0.9rem;
+    }
+}
+
+/* ---------- User Search Bar (Binance dark) ---------- */
+.user-search-form {
+    width: 100%;
+}
+
+.user-search-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.user-search-input-wrap {
+    flex: 1;
+    min-width: 220px;
+    height: 42px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    color: var(--c-fg-muted);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.user-search-input-wrap:focus-within {
+    border-color: var(--c-fg);
+    box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.08);
+}
+
+.user-search-input-wrap > i.bi-search {
+    color: var(--c-fg-muted);
+    font-size: 1rem;
+    margin-right: 10px;
+}
+
+.user-search-input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--c-fg-2);
+    font-size: 14px;
+    margin: 0;
+    padding: 0;
+}
+
+.user-search-input::placeholder {
+    color: var(--c-fg-muted-2);
+}
+
+.btn-user-search {
+    height: 42px;
+    padding: 0 18px;
+    border: 1px solid var(--c-fg);
+    border-radius: 8px;
+    background: var(--c-fg);
+    color: var(--c-surface);
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.btn-user-search:hover,
+.btn-user-search:focus {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+    color: var(--c-surface);
+}
+
+.btn-user-clear {
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid var(--c-border);
+    background: var(--c-surface);
+    color: var(--c-fg-2);
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.btn-user-clear:hover,
+.btn-user-clear:focus {
+    background: var(--c-border);
+    border-color: var(--c-border);
+    color: var(--c-fg);
+}
+
+.text-warning {
+    color: var(--c-fg) !important;
+}
+
+@media (max-width: 768px) {
+    .user-search-card {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px;
+    }
+
+    .user-search-input-wrap {
+        width: 100%;
+    }
+
+    .btn-user-search,
+    .btn-user-clear {
+        width: 100%;
+    }
+}
+
+/* ---------- Empty state khi không có kết quả ---------- */
+.empty-users-state {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+    padding: 56px 20px;
+    text-align: center;
+    color: var(--c-fg-2);
+}
+
+.empty-users-state > i.bi-search {
+    font-size: 38px;
+    color: var(--c-fg);
+    margin-bottom: 14px;
+    display: inline-block;
+    opacity: 0.85;
+}
+
+.empty-users-state h5 {
+    margin-bottom: 8px;
+    font-weight: 700;
+    color: var(--c-fg-3);
+}
+
+.empty-users-state p {
+    color: var(--c-fg-muted);
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+}
+
+.empty-users-state .btn-user-search,
+.empty-users-state .btn-user-clear {
+    display: inline-flex;
+    width: auto;
+}
+    /* ===== Quick filters / sort / balance ===== */
+    .user-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+    }
+    a.stat-card.stat-filter {
+        color: inherit;
+        text-decoration: none;
+        cursor: pointer;
+        transition: border-color .15s ease, background .15s ease;
+    }
+    a.stat-card.stat-filter:hover { border-color: var(--c-border-strong) !important; background: var(--c-card) !important; }
+    a.stat-card.stat-filter.is-active { border-color: var(--c-fg) !important; box-shadow: 0 0 0 1px var(--c-fg) inset; }
+    .user-sort-select {
+        height: 42px;
+        min-width: 160px;
+        padding: 0 34px 0 12px;
+        border: 1px solid var(--c-border);
+        border-radius: 8px;
+        background: var(--c-surface) url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23a1a1aa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") no-repeat right 12px center / 12px;
+        color: var(--c-fg-2);
+        font-size: 14px;
+        appearance: none;
+        cursor: pointer;
+    }
+    .user-sort-select:focus { outline: none; border-color: var(--c-fg-faint); box-shadow: 0 0 0 3px rgba(212, 212, 216, .2); }
+    .user-balance {
+        font-family: var(--bz-font-mono, "JetBrains Mono", monospace);
+        font-weight: 600;
+        color: var(--c-fg);
+        white-space: nowrap;
+    }
+    @media (max-width: 575.98px) {
+        .user-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .user-sort-select { min-width: 0; flex: 1 1 100%; }
+    }
+</style>
+<script>
+document.addEventListener('submit', function (e) {
+    const form = e.target.closest('form.js-confirm-form');
+    if (!form) return;
+    const msg = form.getAttribute('data-confirm') || 'Xác nhận thao tác?';
+    if (!window.confirm(msg)) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hero Stats Section</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .hero-section {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--c-surface) 0%, var(--c-border) 50%, var(--c-surface) 100%);
+            overflow: hidden;
+            padding: 4rem 2rem;
+        }
+
+        /* Starry Background */
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            background: var(--c-white);
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* Shooting Stars */
+        .shooting-star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--c-white);
+            border-radius: 50%;
+            box-shadow: 0 0 10px 2px rgba(var(--c-white-rgb), 0.8);
+            animation: shoot 3s linear infinite;
+            opacity: 0;
+        }
+
+        @keyframes shoot {
+            0% {
+                opacity: 0;
+                transform: translate(0, 0) rotate(-45deg);
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 0.8;
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-300px, 300px) rotate(-45deg);
+            }
+        }
+
+        /* Content */
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--c-white);
+            margin-bottom: 1rem;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            letter-spacing: -0.02em;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: #94a3b8;
+            margin-bottom: 4rem;
+            font-weight: 500;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .stat-card {
+            background: rgba(var(--c-white-rgb), 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(var(--c-white-rgb), 0.1);
+            border-radius: 20px;
+            padding: 2.5rem 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            background: rgba(var(--c-white-rgb), 0.08);
+            border-color: rgba(var(--c-white-rgb), 0.2);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--c-white);
+            margin-bottom: 0.5rem;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2.5rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1rem;
+                margin-bottom: 3rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 1.5rem;
+            }
+
+            .stat-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .stat-number {
+                font-size: 2.5rem;
+            }
+
+            .stat-label {
+                font-size: 0.875rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero-section {
+                padding: 3rem 1.5rem;
+            }
+
+            .hero-title {
+                font-size: 2rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <section class="hero-section">
+        <!-- Starry Background -->
+        <div class="stars" id="stars"></div>
+
+        <!-- Content -->
+        <div class="hero-content">
+            <h1 class="hero-title">Nền tảng bán hàng số uy tín</h1>
+            <p class="hero-subtitle">Hơn 68,509 người dùng tin tưởng</p>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number" data-target="68509">0</div>
+                    <div class="stat-label">Người dùng</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" data-target="221782">0</div>
+                    <div class="stat-label">Sản phẩm đã bán</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" data-target="704430">0</div>
+                    <div class="stat-label">Đơn hàng thành công</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" data-target="155562">0</div>
+                    <div class="stat-label">Khách hàng hoạt động</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Generate stars
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 150;
+
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+
+                const size = Math.random() * 2 + 1;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                star.style.animationDuration = (Math.random() * 2 + 2) + 's';
+
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // Generate shooting stars
+        function createShootingStars() {
+            const starsContainer = document.getElementById('stars');
+
+            setInterval(() => {
+                if (Math.random() > 0.7) {
+                    const shootingStar = document.createElement('div');
+                    shootingStar.className = 'shooting-star';
+
+                    shootingStar.style.left = Math.random() * 100 + '%';
+                    shootingStar.style.top = Math.random() * 50 + '%';
+                    shootingStar.style.animationDuration = (Math.random() * 1 + 2) + 's';
+
+                    starsContainer.appendChild(shootingStar);
+
+                    setTimeout(() => {
+                        shootingStar.remove();
+                    }, 3000);
+                }
+            }, 800);
+        }
+
+        // Animate numbers
+        function animateNumber(element, target, duration) {
+            const start = 0;
+            const increment = target / (duration / 16);
+            let current = start;
+
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(timer);
+                }
+                element.textContent = Math.floor(current).toLocaleString('en-US');
+            }, 16);
+
+            return timer;
+        }
+
+        // Counter animation loop
+        function startCounterLoop() {
+            const statNumbers = document.querySelectorAll('.stat-number');
+            let timers = [];
+
+            function runAnimation() {
+                // Clear any existing timers
+                timers.forEach(timer => clearInterval(timer));
+                timers = [];
+
+                // Reset all numbers to 0
+                statNumbers.forEach(element => {
+                    element.textContent = '0';
+                });
+
+                // Start animation after a brief delay
+                setTimeout(() => {
+                    statNumbers.forEach(element => {
+                        const target = parseInt(element.getAttribute('data-target'));
+                        const timer = animateNumber(element, target, 3000);
+                        timers.push(timer);
+                    });
+
+                    // Wait 3s (animation) + 1s (pause) = 4s, then restart
+                    setTimeout(runAnimation, 4000);
+                }, 100);
+            }
+
+            runAnimation();
+        }
+
+        // Initialize
+        createStars();
+        createShootingStars();
+        startCounterLoop();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1195 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ 'Sửa' if action == 'edit' else 'Thêm' }} Sản phẩm - Admin{% endblock %}
+
+{% block content %}
+{% set show_product_live_controls = product is defined and product and product.check_live_when_selling and not (product.cat and (product.cat.check_live_enabled or product.cat.check_oauth2_enabled)) %}
+{% set show_product_oauth2_controls = product is defined and product and product.category_check_oauth2_enabled %}
+<div class="container py-4 admin-product-form-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.products') }}">Sản phẩm</a></li>
+            <li class="breadcrumb-item active">{{ 'Sửa' if action == 'edit' else 'Thêm' }} Sản phẩm</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card admin-panel-card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-{{ 'pencil' if action == 'edit' else 'plus-circle' }}"></i>
+                        {{ 'Sửa' if action == 'edit' else 'Thêm' }} Sản phẩm
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="productEditForm">
+                        {{ form.hidden_tag() }}
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.name.label }} *</label>
+                            {{ form.name(class="form-control") }}
+                            {% if form.name.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.name.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.description.label }}</label>
+                            {{ form.description(class="form-control", rows="3") }}
+                            {% if form.description.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.description.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Giá bán (VND) *</label>
+                                    {{ form.price(class="form-control") }}
+                                    {% if form.price.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.price.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Chi phí (VND)</label>
+                                    <input class="form-control" id="cost_price" name="cost_price" type="text" value="{{ product.cost_price if product and product.cost_price is not none else '0' }}">
+                                    <div class="form-text small text-muted">Giá vốn / chi phí nhập. Có thể bằng 0.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <fieldset class="border rounded p-3 mb-3">
+                            <legend class="float-none w-auto fs-6 px-2">Giảm giá có thời hạn</legend>
+                            <div class="row">
+                                {% for field in [form.original_price, form.sale_duration_hours] %}
+                                <div class="col-md-6 mb-3">
+                                    {{ field.label(class="form-label") }}
+                                    {{ field(class="form-control", placeholder='100' if field.name == 'original_price' else '12') }}
+                                    {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="form-check mb-2">
+                                {{ form.sale_repeat(class="form-check-input") }}
+                                {{ form.sale_repeat.label(class="form-check-label") }}
+                                {% for error in form.sale_repeat.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="form-check mb-2">
+                                {{ form.sale_restart(class="form-check-input") }}
+                                {{ form.sale_restart.label(class="form-check-label") }}
+                                {% for error in form.sale_restart.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <script>
+                                (function () {
+                                    var rep = document.getElementById('sale_repeat');
+                                    var rst = document.getElementById('sale_restart');
+                                    if (rep && rst) {
+                                        rep.addEventListener('change', function () {
+                                            if (rep.checked) rst.checked = false;
+                                        });
+                                        rst.addEventListener('change', function () {
+                                            if (rst.checked) rep.checked = false;
+                                        });
+                                    }
+                                })();
+                            </script>
+                            <div class="form-text small text-muted">Ví dụ: giá bán 80, giá gốc 100, thời lượng 12 giờ. Giá gốc được gạch ngang trong thời gian giảm. Bật lặp: hết giờ chạy lại từ 12:00:00. Không lặp: hết giờ bán theo giá gốc. Xóa cả giá gốc và thời lượng để tắt. Lưu thông tin khác không làm chạy lại đồng hồ.</div>
+                        </fieldset>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Danh mục *</label>
+                                    {{ form.category_id(class="form-select") }}
+                                    {% if form.category_id.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.category_id.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="contact_admin" name="contact_admin" value="1"
+                                       {% if product and product.contact_admin %}checked{% endif %}>
+                                <label class="form-check-label" for="contact_admin">Liên hệ admin nhận đơn hàng.</label>
+                            </div>
+                            <div class="form-text small text-muted">Tồn kho luôn hiện 999. Khách mua xong bị trừ ví, đơn ở trạng thái chờ giao; khách liên hệ Telegram admin để nhận hàng. Giao xong bấm "Hoàn thành" trong đơn (không hoàn tiền), hoặc nhập tài khoản vào sản phẩm để tự giao.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.image.label }}</label>
+                            {{ form.image(class="form-control", placeholder="URL ảnh sản phẩm") }}
+                            {% if form.image.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.image.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <hr>
+                        <h6 class="admin-section-title"><i class="bi bi-lightning-charge"></i> Bán quyền VIP tool</h6>
+                        <p class="text-muted small admin-helper-text">Chọn tool để biến sản phẩm này thành gói VIP (hàng số, không cần nhập tài khoản). Mua xong hệ thống tự cấp/gia hạn quyền dùng tool; số lượng khách chọn = số kỳ hạn.</p>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Tool được mở quyền</label>
+                                    <select class="form-select" id="vip_tool_key" name="vip_tool_key">
+                                        <option value="">— Không (sản phẩm thường) —</option>
+                                        {% for key, title in vip_tool_choices %}
+                                        <option value="{{ key }}" {% if product and product.vip_tool_key == key %}selected{% endif %}>{{ title }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Số ngày mỗi kỳ hạn</label>
+                                    <input class="form-control" id="vip_duration_days" name="vip_duration_days" type="number" min="1" max="3650"
+                                           value="{{ product.vip_duration_days if product and product.vip_duration_days else 7 }}">
+                                    <div class="form-text small text-muted">7 = 1 tuần. Khách mua số lượng 2 sẽ được 14 ngày.</div>
+                                </div>
+                            </div>
+                        </div>
+                        {% set _vip_remaining = product.vip_stock_remaining if product else none %}
+                        <div class="row vip-stock-config" id="vipStockConfig">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label d-block">Số lượng mở bán</label>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="vip_stock_unlimited"
+                                               name="vip_stock_unlimited" value="1" {% if _vip_remaining is none %}checked{% endif %}>
+                                        <label class="form-check-label" for="vip_stock_unlimited">Vô hạn (không hiện số lượng cho khách)</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label" for="vip_stock_limit">Tổng số lượng còn lại</label>
+                                    <input class="form-control" id="vip_stock_limit" name="vip_stock_limit" type="number" min="0" max="1000000" step="1"
+                                           value="{{ _vip_remaining if _vip_remaining is not none else '' }}" placeholder="VD: 100">
+                                    <div class="form-text small text-muted">Chỉ dùng khi tắt Vô hạn. Mỗi lần khách mua sẽ trừ đúng số lượng (số kỳ hạn) đã mua; về 0 thì ngừng bán.</div>
+                                </div>
+                            </div>
+                        </div>
+                        <script>
+                            (function () {
+                                var toolSel = document.getElementById('vip_tool_key');
+                                var box = document.getElementById('vipStockConfig');
+                                var sw = document.getElementById('vip_stock_unlimited');
+                                var limit = document.getElementById('vip_stock_limit');
+                                function sync() {
+                                    box.style.display = toolSel && toolSel.value ? '' : 'none';
+                                    limit.disabled = sw.checked;
+                                }
+                                if (toolSel) toolSel.addEventListener('change', sync);
+                                sw.addEventListener('change', sync);
+                                sync();
+                            })();
+                        </script>
+
+                        <hr>
+                        <h6 class="admin-section-title"><i class="bi bi-key"></i> Thêm tài khoản mới</h6>
+                        <p class="text-muted small admin-helper-text">Mỗi dòng = 1 tài khoản dạng uid|pass|... hoặc chỉ uid. Hệ thống chỉ lấy phần trước dấu | đầu tiên để kiểm tra trùng UID toàn shop và tự bỏ qua UID trùng khi bấm Lưu.</p>
+                        <div class="mb-3">
+                            <textarea name="accounts_text" class="form-control admin-accounts-textarea" rows="5" placeholder="user1@gmail.com|password123&#10;user2@gmail.com|password456&#10;user3@gmail.com|password789"></textarea>
+                        </div>
+                        <div class="admin-tg-notify-bar mb-3" id="tgNotifyModeBar" data-mode="all">
+                            <input type="hidden" name="notify_telegram_admin_only" id="notifyTelegramAdminOnly" value="0">
+                            <input type="hidden" name="skip_telegram_notify" id="skipTelegramNotify" value="0">
+                            <div class="admin-tg-notify-top">
+                                <div class="admin-tg-notify-label">
+                                    <i class="bi bi-telegram"></i>
+                                    <span>Thông báo Telegram</span>
+                                </div>
+                                <div class="admin-tg-notify-seg" role="radiogroup" aria-label="Chế độ gửi thông báo Telegram khi thêm tài khoản">
+                                    <button type="button" class="admin-tg-seg-btn active" data-tg-mode="all" role="radio" aria-checked="true">
+                                        <i class="bi bi-broadcast"></i> Tất cả
+                                    </button>
+                                    <button type="button" class="admin-tg-seg-btn" data-tg-mode="admin" role="radio" aria-checked="false">
+                                        <i class="bi bi-shield-lock"></i> Chỉ Admin
+                                    </button>
+                                    <button type="button" class="admin-tg-seg-btn" data-tg-mode="none" role="radio" aria-checked="false">
+                                        <i class="bi bi-bell-slash"></i> Tắt
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="admin-tg-notify-hint" id="tgNotifyModeHint">Gửi 1 tin tổng số lượng sau khi lưu cho toàn bộ khách đã liên kết bot.</div>
+                        </div>
+                        <script>
+                            (function () {
+                                var bar = document.getElementById('tgNotifyModeBar');
+                                if (!bar) return;
+                                var adminInput = document.getElementById('notifyTelegramAdminOnly');
+                                var skipInput = document.getElementById('skipTelegramNotify');
+                                var hintEl = document.getElementById('tgNotifyModeHint');
+                                var buttons = bar.querySelectorAll('.admin-tg-seg-btn');
+                                var hints = {
+                                    all: 'Gửi 1 tin tổng số lượng sau khi lưu cho toàn bộ khách đã liên kết bot.',
+                                    admin: 'Chế độ test: chỉ gửi thông báo tới Telegram Admin, không gửi cho khách.',
+                                    none: 'Im lặng: không gửi thông báo Telegram nào khi thêm tài khoản.'
+                                };
+                                function setMode(mode) {
+                                    bar.dataset.mode = mode;
+                                    adminInput.value = mode === 'admin' ? '1' : '0';
+                                    skipInput.value = mode === 'none' ? '1' : '0';
+                                    if (hintEl) hintEl.textContent = hints[mode] || hints.all;
+                                    buttons.forEach(function (btn) {
+                                        var active = btn.dataset.tgMode === mode;
+                                        btn.classList.toggle('active', active);
+                                        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+                                    });
+                                }
+                                buttons.forEach(function (btn) {
+                                    btn.addEventListener('click', function () { setMode(btn.dataset.tgMode); });
+                                });
+                            })();
+                        </script>
+
+                        {% if action == 'edit' and product %}
+                        <div class="mb-3">
+                            {% if product.private_user_stock_enabled %}
+                            <span class="badge admin-badge admin-badge-success">Kho gốc mỗi user: {{ product.available_stock }}</span>
+                            {% else %}
+                            <span class="badge admin-badge admin-badge-success">{% if product.is_vip_tool_product and product.vip_stock_unlimited %}Số lượng: Vô hạn{% else %}Còn lại: {{ product.available_stock }}{% endif %}</span>
+                            {% endif %}
+                            <span class="badge admin-badge admin-badge-secondary">Trang này chỉ hiển thị tài khoản đang hoạt động</span>
+                        </div>
+                        {% endif %}
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary" id="productSaveButton">
+                                <i class="bi bi-check-lg"></i> Lưu
+                            </button>
+                            <a href="{{ url_for('admin.products') }}" class="btn btn-outline-secondary">Hủy</a>
+                        </div>
+                        <p id="inventoryImportProgress" class="mt-3 mb-0" role="status" aria-live="polite"></p>
+                    </form>
+                </div>
+            </div>
+
+            {% if action == 'edit' and accounts %}
+            <div class="card mt-4 admin-panel-card admin-product-accounts" id="productAccountsPanel">
+                <div class="card-header admin-product-accounts-header">
+                    <h5 class="mb-0"><i class="bi bi-list-ul"></i> Danh sách tài khoản</h5>
+                    <span class="admin-accounts-count-badge" id="accountTotalCount">{{ account_pagination.total if account_pagination else accounts|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="admin-table-toolbar admin-account-toolbar">
+                        <div class="admin-toolbar-top">
+                            {% if show_product_live_controls or show_product_oauth2_controls %}
+                            <div class="admin-toolbar-section admin-toolbar-section-filters">
+                                <div class="admin-toolbar-section-title"><i class="bi bi-activity"></i> Trạng thái Live</div>
+                                <div class="admin-filter-group" role="group" aria-label="Lọc trạng thái live">
+                                    <button type="button" class="btn btn-sm admin-filter-btn admin-live-filter-btn active" data-live-filter="all">Tất cả</button>
+                                    <button type="button" class="btn btn-sm admin-filter-btn admin-live-filter-btn" data-live-filter="live">LIVE</button>
+                                    <button type="button" class="btn btn-sm admin-filter-btn admin-live-filter-btn" data-live-filter="die">DIE</button>
+                                    {% if show_product_oauth2_controls %}
+                                    <button type="button" class="btn btn-sm admin-filter-btn admin-live-filter-btn" data-live-filter="unknown">Lỗi</button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <div class="admin-toolbar-section admin-toolbar-section-copy">
+                                <div class="admin-toolbar-section-title"><i class="bi bi-copy"></i> Sao chép nhanh</div>
+                                <div class="admin-toolbar-copy-actions">
+                                    <button type="button" class="btn btn-sm admin-copy-btn" id="copyVisibleAccountsBtn">Copy</button>
+                                    <button type="button" class="btn btn-sm admin-copy-btn" id="copyVisibleUidsBtn">Copy UID</button>
+                                </div>
+                            </div>
+
+                            {% if show_product_live_controls %}
+                            <div class="admin-toolbar-section admin-toolbar-section-live">
+                                <div class="admin-toolbar-section-title"><i class="bi bi-shield-check"></i> Kiểm tra Live</div>
+                                <div class="admin-toolbar-copy-actions">
+                                    <button type="button" class="btn btn-sm admin-copy-btn admin-check-live-btn" id="checkLiveBtn">
+                                        <i class="bi bi-shield-check"></i> Check Live
+                                    </button>
+                                    <span class="admin-check-live-stats small" id="checkLiveStats"></span>
+                                </div>
+                            </div>
+                            {% elif show_product_oauth2_controls %}
+                            <div class="admin-toolbar-section admin-toolbar-section-live">
+                                <div class="admin-toolbar-section-title"><i class="bi bi-shield-check"></i> Kiểm tra OAuth2</div>
+                                <div class="admin-toolbar-copy-actions">
+                                    <button type="button" class="btn btn-sm admin-copy-btn admin-check-live-btn" id="checkAuthBtn">
+                                        Check Auth
+                                    </button>
+                                    <button type="button" class="btn btn-sm admin-copy-btn admin-stop-check-btn" id="stopCheckAuthBtn" hidden>Dừng</button>
+                                    <span class="admin-check-live-stats small" id="checkAuthStats" role="status" aria-live="polite" aria-atomic="true">OK: 0 · DIE: 0 · Lỗi: 0</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="admin-toolbar-main">
+                            <div class="admin-toolbar-section admin-toolbar-section-search">
+                                <div class="admin-search-header">
+                                    <div class="admin-toolbar-section-title"><i class="bi bi-search"></i> Tìm theo UID</div>
+                                    <button type="button" class="btn btn-sm admin-copy-btn admin-uid-search-btn" id="matchVisibleUidsBtn">Tìm UID</button>
+                                </div>
+                                <div class="admin-uid-search-group">
+                                    <textarea id="uidSearchInput" class="form-control admin-uid-search-textarea" rows="2" placeholder="Mỗi dòng 1 UID trong danh sách hiện tại (để trống rồi bấm Tìm UID để hiện lại tất cả)"></textarea>
+                                </div>
+                            </div>
+
+                            <div class="admin-toolbar-section admin-toolbar-section-bulk">
+                                <div class="admin-bulk-header">
+                                    <div class="admin-toolbar-section-title"><i class="bi bi-check2-square"></i> Thao tác hàng loạt</div>
+                                    <div class="admin-selected-count" id="selectedAccountsCount">Đang chọn: 0 tài khoản</div>
+                                </div>
+                                <div class="admin-toolbar-bulk-actions" id="bulkActionsActive">
+                                    <form method="POST" action="/admin/products/{{ product.id }}/accounts/bulk-move" id="bulkMoveForm" class="admin-bulk-form admin-bulk-move-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div id="bulkMoveInputs"></div>
+                                        <div class="admin-bulk-move-row">
+                                            <select name="target_product_id" id="targetProductSelect" class="form-select form-select-sm admin-target-product-select">
+                                                <option value="">Chuyển sang sản phẩm...</option>
+                                                {% for move_product in move_products %}
+                                                <option value="{{ move_product.id }}">{{ move_product.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <button type="submit" class="btn btn-sm admin-copy-btn" id="bulkMoveBtn" disabled>Chuyển</button>
+                                        </div>
+                                    </form>
+                                    <form method="POST" action="/admin/products/{{ product.id }}/accounts/bulk-delete" id="bulkDeleteForm" class="admin-bulk-form" onsubmit="return confirmBulkDelete()">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div id="bulkDeleteInputs"></div>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger admin-copy-btn admin-bulk-delete-btn" id="bulkDeleteBtn" disabled><i class="bi bi-trash3"></i> Xóa đã chọn</button>
+                                    </form>
+                                    {% if not product.is_vip_tool_product %}
+                                    <form method="POST" action="{{ url_for('admin.export_telegram_and_purge_accounts', product_id=product.id) }}" id="exportTelegramPurgeForm" class="admin-bulk-form" onsubmit="return confirm('Đẩy toàn bộ {{ account_pagination.total if account_pagination else accounts|length }} tài khoản chưa bán thành file .txt về Telegram Admin và XÓA VĨNH VIỄN khỏi web (xóa cả check trùng để lọc rồi up lại)? Chỉ xóa sau khi gửi Telegram thành công.')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning admin-copy-btn" id="exportTelegramPurgeBtn"><i class="bi bi-telegram"></i> Đẩy Tele Admin &amp; Xóa hết</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive admin-product-accounts-scroll">
+                    <table class="table table-sm mb-0 admin-table admin-product-accounts-table">
+                        <thead>
+                            <tr>
+                                <th class="admin-id-col">#</th>
+                                <th>Tài khoản</th>
+                                <th class="admin-status-col">Trạng thái</th>
+                                <th class="admin-action-col"></th>
+                                <th class="admin-checkbox-col">
+                                    <div class="admin-checkbox-header-group admin-selectall-group">
+                                        <button type="button" id="selectAllAccounts" class="btn btn-sm btn-outline-secondary admin-selectall-btn" title="Chọn/bỏ chọn tài khoản trên trang hiện tại" aria-pressed="false">
+                                            <i class="bi bi-file-earmark-check"></i>
+                                        </button>
+                                        <button type="button" id="selectAllFilteredAccounts" class="btn btn-sm btn-outline-primary admin-selectall-btn" title="Chọn/bỏ chọn toàn bộ tài khoản theo bộ lọc" aria-pressed="false">
+                                            <i class="bi bi-check2-all"></i>
+                                        </button>
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="accountsTableBody">
+                            {% for acc in accounts %}
+                            {% set acc_uid = acc.account_data.split('|')[0] if '|' in acc.account_data else acc.account_data %}
+                            <tr class="admin-account-row" data-account-id="{{ acc.id }}" data-account="{{ acc.account_data }}" data-status="{{ 'sold' if acc.is_sold else 'available' }}" data-deleted="{{ 'true' if acc.is_deleted else 'false' }}" data-live-status="{{ acc.live_status if acc.live_status else 'pending' }}" data-uid="{{ acc_uid }}">
+                                <td class="admin-id-col">{{ acc.id }}</td>
+                                <td class="admin-account-content-col"><code class="admin-account-code">{{ acc.account_data }}</code></td>
+                                <td class="admin-status-col">
+                                    {% if acc.is_deleted %}
+                                    <span class="badge admin-badge admin-badge-danger">Thùng rác</span>
+                                    {% elif acc.is_sold %}
+                                    <span class="badge admin-badge admin-badge-danger">Đã bán</span>
+                                    {% else %}
+                                    <span class="badge admin-badge admin-badge-success">Chưa bán</span>
+                                    {% endif %}
+                                    <span class="admin-live-badge {% if (acc.live_status or 'pending') == 'pending' %}d-none{% endif %} {% if acc.live_status == 'live' %}admin-live-badge-live{% elif acc.live_status == 'die' %}admin-live-badge-die{% elif acc.live_status == 'unknown' %}admin-live-badge-unknown{% endif %}" data-live-status="{{ acc.live_status if acc.live_status else 'pending' }}">{% if acc.live_status == 'live' %}LIVE{% elif acc.live_status == 'die' %}DIE{% elif acc.live_status == 'unknown' %}Lỗi{% endif %}</span>
+                                </td>
+                                <td class="admin-account-actions">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary admin-action-btn admin-action-btn-copy copy-account-btn" title="Copy"><i class="bi bi-copy"></i></button>
+                                    {% if acc.is_deleted %}
+                                    <form method="POST" action="{{ url_for('admin.restore_account', product_id=product.id, account_id=acc.id) }}" class="admin-account-delete-form" onsubmit="return confirm('Khôi phục tài khoản này?')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary admin-action-btn"><i class="bi bi-arrow-counterclockwise"></i></button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin.permanent_delete_account', product_id=product.id, account_id=acc.id) }}" class="admin-account-delete-form" onsubmit="return confirm('Xóa vĩnh viễn tài khoản này?')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger admin-action-btn admin-action-btn-delete-outline"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                    {% else %}
+                                    <form method="POST" action="{{ url_for('admin.delete_account', product_id=product.id, account_id=acc.id) }}" class="admin-account-delete-form" onsubmit="return confirm('Chuyển tài khoản này vào thùng rác?')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger admin-action-btn admin-action-btn-delete-outline"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                                <td class="admin-checkbox-col">
+                                    <input type="checkbox" class="admin-account-checkbox" value="{{ acc.id }}">
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            <tr id="accountsEmptyState" class="d-none">
+                                <td colspan="5" class="text-center text-muted py-4">Không có tài khoản nào trong bộ lọc này</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    </div>
+                    <div class="admin-accounts-pagination" id="accountsPaginationFooter">
+                        <div class="admin-accounts-pagination-info text-muted small" id="accountsPaginationInfo">Tổng {{ account_pagination.total if account_pagination else accounts|length }} tài khoản</div>
+                        <nav class="admin-accounts-pagination-nav" aria-label="Phân trang tài khoản">
+                            <ul class="pagination mb-0" id="accountsPaginationList">
+                                {% if account_pagination %}
+                                {% if account_pagination.has_prev %}<li class="page-item"><a class="page-link" href="{{ url_for('admin.edit_product', product_id=product.id, accounts_page=account_pagination.prev_num, accounts_per_page=account_pagination.per_page, _anchor='productAccountsPanel') }}">Trước</a></li>{% endif %}
+                                <li class="page-item disabled"><span class="page-link">{{ account_pagination.page }} / {{ account_pagination.pages or 1 }}</span></li>
+                                {% if account_pagination.has_next %}<li class="page-item"><a class="page-link" href="{{ url_for('admin.edit_product', product_id=product.id, accounts_page=account_pagination.next_num, accounts_per_page=account_pagination.per_page, _anchor='productAccountsPanel') }}">Sau</a></li>{% endif %}
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        <div class="admin-accounts-pagination-size">
+                            <select id="accountsPerPageSelect" class="form-select form-select-sm admin-target-product-select">
+                                {% if account_pagination %}
+                                {% for size in (50, 100, 200) %}<option value="{{ size }}" {% if account_pagination.per_page == size %}selected{% endif %}>{{ size }} / trang</option>{% endfor %}
+                                {% else %}
+                                <option value="10">10 / trang</option>
+                                <option value="20">20 / trang</option>
+                                <option value="50">50 / trang</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const importForm = document.getElementById('productEditForm');
+    const importUrl = {{ url_for('admin.import_product_account_batch', product_id=product.id)|tojson if product else 'null' }};
+    let isImporting = false;
+    if (importForm && importUrl) importForm.addEventListener('submit', async function(event) {
+        const textarea = importForm.querySelector('[name="accounts_text"]');
+        if (!textarea) return;
+        if (isImporting) { event.preventDefault(); return; }
+        const lines = textarea.value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+        const encoder = new TextEncoder(), sizes = lines.map(line=>encoder.encode(line).length);
+        if (lines.length <= 1000 && sizes.reduce((sum,size)=>sum+size,0) <= 512*1024) return;
+        event.preventDefault();
+        const progress = document.getElementById('inventoryImportProgress');
+        if (sizes.some(size=>size>512*1024)) { progress.textContent='Mỗi dòng tài khoản tối đa 512 KB.'; return; }
+        const button = document.getElementById('productSaveButton');
+        const formData = new FormData(importForm);
+        formData.set('accounts_text','');
+        const csrf = formData.get('csrf_token');
+        isImporting=true; button.disabled=true; textarea.disabled=true;
+        let processed=0, inserted=0, reused=0, skipped=0;
+        const headers={'Accept':'application/json','X-CSRFToken':csrf};
+        async function send(url,options) {
+            const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),60000);
+            try {
+                const response=await fetch(url,{...options,signal:controller.signal});
+                if(response.redirected || !response.headers.get('content-type')?.includes('application/json')) throw new Error('Phiên đăng nhập hết hạn hoặc máy chủ không phản hồi.');
+                const data=await response.json();
+                if(!response.ok || !data.success) throw new Error(data.message || 'Không lưu được dữ liệu.');
+                return data;
+            } finally { clearTimeout(timer); }
+        }
+        function show() { progress.textContent=`Đã xử lý ${processed}/${lines.length} dòng · Tạo mới ${inserted} · Dùng lại ${reused} · Bỏ qua ${skipped}`; }
+        const chunks=[];
+        for(let start=0;start<lines.length;) {
+            let end=start,bytes=0;
+            while(end<lines.length && end-start<1000 && bytes+sizes[end]+(end>start?1:0)<=512*1024) {
+                bytes+=sizes[end]+(end>start?1:0);end++;
+            }
+            chunks.push({start,end});
+            start=end;
+        }
+        const batchSessionId=(window.crypto && typeof window.crypto.randomUUID==='function')
+            ? window.crypto.randomUUID()
+            : ('imp-'+Date.now()+'-'+Math.random().toString(36).slice(2,10));
+        const adminOnlyInput=document.getElementById('notifyTelegramAdminOnly');
+        const notifyAdminOnly=Boolean(adminOnlyInput && (adminOnlyInput.type==='checkbox' ? adminOnlyInput.checked : adminOnlyInput.value==='1'));
+        const skipNotifyInput=document.getElementById('skipTelegramNotify');
+        const skipTelegramNotify=Boolean(skipNotifyInput && (skipNotifyInput.type==='checkbox' ? skipNotifyInput.checked : skipNotifyInput.value==='1'));
+        let addedTotal=0, notifiedFinal=false;
+        try {
+            progress.textContent='Đang lưu thông tin sản phẩm...';
+            const saved=await send(importForm.action || window.location.href,{method:'POST',headers,body:formData});
+            for(let idx=0;idx<chunks.length;idx++) {
+                const {start,end}=chunks[idx];
+                const isFinal=(idx===chunks.length-1);
+                const data=await send(importUrl,{method:'POST',headers:{...headers,'Content-Type':'application/json'},
+                    body:JSON.stringify({
+                        accounts_text:lines.slice(start,end).join('\n'),
+                        batch_session_id:batchSessionId,
+                        is_final:isFinal,
+                        admin_only:notifyAdminOnly,
+                        skip_notify:skipTelegramNotify,
+                    })});
+                processed+=end-start;inserted+=data.stats.inserted;reused+=data.stats.reused;skipped+=data.stats.skipped;
+                addedTotal+=Number(data.stats.added||0);
+                if(isFinal) notifiedFinal=true;
+                show();
+            }
+            progress.textContent+=' · Hoàn tất';
+            window.location.assign(saved.redirect);
+        } catch(error) {
+            if(addedTotal>0 && !notifiedFinal && !skipTelegramNotify) {
+                try {
+                    await send(importUrl,{method:'POST',headers:{...headers,'Content-Type':'application/json'},
+                        body:JSON.stringify({
+                            batch_session_id:batchSessionId,
+                            finalize_only:true,
+                            admin_only:notifyAdminOnly,
+                            skip_notify:skipTelegramNotify,
+                        })});
+                    notifiedFinal=true;
+                } catch(_) {}
+            }
+            show();progress.textContent+=' · '+error.message+' Các nhóm đã lưu được giữ lại. Kiểm tra kho trước khi thử lại.';
+        } finally { isImporting=false;button.disabled=false;textarea.disabled=false; }
+    });
+    const liveFilterButtons = document.querySelectorAll('.admin-live-filter-btn');
+    const accountRows = document.querySelectorAll('.admin-account-row');
+    const accountCheckboxes = document.querySelectorAll('.admin-account-checkbox');
+    const emptyState = document.getElementById('accountsEmptyState');
+    const copyVisibleBtn = document.getElementById('copyVisibleAccountsBtn');
+    const copyVisibleUidsBtn = document.getElementById('copyVisibleUidsBtn');
+    const copyAccountButtons = document.querySelectorAll('.copy-account-btn');
+    const uidSearchInput = document.getElementById('uidSearchInput');
+    const matchVisibleUidsBtn = document.getElementById('matchVisibleUidsBtn');
+    const selectAllAccounts = document.getElementById('selectAllAccounts');
+    const selectAllFilteredAccounts = document.getElementById('selectAllFilteredAccounts');
+    const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+    const bulkMoveBtn = document.getElementById('bulkMoveBtn');
+    const bulkDeleteInputs = document.getElementById('bulkDeleteInputs');
+    const bulkMoveInputs = document.getElementById('bulkMoveInputs');
+    const bulkMoveForm = document.getElementById('bulkMoveForm');
+    const targetProductSelect = document.getElementById('targetProductSelect');
+    const bulkActionsActive = document.getElementById('bulkActionsActive');
+    const selectedAccountsCount = document.getElementById('selectedAccountsCount');
+    const accountsPaginationInfo = document.getElementById('accountsPaginationInfo');
+    const accountsPaginationList = document.getElementById('accountsPaginationList');
+    const accountsPerPageSelect = document.getElementById('accountsPerPageSelect');
+    const checkLiveBtn = document.getElementById('checkLiveBtn');
+    const checkLiveStats = document.getElementById('checkLiveStats');
+    const checkAuthBtn = document.getElementById('checkAuthBtn');
+    const checkAuthStats = document.getElementById('checkAuthStats');
+    const stopCheckAuthBtn = document.getElementById('stopCheckAuthBtn');
+    const liveFilterEnabled = {{ 'true' if (show_product_live_controls or show_product_oauth2_controls) else 'false' }};
+    let currentLiveFilter = 'all';
+    let currentUidFilter = null;
+    let currentPage = 1;
+    const serverPaging = {{ 'true' if account_pagination else 'false' }};
+    const serverOffset = {{ (account_pagination.page - 1) * account_pagination.per_page if account_pagination else 0 }};
+    let inventoryTotal = {{ account_pagination.total if account_pagination else accounts|length }};
+    let perPage = Number(accountsPerPageSelect?.value || 10);
+    let isCheckingLive = false;
+
+    function getFilteredRows() {
+        return Array.from(accountRows).filter(row => {
+            const liveStatus = row.dataset.liveStatus || 'pending';
+            const liveMatch = currentLiveFilter === 'all' || liveStatus === currentLiveFilter;
+            const uidMatch = !currentUidFilter || currentUidFilter.has((row.dataset.uid || '').trim());
+            return row.isConnected && liveMatch && uidMatch;
+        });
+    }
+
+    function getVisibleRows() {
+        return Array.from(document.querySelectorAll('.admin-account-row:not(.d-none)'));
+    }
+
+    function getSelectedCheckboxes() {
+        return Array.from(document.querySelectorAll('.admin-account-checkbox:checked'));
+    }
+
+    function buildHiddenInputs(container, ids) {
+        if (!container) {
+            return;
+        }
+
+        container.innerHTML = ids.map(id => `<input type="hidden" name="account_ids" value="${id}">`).join('');
+    }
+
+    function syncBulkActions() {
+        const selectedIds = getSelectedCheckboxes().map(item => item.value);
+        const hasSelection = selectedIds.length > 0;
+
+        if (bulkDeleteBtn) {
+            bulkDeleteBtn.disabled = !hasSelection;
+        }
+
+        if (bulkMoveBtn) {
+            bulkMoveBtn.disabled = !hasSelection;
+        }
+
+        if (bulkActionsActive) {
+            bulkActionsActive.classList.remove('d-none');
+        }
+
+        if (selectedAccountsCount) {
+            selectedAccountsCount.textContent = `Đang chọn: ${selectedIds.length} tài khoản`;
+            selectedAccountsCount.classList.toggle('has-selection', hasSelection);
+        }
+
+        buildHiddenInputs(bulkDeleteInputs, selectedIds);
+        buildHiddenInputs(bulkMoveInputs, selectedIds);
+
+        if (selectAllAccounts) {
+            const visibleEnabled = getVisibleRows()
+                .map(row => row.querySelector('.admin-account-checkbox'))
+                .filter(Boolean);
+            const checkedVisible = visibleEnabled.filter(checkbox => checkbox.checked);
+            const allChecked = visibleEnabled.length > 0 && checkedVisible.length === visibleEnabled.length;
+            const someChecked = checkedVisible.length > 0 && checkedVisible.length < visibleEnabled.length;
+            selectAllAccounts.setAttribute('aria-pressed', allChecked ? 'true' : 'false');
+            selectAllAccounts.classList.toggle('active', allChecked);
+            selectAllAccounts.classList.toggle('is-indeterminate', someChecked);
+        }
+
+        if (selectAllFilteredAccounts) {
+            const filteredEnabled = getFilteredRows()
+                .map(row => row.querySelector('.admin-account-checkbox'))
+                .filter(Boolean);
+            const checkedFiltered = filteredEnabled.filter(checkbox => checkbox.checked);
+            const allChecked = filteredEnabled.length > 0 && checkedFiltered.length === filteredEnabled.length;
+            const someChecked = checkedFiltered.length > 0 && checkedFiltered.length < filteredEnabled.length;
+            selectAllFilteredAccounts.setAttribute('aria-pressed', allChecked ? 'true' : 'false');
+            selectAllFilteredAccounts.classList.toggle('active', allChecked);
+            selectAllFilteredAccounts.classList.toggle('is-indeterminate', someChecked);
+        }
+    }
+
+    function renderPagination(totalItems, totalPages) {
+        if (serverPaging) return;
+        if (!accountsPaginationList) {
+            return;
+        }
+
+        if (totalPages <= 1) {
+            accountsPaginationList.innerHTML = '';
+            return;
+        }
+
+        const items = [];
+        const prevDisabled = currentPage === 1 ? ' disabled' : '';
+        items.push(`
+            <li class="page-item${prevDisabled}">
+                <button type="button" class="page-link" data-page="${currentPage - 1}" ${currentPage === 1 ? 'disabled' : ''}>
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+            </li>
+        `);
+
+        const pagesToShow = [];
+        const addPage = (page) => {
+            if (page >= 1 && page <= totalPages && !pagesToShow.includes(page)) {
+                pagesToShow.push(page);
+            }
+        };
+
+        if (currentPage <= 3) {
+            addPage(1);
+            addPage(2);
+            addPage(3);
+        } else {
+            addPage(currentPage - 1);
+            addPage(currentPage);
+            addPage(currentPage + 1);
+        }
+
+        addPage(totalPages - 2);
+        addPage(totalPages - 1);
+        addPage(totalPages);
+
+        pagesToShow.sort((a, b) => a - b);
+
+        let lastPage = 0;
+        pagesToShow.forEach(page => {
+            if (page - lastPage > 1) {
+                items.push(`
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                `);
+            }
+
+            items.push(`
+                <li class="page-item${page === currentPage ? ' active' : ''}">
+                    <button type="button" class="page-link" data-page="${page}">${page}</button>
+                </li>
+            `);
+            lastPage = page;
+        });
+
+        const nextDisabled = currentPage === totalPages ? ' disabled' : '';
+        items.push(`
+            <li class="page-item${nextDisabled}">
+                <button type="button" class="page-link" data-page="${currentPage + 1}" ${currentPage === totalPages ? 'disabled' : ''}>
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </li>
+        `);
+
+        accountsPaginationList.innerHTML = items.join('');
+        accountsPaginationList.querySelectorAll('.page-link[data-page]').forEach(button => {
+            button.addEventListener('click', function() {
+                const nextPage = Number(this.dataset.page);
+                if (!nextPage || nextPage === currentPage || nextPage < 1 || nextPage > totalPages) {
+                    return;
+                }
+                currentPage = nextPage;
+                renderRows();
+            });
+        });
+    }
+
+    async function checkLiveBatch(uids) {
+        try {
+            const url = {{ url_for('admin.check_accounts_live', product_id=product.id)|tojson if product else 'null' }};
+            if (!url) {
+                return { results: {}, trashed_ids: [] };
+            }
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+                body: JSON.stringify({ uids: uids })
+            });
+            const data = await response.json();
+            return { results: data.results || {}, trashed_ids: data.trashed_ids || [] };
+        } catch (e) {
+            console.error('[CheckLive] Fetch error:', e);
+            return { results: {}, trashed_ids: [] };
+        }
+    }
+
+    function setLiveBadge(cell, status) {
+        const badge = cell.querySelector('.admin-live-badge');
+        if (!badge) return;
+        const row = cell.closest('.admin-account-row');
+        badge.classList.remove('d-none', 'admin-live-badge-live', 'admin-live-badge-die', 'admin-live-badge-checking', 'admin-live-badge-unknown');
+        badge.removeAttribute('data-live-status');
+
+        if (status === 'live') {
+            badge.classList.add('admin-live-badge-live');
+            badge.textContent = 'LIVE';
+            badge.setAttribute('data-live-status', 'live');
+            if (row) row.dataset.liveStatus = 'live';
+        } else if (status === 'die') {
+            badge.classList.add('admin-live-badge-die');
+            badge.textContent = 'DIE';
+            badge.setAttribute('data-live-status', 'die');
+            if (row) row.dataset.liveStatus = 'die';
+        } else if (status === 'unknown') {
+            badge.classList.add('admin-live-badge-unknown');
+            badge.textContent = 'Lỗi';
+            badge.setAttribute('data-live-status', 'unknown');
+            if (row) row.dataset.liveStatus = 'unknown';
+        } else {
+            if (row) row.dataset.liveStatus = 'pending';
+            badge.classList.add('d-none');
+        }
+    }
+
+    function renderRows() {
+        const filteredRows = getFilteredRows();
+        const totalItems = filteredRows.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+
+        if (currentPage > totalPages) {
+            currentPage = totalPages;
+        }
+
+        const start = (currentPage - 1) * perPage;
+        const end = start + perPage;
+        const visibleSet = new Set(filteredRows.slice(start, end));
+
+        accountRows.forEach(row => {
+            row.classList.toggle('d-none', !visibleSet.has(row));
+        });
+
+        if (emptyState) {
+            emptyState.classList.toggle('d-none', totalItems !== 0);
+        }
+
+        if (accountsPaginationInfo) {
+            if (!totalItems) {
+                accountsPaginationInfo.textContent = 'Không có tài khoản nào';
+            } else {
+                const from = start + 1;
+                const to = Math.min(end, totalItems);
+                accountsPaginationInfo.textContent = serverPaging && !currentUidFilter && currentLiveFilter === 'all'
+                    ? `Hiển thị ${serverOffset+from}-${serverOffset+to} / ${inventoryTotal} tài khoản`
+                    : `Hiển thị ${from}-${to} / ${totalItems} tài khoản trong trang này`;
+            }
+        }
+
+        renderPagination(totalItems, totalPages);
+        syncBulkActions();
+    }
+
+    function applyLiveFilter(filter) {
+        currentLiveFilter = filter;
+        currentPage = 1;
+        accountCheckboxes.forEach(checkbox => { checkbox.checked = false; });
+        renderRows();
+    }
+
+    function matchVisibleUids() {
+        const values = (uidSearchInput?.value || '')
+            .split('\n')
+            .map(item => item.trim())
+            .filter(Boolean);
+
+        currentUidFilter = values.length ? new Set(values) : null;
+        currentPage = 1;
+        accountCheckboxes.forEach(checkbox => { checkbox.checked = false; });
+        renderRows();
+    }
+
+    async function copyText(text, button, successLabel) {
+        if (!text) {
+            return;
+        }
+
+        const originalText = button.textContent;
+
+        try {
+            await navigator.clipboard.writeText(text);
+            button.textContent = successLabel;
+            button.classList.add('copied');
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.classList.remove('copied');
+            }, 1500);
+        } catch (error) {
+            console.error('Không thể sao chép:', error);
+        }
+    }
+
+    window.confirmBulkDelete = function() {
+        const count = getSelectedCheckboxes().length;
+        if (!count) {
+            return false;
+        }
+        return confirm(`Xóa ${count} tài khoản đã chọn?`);
+    };
+
+    liveFilterButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            liveFilterButtons.forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            applyLiveFilter(this.dataset.liveFilter);
+        });
+    });
+
+    accountCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', syncBulkActions);
+    });
+
+    if (selectAllAccounts) {
+        selectAllAccounts.addEventListener('click', function() {
+            const visibleBoxes = getVisibleRows()
+                .map(row => row.querySelector('.admin-account-checkbox'))
+                .filter(Boolean);
+            if (!visibleBoxes.length) return;
+            const shouldCheck = !visibleBoxes.every(cb => cb.checked);
+            visibleBoxes.forEach(cb => { cb.checked = shouldCheck; });
+            syncBulkActions();
+        });
+    }
+
+    if (selectAllFilteredAccounts) {
+        selectAllFilteredAccounts.addEventListener('click', function() {
+            const filteredBoxes = getFilteredRows()
+                .map(row => row.querySelector('.admin-account-checkbox'))
+                .filter(Boolean);
+            if (!filteredBoxes.length) return;
+            const shouldCheck = !filteredBoxes.every(cb => cb.checked);
+            filteredBoxes.forEach(cb => { cb.checked = shouldCheck; });
+            syncBulkActions();
+        });
+    }
+
+    if (matchVisibleUidsBtn) {
+        matchVisibleUidsBtn.addEventListener('click', matchVisibleUids);
+    }
+
+    if (accountsPerPageSelect) {
+        accountsPerPageSelect.addEventListener('change', function() {
+            if (serverPaging) {
+                const url = new URL(window.location.href);
+                url.searchParams.set('accounts_page','1');
+                url.searchParams.set('accounts_per_page',this.value);
+                window.location.assign(url.href);
+                return;
+            }
+            perPage = Number(this.value || 10);
+            currentPage = 1;
+            renderRows();
+        });
+    }
+
+    copyAccountButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const row = this.closest('.admin-account-row');
+            copyText((row && row.dataset.account) || '', this, 'Đã copy');
+        });
+    });
+
+    if (copyVisibleBtn) {
+        copyVisibleBtn.addEventListener('click', function() {
+            const selectedAccounts = getSelectedCheckboxes()
+                .map(checkbox => checkbox.closest('.admin-account-row'))
+                .filter(Boolean)
+                .map(row => (row.dataset.account || '').trim())
+                .filter(Boolean)
+                .join('\n');
+
+            copyText(selectedAccounts, this, 'Đã copy');
+        });
+    }
+
+    if (copyVisibleUidsBtn) {
+        copyVisibleUidsBtn.addEventListener('click', function() {
+            const selectedUids = getSelectedCheckboxes()
+                .map(checkbox => checkbox.closest('.admin-account-row'))
+                .filter(Boolean)
+                .map(row => (row.dataset.uid || '').trim())
+                .filter(Boolean)
+                .join('\n');
+
+            copyText(selectedUids, this, 'Đã copy UID');
+        });
+    }
+
+    if (bulkMoveForm) {
+        bulkMoveForm.addEventListener('submit', function(event) {
+            if (!getSelectedCheckboxes().length) {
+                event.preventDefault();
+                return;
+            }
+
+            if (!targetProductSelect || !targetProductSelect.value) {
+                event.preventDefault();
+                targetProductSelect.focus();
+            }
+        });
+    }
+
+    if (checkLiveBtn) {
+        checkLiveBtn.addEventListener('click', async function() {
+            if (isCheckingLive) return;
+
+            const visibleRows = getFilteredRows();
+
+            if (!visibleRows.length) {
+                return;
+            }
+
+            isCheckingLive = true;
+            checkLiveBtn.disabled = true;
+            checkLiveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang kiểm tra...';
+
+            const uidMap = {};
+            const uids = [];
+
+            visibleRows.forEach(row => {
+                const uid = (row.dataset.uid || '').trim();
+                uidMap[uid] = row;
+                uids.push(uid);
+            });
+
+            const { results, trashed_ids } = await checkLiveBatch(uids);
+            const trashedSet = new Set((trashed_ids || []).map(String));
+
+            let liveCount = 0;
+            let dieCount = 0;
+
+            Object.entries(results).forEach(([uid, status]) => {
+                const row = uidMap[uid];
+                if (row) {
+                    setLiveBadge(row.querySelector('.admin-status-col'), status);
+                    if (status === 'live') {
+                        liveCount++;
+                    } else {
+                        dieCount++;
+                    }
+                }
+            });
+
+            visibleRows.forEach(row => {
+                const uid = (row.dataset.uid || '').trim();
+                if (!uid || !Object.prototype.hasOwnProperty.call(results, uid)) {
+                    setLiveBadge(row.querySelector('.admin-status-col'), 'die');
+                    dieCount++;
+                }
+            });
+
+            // Server đã chuyển account DIE vào thùng rác, đồng bộ DOM cho khớp.
+            if (trashedSet.size) {
+                accountRows.forEach(row => {
+                    if (trashedSet.has(String(row.dataset.accountId || ''))) {
+                        row.remove();
+                    }
+                });
+                setTimeout(() => window.location.reload(), 600);
+            }
+
+            isCheckingLive = false;
+            checkLiveBtn.disabled = false;
+            checkLiveBtn.innerHTML = '<i class="bi bi-shield-check"></i> Check Live';
+
+            if (checkLiveStats) {
+                const trashMsg = trashedSet.size ? ` · Đã chuyển ${trashedSet.size} vào thùng rác` : '';
+                checkLiveStats.textContent = `Live: ${liveCount} | Die: ${dieCount}${trashMsg}`;
+            }
+        });
+    }
+
+    let stopAuthCheck = false;
+    stopCheckAuthBtn?.addEventListener('click', () => {
+        stopAuthCheck = true;
+        stopCheckAuthBtn.disabled = true;
+        stopCheckAuthBtn.textContent = 'Dừng sau nhóm hiện tại';
+    });
+
+    if (checkAuthBtn) {
+        checkAuthBtn.addEventListener('click', async function() {
+            if (isCheckingLive) return;
+            const selected = new Set(getSelectedCheckboxes().map(cb => cb.value));
+            const wholeInventory = serverPaging && !selected.size && !currentUidFilter;
+            let rows = getFilteredRows().filter(row => row.dataset.deleted !== 'true'
+                && row.dataset.status !== 'sold' && (!selected.size || selected.has(row.dataset.accountId)));
+            if (!rows.length && !wholeInventory) {
+                checkAuthStats.textContent = 'Không có tài khoản chưa bán để kiểm tra.';
+                return;
+            }
+
+            isCheckingLive = true;
+            stopAuthCheck = false;
+            checkAuthBtn.disabled = true;
+            checkAuthBtn.textContent = 'Đang kiểm tra...';
+            stopCheckAuthBtn.hidden = false;
+            stopCheckAuthBtn.disabled = false;
+            stopCheckAuthBtn.textContent = 'Dừng';
+            const started = performance.now();
+            let done = 0, ok = 0, die = 0, errors = 0, skipped = 0, trashed = 0;
+            let note = '';
+            function showProgress() {
+                const seconds = ((performance.now() - started) / 1000).toFixed(1);
+                checkAuthStats.textContent = `${done}/${rows.length} · OK: ${ok} · DIE: ${die} · Lỗi: ${errors}`
+                    + ` · Bỏ qua: ${skipped} · ${seconds}s` + (trashed ? ` · Thùng rác: ${trashed}` : '')
+                    + (note ? ` · ${note}` : '');
+            }
+            showProgress();
+            try {
+                if (wholeInventory) {
+                    checkAuthStats.textContent = 'Đang lấy danh sách tài khoản toàn kho...';
+                    const visibleById = new Map(Array.from(accountRows).map(row => [row.dataset.accountId,row]));
+                    rows = [];
+                    let cursor = 0;
+                    do {
+                        const url = new URL({{ url_for('admin.product_inventory_ids', product_id=product.id)|tojson if product else 'null' }}, window.location.origin);
+                        url.searchParams.set('after_id',String(cursor));
+                        url.searchParams.set('status',currentLiveFilter);
+                        const response = await fetch(url.href,{headers:{'Accept':'application/json'}});
+                        if (!response.ok || response.redirected || !response.headers.get('content-type')?.includes('application/json')) throw new Error('Không tải được danh sách tài khoản toàn kho.');
+                        const data = await response.json();
+                        if (!Array.isArray(data.ids) || data.ids.some(id => !Number.isSafeInteger(id) || id <= cursor)) throw new Error('Danh sách tài khoản không hợp lệ.');
+                        rows.push(...data.ids.map(id => visibleById.get(String(id)) || {dataset:{accountId:String(id)},querySelector:()=>null,remove:()=>{}}));
+                        const next = data.next_cursor;
+                        if (next !== null && (!Number.isSafeInteger(next) || next <= cursor)) throw new Error('Phân trang tài khoản không hợp lệ.');
+                        cursor = next;
+                    } while (cursor !== null && !stopAuthCheck);
+                    showProgress();
+                }
+                const AUTH_BATCH = 400;
+                for (let start = 0; start < rows.length && !stopAuthCheck; start += AUTH_BATCH) {
+                    const batch = rows.slice(start, start + AUTH_BATCH);
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 90000);
+                    let data;
+                    try {
+                        const url = {{ url_for('admin.check_accounts_oauth2', product_id=product.id)|tojson if product else 'null' }};
+                        const response = await fetch(url, {
+                            method: 'POST', signal: controller.signal,
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+                            body: JSON.stringify({ account_ids: batch.map(row => Number(row.dataset.accountId)) })
+                        });
+                        if (response.redirected) throw new Error('Phiên đăng nhập hết hạn. Đăng nhập lại.');
+                        if (!response.headers.get('content-type')?.includes('application/json')) {
+                            throw new Error(`Máy chủ không trả JSON (HTTP ${response.status}).`);
+                        }
+                        data = await response.json();
+                        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+                        if (!data.results || typeof data.results !== 'object' || Array.isArray(data.results)
+                            || !Array.isArray(data.trashed_ids) || !data.counts) {
+                            throw new Error('Kết quả kiểm tra không hợp lệ.');
+                        }
+                    } catch (error) {
+                        errors += batch.length;
+                        done += batch.length;
+                        batch.forEach(row => { const cell=row.querySelector('.admin-status-col'); if(cell) setLiveBadge(cell, 'unknown'); });
+                        throw error;
+                    } finally {
+                        clearTimeout(timer);
+                    }
+                    const removed = new Set(data.trashed_ids.map(String));
+                    batch.forEach(row => {
+                        const status = data.results[row.dataset.accountId];
+                        if (status === undefined) {
+                            skipped++;
+                        } else {
+                            const known = status === 'live' || status === 'die';
+                            const cell = row.querySelector('.admin-status-col');
+                            if (cell) setLiveBadge(cell, known ? status : 'unknown');
+                            if (status === 'live') ok++;
+                            else if (status === 'die') die++;
+                            else errors++;
+                        }
+                        if (removed.has(row.dataset.accountId)) {
+                            const checkbox = row.querySelector('.admin-account-checkbox');
+                            if (checkbox) checkbox.checked = false;
+                            row.remove();
+                            trashed++;
+                            inventoryTotal = Math.max(0,inventoryTotal-1);
+                        }
+                    });
+                    done += batch.length;
+                    renderRows();
+                    showProgress();
+                }
+                note = stopAuthCheck ? 'Đã dừng' : 'Hoàn tất';
+            } catch (error) {
+                note = error.name === 'AbortError' ? 'Quá thời gian chờ; đã dừng, tải lại trước khi thử lại.' : error.message;
+            } finally {
+                isCheckingLive = false;
+                checkAuthBtn.disabled = false;
+                checkAuthBtn.textContent = 'Check Auth';
+                stopCheckAuthBtn.hidden = true;
+                document.getElementById('accountTotalCount').textContent = serverPaging ? inventoryTotal : Array.from(accountRows).filter(row => row.isConnected).length;
+                renderRows();
+                showProgress();
+            }
+        });
+    }
+
+    renderRows();
+    syncBulkActions();
+});
+</script>
+{% endblock %}

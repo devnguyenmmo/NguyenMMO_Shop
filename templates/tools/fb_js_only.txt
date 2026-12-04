@@ -1,0 +1,42 @@
+            img.src = e.target.result;
+            img.className = 'image-preview';
+            container.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+        uploadFile(file, `post_${index}`);
+        });
+}
+
+// Weather Widget Functions
+let currentWeatherLat = null;
+let currentWeatherLon = null;
+
+// Load weather on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadWeather7Days();
+});
+
+async function loadWeather7Days() {
+    try {
+        const response = await fetch('/api/weather/current-location');
+        const data = await response.json();
+
+        if (data.success) {
+            currentWeatherLat = data.lat;
+            currentWeatherLon = data.lon;
+            renderWeather7Days(data.city, data.weather);
+        } else {
+            document.getElementById('weather7days').innerHTML = '<div class="alert alert-danger">Không thể tải dữ liệu thời tiết</div>';
+        }
+    } catch (error) {
+        document.getElementById('weather7days').innerHTML = '<div class="alert alert-danger">Lỗi: ' + error.message + '</div>';
+    }
+}
+
+function renderWeather7Days(city, weather) {
+    const container = document.getElementById('weather7days');
+    const dates = weather.dates;
+    const tempMax = weather.temp_max;
+    const tempMin = weather.temp_min;
+    const precipitation = weather.precipitation;
+    const wind = weather.wind;

@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản lý tạo - Admin{% endblock %}
+
+{% block content %}
+<style>
+.creation-page { color: var(--c-fg-2); }
+.creation-header,
+.creation-card,
+.creation-table-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+}
+.creation-header { padding: 1.5rem; margin-bottom: 1.25rem; }
+.creation-header h2 { margin: 0; color: var(--c-fg-3); font-weight: 700; }
+.creation-header p { margin: .35rem 0 0; color: var(--c-fg-muted); }
+.creation-card { padding: 1.2rem; height: 100%; }
+.creation-value { font-size: 1.55rem; font-weight: 700; color: var(--c-fg-3); }
+.creation-label { color: var(--c-fg-muted); font-size: .9rem; }
+.creation-table-card { padding: 1rem; margin-top: 1.25rem; }
+.creation-table { --bs-table-bg: transparent; --bs-table-color: var(--c-fg-2); --bs-table-border-color: var(--c-border); }
+.creation-table thead th { color: var(--c-fg-2); border-bottom-color: var(--c-border-strong); white-space: nowrap; }
+.creation-table tbody td { vertical-align: middle; color: var(--c-fg-2); }
+.creation-table tbody tr:hover { background: rgba(var(--c-fg2-rgb), .06); }
+.badge-live { background: rgba(var(--c-green-rgb),.14); color: var(--c-green); }
+.badge-die { background: rgba(var(--c-red-rgb),.14); color: var(--c-red); }
+.badge-fail { background: rgba(var(--c-fg-rgb),.14); color: var(--c-fg); }
+.text-muted-soft { color: var(--c-fg-muted); }
+.ip-quality-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+    padding: 1rem;
+    margin-top: 1.25rem;
+}
+.ip-quality-help { color: var(--c-fg-muted); font-size: .9rem; }
+.ip-quality-status { min-height: 1.25rem; }
+</style>
+
+<div class="container my-4 creation-page">
+    <div class="creation-header d-flex align-items-center gap-3">
+        <div class="header-icon-wrapper"><i class="bi bi-cpu"></i></div>
+        <div>
+            <h2>Quản lý tạo</h2>
+            <p>Thống kê tạo acc gửi từ các máy chạy tool desktop, tách riêng theo từng máy và slot.</p>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-6 col-lg-2"><div class="creation-card"><div class="creation-value" id="summaryMachineCount">{{ summary.machine_count }}</div><div class="creation-label">Số máy</div></div></div>
+        <div class="col-6 col-lg-2"><div class="creation-card"><div class="creation-value" id="summaryTotal">{{ summary.total }}</div><div class="creation-label">Tổng lượt</div></div></div>
+        <div class="col-6 col-lg-2"><div class="creation-card"><div class="creation-value text-success" id="summaryLive">{{ summary.live }}</div><div class="creation-label">LIVE</div></div></div>
+        <div class="col-6 col-lg-2"><div class="creation-card"><div class="creation-value text-danger" id="summaryDie">{{ summary.die }}</div><div class="creation-label">DIE</div></div></div>
+        <div class="col-6 col-lg-2"><div class="creation-card"><div class="creation-value text-warning" id="summaryFail">{{ summary.fail }}</div><div class="creation-label">Fail</div></div></div>
+        <div class="col-6 col-lg-2"><div class="creation-card"><div class="creation-value" id="summaryAvgLive">{{ summary.avg_live_text }}</div><div class="creation-label">TB/acc LIVE</div></div></div>
+    </div>
+
+    <div class="creation-table-card">
+        <h5 class="mb-3"><i class="bi bi-pc-display-horizontal me-1"></i> Theo máy</h5>
+        <div class="table-responsive">
+            <table class="table creation-table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Máy</th><th>Slot</th><th>Lần cuối</th><th>Tổng</th><th>LIVE</th><th>DIE</th><th>Fail</th><th>Tỉ lệ</th><th>Thời gian</th><th>TB/live</th>
+                    </tr>
+                </thead>
+                <tbody id="machinesBody">
+                    {% for machine in machines %}
+                    <tr>
+                        <td><strong>{{ machine.name }}</strong></td>
+                        <td>{{ machine.slot_count }}</td>
+                        <td class="text-muted-soft">{{ machine.last_seen_at|vn_datetime_min if machine.last_seen_at else '—' }}</td>
+                        <td>{{ machine.total }}</td>
+                        <td><span class="badge badge-live">{{ machine.live }}</span></td>
+                        <td><span class="badge badge-die">{{ machine.die }}</span></td>
+                        <td><span class="badge badge-fail">{{ machine.fail }}</span></td>
+                        <td>{{ machine.rate }}</td>
+                        <td>{{ machine.elapsed_text }}</td>
+                        <td>{{ machine.avg_live_text }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="10" class="text-center text-muted-soft py-4">Chưa có máy nào gửi thống kê.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="ip-quality-card">
+        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-3">
+            <div>
+                <h5 class="mb-1"><i class="bi bi-shield-check me-1"></i> Kiểm tra IP GOOD/BAD</h5>
+                <div class="ip-quality-help">Cấu hình dùng chung cho API gửi/check IP theo logic cũ của tool desktop.</div>
+            </div>
+            <div id="ipQualityStatus" class="ip-quality-status small text-muted-soft"></div>
+        </div>
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-6 col-lg-3">
+                <label class="form-label text-muted-soft">Số mẫu tối thiểu</label>
+                <input type="number" min="1" step="1" class="form-control" id="ipTrialSamples" value="{{ ip_quality_settings.trial_samples }}">
+            </div>
+            <div class="col-12 col-md-6 col-lg-3">
+                <label class="form-label text-muted-soft">Tỉ lệ LIVE tối thiểu (%)</label>
+                <input type="number" min="0" max="100" step="0.1" class="form-control" id="ipGoodRatePercent" value="{{ ip_quality_settings.good_rate_percent }}">
+            </div>
+            <div class="col-12 col-lg-2">
+                <button type="button" class="btn btn-warning w-100" id="saveIpQualitySettings">Lưu cấu hình</button>
+            </div>
+        </div>
+        <div class="row g-3 mt-1" id="ipQualityStatsRow">
+            <div class="col-6 col-lg">
+                <div class="ip-stat-box">
+                    <div class="ip-stat-label">Data (dòng)</div>
+                    <div class="ip-stat-value" id="ipStatData">{{ ip_stats.data_lines }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg">
+                <div class="ip-stat-box">
+                    <div class="ip-stat-label">Tổng IP</div>
+                    <div class="ip-stat-value" id="ipStatTotal">{{ ip_stats.total_ips }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg">
+                <div class="ip-stat-box ip-stat-good">
+                    <div class="ip-stat-label">GOOD</div>
+                    <div class="ip-stat-value" id="ipStatGood">{{ ip_stats.good }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg">
+                <div class="ip-stat-box ip-stat-bad">
+                    <div class="ip-stat-label">BAD</div>
+                    <div class="ip-stat-value" id="ipStatBad">{{ ip_stats.bad }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg">
+                <div class="ip-stat-box ip-stat-trial">
+                    <div class="ip-stat-label">TRIAL (chưa đủ mẫu)</div>
+                    <div class="ip-stat-value" id="ipStatTrial">{{ ip_stats.trial }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+<script>
+(function () {
+    const body = document.getElementById('machinesBody');
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value ?? '—';
+    };
+    const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+    async function refreshCreationStats() {
+        try {
+            const res = await fetch('{{ url_for("admin.creation_stats") }}?format=json', {
+                headers: {'X-Requested-With': 'XMLHttpRequest'},
+                cache: 'no-store'
+            });
+            if (!res.ok) return;
+            const json = await res.json();
+            if (!json.success || !json.data) return;
+            const summary = json.data.summary || {};
+            setText('summaryMachineCount', summary.machine_count || 0);
+            setText('summaryTotal', summary.total || 0);
+            setText('summaryLive', summary.live || 0);
+            setText('summaryDie', summary.die || 0);
+            setText('summaryFail', summary.fail || 0);
+            setText('summaryAvgLive', summary.avg_live_text || '—');
+
+            const ipStats = json.data.ip_stats || {};
+            setText('ipStatData', ipStats.data_lines ?? 0);
+            setText('ipStatTotal', ipStats.total_ips ?? 0);
+            setText('ipStatGood', ipStats.good ?? 0);
+            setText('ipStatBad', ipStats.bad ?? 0);
+            setText('ipStatTrial', ipStats.trial ?? 0);
+
+            const machines = json.data.machines || [];
+            if (!body) return;
+            if (!machines.length) {
+                body.innerHTML = '<tr><td colspan="10" class="text-center text-muted-soft py-4">Chưa có máy nào gửi thống kê.</td></tr>';
+                return;
+            }
+            body.innerHTML = machines.map((m) => `
+                <tr>
+                    <td><strong>${esc(m.name)}</strong></td>
+                    <td>${esc(m.slot_count)}</td>
+                    <td class="text-muted-soft">${esc(m.last_seen_text || '—')}</td>
+                    <td>${esc(m.total)}</td>
+                    <td><span class="badge badge-live">${esc(m.live)}</span></td>
+                    <td><span class="badge badge-die">${esc(m.die)}</span></td>
+                    <td><span class="badge badge-fail">${esc(m.fail)}</span></td>
+                    <td>${esc(m.rate)}</td>
+                    <td>${esc(m.elapsed_text)}</td>
+                    <td>${esc(m.avg_live_text)}</td>
+                </tr>
+            `).join('');
+        } catch (e) {}
+    }
+
+    refreshCreationStats();
+    setInterval(refreshCreationStats, 1500);
+
+    // Lưu cấu hình kiểm tra IP GOOD/BAD
+    const saveBtn = document.getElementById('saveIpQualitySettings');
+    if (saveBtn) {
+        saveBtn.addEventListener('click', async () => {
+            const enabled = true; // luôn bật, không còn checkbox
+            const trialSamples = parseInt(document.getElementById('ipTrialSamples').value, 10);
+            const goodRatePercent = parseFloat(document.getElementById('ipGoodRatePercent').value);
+            const original = saveBtn.textContent;
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Đang lưu...';
+            try {
+                const res = await fetch('{{ url_for("admin.creation_stats_ip_quality_settings") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': "{{ csrf_token() }}",
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        enabled: enabled,
+                        trial_samples: trialSamples,
+                        good_rate_percent: goodRatePercent
+                    })
+                });
+                const json = await res.json();
+                saveBtn.textContent = json.success ? 'Đã lưu ✓' : (json.message || 'Lỗi');
+                if (json.success && json.data) {
+                    document.getElementById('ipTrialSamples').value = json.data.trial_samples;
+                    document.getElementById('ipGoodRatePercent').value = json.data.good_rate_percent;
+                    refreshCreationStats();
+                }
+            } catch (e) {
+                saveBtn.textContent = 'Lỗi kết nối';
+            } finally {
+                setTimeout(() => { saveBtn.textContent = original; saveBtn.disabled = false; }, 1500);
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

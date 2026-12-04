@@ -1,0 +1,1026 @@
+{% extends 'base.html' %}
+
+{% block title %}Lịch sử Get Cookie|Token - Admin{% endblock %}
+
+{% block content %}
+<style>
+/* ── Page shell ── */
+.cookie-history-page {
+    min-height: calc(100vh - 80px);
+    background: var(--c-bg);
+    color: var(--c-fg-2);
+    padding: 28px 0 56px;
+}
+
+.cookie-history-shell {
+    width: min(1440px, calc(100% - 48px));
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* ── Header ── */
+.cookie-history-header {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.cookie-history-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.cookie-history-header-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    background: rgba(var(--c-fg-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.25);
+    color: var(--c-fg);
+    flex-shrink: 0;
+}
+
+.cookie-history-header-text h2 {
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 4px;
+    color: var(--c-white);
+}
+
+.cookie-history-header-text p {
+    margin: 0;
+    color: var(--c-fg-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* ── Filter card ── */
+.cookie-filter-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+    padding: 16px 18px;
+}
+
+.cookie-filter-form {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.cookie-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 160px;
+    flex: 1;
+}
+
+.cookie-filter-group label {
+    color: var(--c-fg-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.cookie-filter-group input,
+.cookie-filter-group select {
+    background: var(--c-bg);
+    color: var(--c-fg-2);
+    border: 1px solid var(--c-border);
+    border-radius: 10px;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    width: 100%;
+    transition: border-color 0.2s;
+}
+
+.cookie-filter-group input:focus,
+.cookie-filter-group select:focus {
+    outline: none;
+    border-color: rgba(var(--c-fg-rgb), 0.5);
+    box-shadow: 0 0 0 2px rgba(var(--c-fg-rgb), 0.08);
+}
+
+.cookie-filter-group input::placeholder {
+    color: #5f6b7a;
+    font-weight: 400;
+}
+
+.cookie-filter-group select option {
+    background: var(--c-card);
+}
+
+.cookie-filter-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-cookie-apply {
+    background: var(--c-fg);
+    color: var(--c-surface);
+    border: 1px solid var(--c-fg);
+    border-radius: 10px;
+    padding: 0 18px;
+    height: 40px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+}
+
+.btn-cookie-apply:hover { background: var(--c-fg-2); border-color: var(--c-fg-2); }
+
+.btn-cookie-reset {
+    background: transparent;
+    color: var(--c-fg-2);
+    border: 1px solid var(--c-border);
+    border-radius: 10px;
+    padding: 0 16px;
+    height: 40px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    white-space: nowrap;
+}
+
+.btn-cookie-reset:hover { border-color: var(--c-fg); color: var(--c-fg); }
+
+/* ── Table card ── */
+.cookie-table-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.cookie-table-header {
+    background: var(--c-card);
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--c-border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cookie-table-header h5 {
+    margin: 0;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--c-fg-2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cookie-table-header h5 i { color: var(--c-fg); }
+
+.cookie-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.cookie-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    color: var(--c-fg-2);
+    font-size: 13.5px;
+}
+
+.cookie-table thead th {
+    background: var(--c-surface);
+    color: var(--c-fg-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--c-border);
+    white-space: nowrap;
+    text-align: left;
+}
+
+.cookie-table tbody tr {
+    border-bottom: 1px solid var(--c-border);
+    transition: background-color 0.15s;
+}
+
+.cookie-table tbody tr:hover { background-color: var(--c-border-2); }
+
+.cookie-table tbody tr:last-child { border-bottom: none; }
+
+.cookie-table tbody td {
+    padding: 13px 16px;
+    vertical-align: middle;
+    background: transparent;
+}
+
+/* ── Column styles ── */
+.cookie-table .col-time {
+    white-space: nowrap;
+    color: var(--c-fg-soft);
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 12.5px;
+}
+
+.cookie-table .col-user {
+    color: var(--c-fg-2);
+    white-space: nowrap;
+}
+
+.cookie-table .col-user .user-id {
+    color: var(--c-fg-muted-2);
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.cookie-table .col-mode {
+    white-space: nowrap;
+}
+
+.badge-mode {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.badge-mode.bulk {
+    background: rgba(var(--c-fg-rgb), 0.1);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.22);
+    color: var(--c-fg);
+}
+
+.badge-mode.single {
+    background: rgba(var(--c-green-rgb), 0.1);
+    border: 1px solid rgba(var(--c-green-rgb), 0.22);
+    color: var(--c-green);
+}
+
+/* ── Result badges ── */
+.cookie-table .col-result {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.badge-soft-success {
+    display: inline-flex;
+    align-items: center;
+    min-width: 28px;
+    justify-content: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(var(--c-green-rgb), 0.1);
+    border: 1px solid rgba(var(--c-green-rgb), 0.22);
+    color: var(--c-green);
+    font-weight: 800;
+}
+
+.badge-soft-danger {
+    display: inline-flex;
+    align-items: center;
+    min-width: 28px;
+    justify-content: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(var(--c-red-rgb), 0.1);
+    border: 1px solid rgba(var(--c-red-rgb), 0.22);
+    color: var(--c-red);
+    font-weight: 800;
+}
+
+/* ── Status pill ── */
+.cookie-table .col-status { white-space: nowrap; }
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.status-pill::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+.status-pill.completed {
+    background: rgba(var(--c-green-rgb), 0.1);
+    border: 1px solid rgba(var(--c-green-rgb), 0.22);
+    color: var(--c-green);
+}
+
+.status-pill.failed {
+    background: rgba(var(--c-red-rgb), 0.1);
+    border: 1px solid rgba(var(--c-red-rgb), 0.22);
+    color: var(--c-red);
+}
+
+.status-pill.running {
+    background: rgba(var(--c-fg-rgb), 0.1);
+    border: 1px solid rgba(var(--c-fg-rgb), 0.22);
+    color: var(--c-fg);
+}
+
+.status-pill.stopped {
+    background: rgba(112, 122, 138, 0.1);
+    border: 1px solid rgba(112, 122, 138, 0.22);
+    color: var(--c-fg-muted-2);
+}
+
+/* ── Action button ── */
+.btn-cookie-view {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--c-border);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-2);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.btn-cookie-view:hover {
+    background: var(--c-fg);
+    border-color: var(--c-fg);
+    color: var(--c-surface);
+}
+
+/* ── Empty state ── */
+.cookie-empty-state {
+    text-align: center;
+    padding: 5rem 1rem;
+    color: var(--c-fg-muted-2);
+}
+
+.cookie-empty-state i {
+    font-size: 4.5rem;
+    margin-bottom: 1.2rem;
+    opacity: 0.25;
+    color: var(--c-fg);
+}
+
+.cookie-empty-state p { margin: 0; font-size: 14px; }
+
+/* ── Pagination ── */
+.cookie-pagination-wrapper {
+    background: var(--c-card);
+    border-top: 1px solid var(--c-border);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.cookie-pagination-info {
+    color: var(--c-fg-muted);
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.cookie-pagination-info i { color: var(--c-fg-muted-2); }
+
+.cookie-pagination-info strong {
+    color: var(--c-fg);
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.cookie-pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.cookie-page-size-control { position: relative; }
+
+.cookie-page-size-toggle {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--c-border);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    white-space: nowrap;
+}
+
+.cookie-page-size-toggle:hover { border-color: var(--c-fg); color: var(--c-fg); }
+.cookie-page-size-toggle i { font-size: 12px; }
+
+.cookie-page-size-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    min-width: 132px;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 10px;
+    padding: 6px;
+    z-index: 100;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.cookie-page-size-option {
+    display: block;
+    padding: 9px 10px;
+    color: var(--c-fg-2);
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.15s, color 0.15s;
+}
+
+.cookie-page-size-option:hover { background: var(--c-border); color: var(--c-fg); }
+
+.cookie-pagination-custom {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 6px;
+    align-items: center;
+}
+
+.cookie-pagination-custom .cookie-page-item { display: inline-block; }
+
+.cookie-pagination-custom .cookie-page-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--c-border);
+    border-radius: 8px;
+    background: var(--c-card);
+    color: var(--c-fg-2);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+    cursor: pointer;
+    border-color: var(--c-border);
+}
+
+.cookie-pagination-custom .cookie-page-link:hover {
+    border-color: var(--c-fg);
+    color: var(--c-fg);
+    background: rgba(var(--c-fg-rgb), 0.08);
+}
+
+.cookie-pagination-custom .cookie-page-item.active .cookie-page-link {
+    background: var(--c-fg);
+    border-color: var(--c-fg);
+    color: var(--c-surface);
+    font-weight: 700;
+}
+
+.cookie-pagination-custom .cookie-page-item.disabled .cookie-page-link {
+    opacity: 0.4;
+    cursor: not-allowed;
+    color: var(--c-fg-muted-2);
+}
+
+.cookie-pagination-custom .cookie-page-item.disabled .cookie-page-link:hover {
+    border-color: var(--c-border);
+    color: var(--c-fg-muted-2);
+    background: var(--c-card);
+}
+
+/* ── Modal overrides ── */
+#detailModal .modal-content {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+}
+
+#detailModal .modal-header {
+    border-bottom: 1px solid var(--c-border);
+    padding: 16px 20px;
+}
+
+#detailModal .modal-title {
+    color: var(--c-fg-2);
+    font-weight: 700;
+    font-size: 15px;
+}
+
+#detailModal .modal-body { padding: 20px; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .cookie-history-shell {
+        width: calc(100% - 24px);
+    }
+
+    .cookie-history-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .cookie-filter-form {
+        flex-direction: column;
+    }
+
+    .cookie-filter-group {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .cookie-filter-actions {
+        width: 100%;
+    }
+
+    .cookie-filter-actions .btn-cookie-apply,
+    .cookie-filter-actions .btn-cookie-reset {
+        flex: 1;
+    }
+
+    .cookie-pagination-wrapper {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .cookie-pagination-info {
+        justify-content: center;
+    }
+
+    .cookie-pagination-actions {
+        justify-content: center;
+    }
+
+    .cookie-pagination-custom {
+        overflow-x: auto;
+        justify-content: center;
+        flex-wrap: nowrap;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+</style>
+
+<div class="cookie-history-page">
+    <div class="cookie-history-shell">
+
+        {# ── Page header ── #}
+        <div class="cookie-history-header">
+            <div class="cookie-history-header-left">
+                <div class="cookie-history-header-icon">
+                    <i class="bi bi-key-fill"></i>
+                </div>
+                <div class="cookie-history-header-text">
+                    <h2>Lịch sử Get Cookie|Token</h2>
+                    <p>Theo dõi các phiên chạy, mode, kết quả và trạng thái xử lý</p>
+                </div>
+            </div>
+        </div>
+
+        {# ── Filter card ── #}
+        <div class="cookie-filter-card">
+            <div class="cookie-filter-form">
+                <div class="cookie-filter-group">
+                    <label for="fromDate">Từ ngày</label>
+                    <input type="date" id="fromDate">
+                </div>
+                <div class="cookie-filter-group">
+                    <label for="toDate">Đến ngày</label>
+                    <input type="date" id="toDate">
+                </div>
+                <div class="cookie-filter-group">
+                    <label for="userQuery">User ID hoặc username</label>
+                    <input type="text" id="userQuery" placeholder="Nhập user ID hoặc username">
+                </div>
+                <div class="cookie-filter-group">
+                    <label for="modeFilter">Mode</label>
+                    <select id="modeFilter">
+                        <option value="">Tất cả</option>
+                        <option value="single">Single</option>
+                        <option value="bulk">Bulk</option>
+                    </select>
+                </div>
+                <div class="cookie-filter-actions">
+                    <button type="button" class="btn-cookie-apply" id="applyFilters">
+                        <i class="bi bi-funnel"></i> Lọc
+                    </button>
+                    <button type="button" class="btn-cookie-reset" id="resetFilters">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {# ── Table card ── #}
+        <div class="cookie-table-card">
+            <div class="cookie-table-header">
+                <h5>
+                    <i class="bi bi-list-ul"></i>
+                    Danh sách phiên chạy
+                </h5>
+            </div>
+
+            <div class="cookie-table-scroll">
+                <table class="cookie-table">
+                    <thead>
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>User</th>
+                            <th>Mode</th>
+                            <th>Kết quả</th>
+                            <th>Trạng thái</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr><td colspan="6" class="text-center py-4" style="color:var(--c-fg-muted-2);">Đang tải dữ liệu...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            {# ── Pagination ── #}
+            <div id="paginationArea"></div>
+        </div>
+    </div>
+</div>
+
+{# ── Detail modal ── #}
+<div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chi tiết lần chạy Get Cookie|Token</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="detailBody" class="text-muted">Đang tải...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // ── State ──
+    var currentPage = 1;
+    var currentPerPage = 10;
+
+    // ── Helpers ──
+    function esc(text) {
+        return String(text == null ? '' : text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function getFilters() {
+        var params = {};
+        var fromDate = (document.getElementById('fromDate') || {}).value || '';
+        var toDate = (document.getElementById('toDate') || {}).value || '';
+        var userQuery = (document.getElementById('userQuery') || {}).value || '';
+        var mode = (document.getElementById('modeFilter') || {}).value || '';
+        if (fromDate) params.from_date = fromDate;
+        if (toDate) params.to_date = toDate;
+        if (userQuery) params.user_query = userQuery;
+        if (mode) params.mode = mode;
+        return params;
+    }
+
+    // ── Render rows ──
+    function renderRows(sessions) {
+        var body = document.getElementById('historyTableBody');
+        if (!body) return;
+
+        if (!sessions || !sessions.length) {
+            body.innerHTML = '<tr><td colspan="6"><div class="cookie-empty-state"><i class="bi bi-key"></i><p>Chưa có lịch sử.</p></div></td></tr>';
+            return;
+        }
+
+        body.innerHTML = sessions.map(function (item) {
+            var modeClass = item.mode === 'bulk' ? 'bulk' : 'single';
+            var status = item.status || 'stopped';
+
+            return '<tr>' +
+                '<td class="col-time">' + esc(item.created_at || '-') + '</td>' +
+                '<td class="col-user"><span class="user-id">#' + esc(item.user_id) + '</span> - ' + esc(item.username || '') + '</td>' +
+                '<td class="col-mode"><span class="badge-mode ' + modeClass + '">' + esc(item.mode || '-') + '</span></td>' +
+                '<td>' +
+                    '<div class="col-result">' +
+                        '<span class="badge-soft-success">' + esc(item.success_count || 0) + '</span>' +
+                        '<span style="color:var(--c-fg-muted-2);font-size:12px;">/</span>' +
+                        '<span class="badge-soft-danger">' + esc(item.failed_count || 0) + '</span>' +
+                    '</div>' +
+                '</td>' +
+                '<td class="col-status"><span class="status-pill ' + status + '">' + esc(status) + '</span></td>' +
+                '<td class="text-end"><button type="button" class="btn-cookie-view" data-run-id="' + esc(item.id) + '">Xem</button></td>' +
+            '</tr>';
+        }).join('');
+    }
+
+    // ── Render pagination ──
+    function renderPagination(page, pages, total) {
+        var area = document.getElementById('paginationArea');
+        if (!area) return;
+
+        var filterParams = getFilters();
+        var queryParts = [];
+        for (var k in filterParams) {
+            queryParts.push(encodeURIComponent(k) + '=' + encodeURIComponent(filterParams[k]));
+        }
+
+        function buildUrl(p, pp) {
+            var parts = queryParts.slice();
+            parts.push('page=' + p);
+            parts.push('per_page=' + pp);
+            return '/admin/get-cookie-token-history?' + parts.join('&');
+        }
+
+        var html = '<div class="cookie-pagination-wrapper">';
+
+        // Info
+        html += '<div class="cookie-pagination-info"><i class="bi bi-list-columns"></i><span>Tổng <strong>' + total + '</strong> phiên chạy</span></div>';
+
+        html += '<div class="cookie-pagination-actions">';
+
+        // Page size dropdown
+        html += '<div class="cookie-page-size-control">';
+        html += '<button type="button" class="cookie-page-size-toggle" id="pageSizeToggle" aria-expanded="false" aria-haspopup="true">';
+        html += '<i class="bi bi-sliders"></i><span id="pageSizeLabel">' + currentPerPage + '</span><i class="bi bi-chevron-down"></i>';
+        html += '</button>';
+        html += '<div class="cookie-page-size-menu" id="pageSizeMenu" hidden>';
+        [10, 25, 50, 100, 200].forEach(function (v) {
+            var active = v === currentPerPage ? ' active' : '';
+            html += '<a href="' + buildUrl(1, v) + '" class="cookie-page-size-option' + active + '">' + v + ' / trang</a>';
+        });
+        html += '</div>';
+        html += '</div>';
+
+        // Page numbers
+        html += '<ul class="cookie-pagination-custom">';
+
+        // Prev
+        var prevDisabled = page <= 1;
+        html += '<li class="cookie-page-item' + (prevDisabled ? ' disabled' : '') + '">';
+        if (prevDisabled) {
+            html += '<span class="cookie-page-link"><i class="bi bi-chevron-left"></i></span>';
+        } else {
+            html += '<a class="cookie-page-link" href="' + buildUrl(page - 1, currentPerPage) + '"><i class="bi bi-chevron-left"></i></a>';
+        }
+        html += '</li>';
+
+        // Page list
+        var pageList = [1];
+        for (var p = page - 2; p <= page + 2; p++) {
+            if (p > 1 && p < pages) pageList.push(p);
+        }
+        if (pages > 1) pageList.push(pages);
+        var uniquePages = pageList.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+
+        var last = 0;
+        uniquePages.forEach(function (p) {
+            if (p - last > 1) {
+                html += '<li class="cookie-page-item disabled"><span class="cookie-page-link">…</span></li>';
+            }
+            html += '<li class="cookie-page-item' + (p === page ? ' active' : '') + '">';
+            html += '<a class="cookie-page-link" href="' + buildUrl(p, currentPerPage) + '">' + p + '</a>';
+            html += '</li>';
+            last = p;
+        });
+
+        // Next
+        var nextDisabled = page >= pages;
+        html += '<li class="cookie-page-item' + (nextDisabled ? ' disabled' : '') + '">';
+        if (nextDisabled) {
+            html += '<span class="cookie-page-link"><i class="bi bi-chevron-right"></i></span>';
+        } else {
+            html += '<a class="cookie-page-link" href="' + buildUrl(page + 1, currentPerPage) + '"><i class="bi bi-chevron-right"></i></a>';
+        }
+        html += '</li>';
+
+        html += '</ul></div></div>';
+
+        area.innerHTML = html;
+
+        // Page size dropdown JS
+        var toggle = document.getElementById('pageSizeToggle');
+        var menu = document.getElementById('pageSizeMenu');
+        if (toggle && menu) {
+            toggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var isHidden = menu.hasAttribute('hidden');
+                menu.hidden = !isHidden;
+                toggle.setAttribute('aria-expanded', String(isHidden));
+            });
+        }
+    }
+
+    // ── Load history ──
+    function loadHistory(page, perPage) {
+        page = page || 1;
+        perPage = perPage || 10;
+        currentPage = page;
+        currentPerPage = perPage;
+
+        var body = document.getElementById('historyTableBody');
+        if (body) body.innerHTML = '<tr><td colspan="6" class="text-center py-4" style="color:var(--c-fg-muted-2);">Đang tải dữ liệu...</td></tr>';
+
+        var params = getFilters();
+        params.page = page;
+        params.per_page = perPage;
+
+        var queryParts = [];
+        for (var k in params) {
+            if (params[k] !== '' && params[k] != null) {
+                queryParts.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
+            }
+        }
+        var url = '/tools/api/get-cookie-token/admin/history?' + queryParts.join('&');
+
+        fetch(url)
+            .then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                renderRows(data.sessions);
+                renderPagination(data.page, data.pages, data.total);
+            })
+            .catch(function () {
+                var body = document.getElementById('historyTableBody');
+                if (body) body.innerHTML = '<tr><td colspan="6" class="text-center py-4" style="color:var(--c-red);">Không tải được dữ liệu.</td></tr>';
+                var area = document.getElementById('paginationArea');
+                if (area) area.innerHTML = '';
+            });
+    }
+
+    // ── Init ──
+    document.addEventListener('DOMContentLoaded', function () {
+        // Parse initial page/per_page from URL
+        var urlParams = new URLSearchParams(window.location.search);
+        var initPage = parseInt(urlParams.get('page'), 10) || 1;
+        var initPerPage = parseInt(urlParams.get('per_page'), 10) || 10;
+        if ([10, 25, 50, 100, 200].indexOf(initPerPage) === -1) initPerPage = 10;
+
+        // Pre-fill filter inputs from URL
+        var fromDateVal = urlParams.get('from_date') || '';
+        var toDateVal = urlParams.get('to_date') || '';
+        var userVal = urlParams.get('user_query') || '';
+        var modeVal = urlParams.get('mode') || '';
+
+        var fromDateEl = document.getElementById('fromDate');
+        var toDateEl = document.getElementById('toDate');
+        var userEl = document.getElementById('userQuery');
+        var modeEl = document.getElementById('modeFilter');
+
+        if (fromDateEl && fromDateVal) fromDateEl.value = fromDateVal;
+        if (toDateEl && toDateVal) toDateEl.value = toDateVal;
+        if (userEl && userVal) userEl.value = userVal;
+        if (modeEl && modeVal) modeEl.value = modeVal;
+
+        // Load data
+        loadHistory(initPage, initPerPage);
+
+        // Filter controls
+        document.getElementById('applyFilters').addEventListener('click', function () {
+            var params = getFilters();
+            params.page = 1;
+            params.per_page = currentPerPage;
+            var parts = [];
+            for (var k in params) {
+                if (params[k] !== '' && params[k] != null) {
+                    parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
+                }
+            }
+            window.location.search = parts.join('&');
+        });
+
+        document.getElementById('resetFilters').addEventListener('click', function () {
+            var fromDateEl = document.getElementById('fromDate');
+            var toDateEl = document.getElementById('toDate');
+            var userEl = document.getElementById('userQuery');
+            var modeEl = document.getElementById('modeFilter');
+            if (fromDateEl) fromDateEl.value = '';
+            if (toDateEl) toDateEl.value = '';
+            if (userEl) userEl.value = '';
+            if (modeEl) modeEl.value = '';
+            loadHistory(1, currentPerPage);
+        });
+
+        // Modal (keeps data-run-id intact)
+        var detailModalEl = document.getElementById('detailModal');
+        var detailModal = (window.bootstrap && detailModalEl) ? new bootstrap.Modal(detailModalEl) : null;
+
+        document.getElementById('historyTableBody').addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-run-id]');
+            if (!btn) return;
+            var runId = btn.getAttribute('data-run-id');
+            var detailBody = document.getElementById('detailBody');
+            if (detailBody) detailBody.innerHTML = 'Đang tải...';
+            if (detailModal) detailModal.show();
+            fetch('/tools/api/get-cookie-token/admin/history/details/' + encodeURIComponent(runId))
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    var details = Array.isArray(data.details) ? data.details : [];
+                    if (!details.length) {
+                        if (detailBody) detailBody.innerHTML = '<div class="text-muted">Không có chi tiết.</div>';
+                        return;
+                    }
+                    if (detailBody) {
+                        detailBody.innerHTML = details.map(function (item, index) {
+                            var statusClass = item.status === 'success' ? 'badge-soft-success' : 'badge-soft-danger';
+                            return '<div class="mb-3 p-3 rounded" style="background:var(--c-bg);border:1px solid var(--c-border);">' +
+                                '<div class="d-flex justify-content-between gap-3 flex-wrap mb-2">' +
+                                    '<strong style="color:var(--c-fg-2);">' + (index + 1) + '. ' + esc(item.account_label || 'Không rõ tài khoản') + '</strong>' +
+                                    '<span class="badge ' + statusClass + '">' + esc(item.status || '-') + '</span>' +
+                                '</div>' +
+                                '<div style="white-space:pre-wrap;color:var(--c-fg-2);">' + esc(item.message || '-') + '</div>' +
+                                '<div class="small mt-2" style="color:var(--c-fg-muted-2);">' + esc(item.created_at || '-') + '</div>' +
+                            '</div>';
+                        }).join('');
+                    }
+                })
+                .catch(function () {
+                    if (detailBody) detailBody.innerHTML = '<div class="text-danger">Không tải được chi tiết.</div>';
+                });
+        });
+
+        // Global dropdown close
+        document.addEventListener('click', function (e) {
+            var toggle = document.getElementById('pageSizeToggle');
+            var menu = document.getElementById('pageSizeMenu');
+            if (!toggle || !menu) return;
+            if (!toggle.contains(e.target) && !menu.contains(e.target)) {
+                menu.hidden = true;
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') return;
+            var menu = document.getElementById('pageSizeMenu');
+            var toggle = document.getElementById('pageSizeToggle');
+            if (menu && !menu.hidden) {
+                menu.hidden = true;
+                if (toggle) toggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

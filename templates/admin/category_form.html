@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ 'Sửa' if action == 'edit' else 'Thêm' }} Danh mục - Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4 admin-category-form-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb admin-breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.categories') }}">Danh mục</a></li>
+            <li class="breadcrumb-item active">{{ 'Sửa' if action == 'edit' else 'Thêm' }}</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card admin-panel-card admin-category-card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-{{ 'pencil' if action == 'edit' else 'plus-circle' }}"></i>
+                        {{ 'Sửa' if action == 'edit' else 'Thêm' }} Danh mục
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" class="admin-category-form">
+                        {{ form.hidden_tag() }}
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.name.label }} <span class="admin-required">*</span></label>
+                            {{ form.name(class="form-control", placeholder="VD: Facebook, TikTok, Google...") }}
+                            {% if form.name.errors %}
+                            <div class="text-danger small mt-1">{% for e in form.name.errors %}{{ e }}{% endfor %}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.icon.label }}</label>
+                            {{ form.icon(class="form-control", placeholder="URL ảnh icon danh mục") }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.description.label }}</label>
+                            {{ form.description(class="form-control", rows="3", placeholder="Mô tả ngắn về nhóm sản phẩm này") }}
+                        </div>
+
+                        <div class="d-grid gap-2 admin-form-actions">
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Lưu</button>
+                            <a href="{{ url_for('admin.categories') }}" class="btn btn-outline-secondary">Hủy</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

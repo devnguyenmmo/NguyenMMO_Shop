@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}GetAuth Login - Tools{% endblock %}
+
+{% block content %}
+<div class="tool-detail-page">
+<div class="tool-shell" style="width:min(1120px,calc(100% - 32px));margin:0 auto">
+<div class="tool-detail-card" style="border:1px solid var(--c-border);border-radius:16px;background:var(--c-card);padding:24px;color:var(--c-fg-2)">
+<a href="/tools" style="display:inline-flex;align-items:center;gap:8px;color:var(--c-fg-muted);text-decoration:none;font-size:14px;margin-bottom:18px"><i class="bi bi-arrow-left"></i> Quay lại Tools</a>
+<h1 style="color:var(--c-white);font-size:24px;margin:0 0 6px"><i class="bi bi-shield-lock"></i> GetAuth Login</h1>
+<p style="color:var(--c-fg-muted);font-size:14px;margin:0 0 20px">Login Outlook/Hotmail lấy <code>refresh_token</code> qua OTP email khôi phục hoặc mật khẩu. Không đọc hộp thư.</p>
+<label style="display:block;font-weight:600;font-size:13px;margin-bottom:8px">Danh sách tài khoản</label>
+<textarea id="gaInput" rows="7" spellcheck="false" style="width:100%;background:var(--c-surface);border:1px solid var(--c-border);border-radius:10px;color:var(--c-white);font-family:monospace;font-size:12.8px;padding:12px 14px;box-sizing:border-box" placeholder="email|password|recovery_email&#10;email|password (login mật khẩu)&#10;email|password|refresh_token|client_id|recovery_email"></textarea>
+<div style="color:var(--c-fg-muted);font-size:12.5px;margin-top:7px">Kết quả: <code>email|password|refresh_token|client_id|recovery_email</code>. Tối đa 5 dòng.</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">
+<button type="button" id="gaBtn" onclick="gaRun()" style="min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--c-fg);background:var(--c-fg);color:var(--c-surface);font-weight:700;cursor:pointer"><i class="bi bi-box-arrow-in-right"></i> Login</button>
+<button type="button" onclick="document.getElementById('gaInput').value=''" style="min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--c-border);background:var(--c-card);color:var(--c-fg-2);font-weight:600;cursor:pointer">Xóa</button>
+<label style="font-size:13px;color:var(--c-fg-muted)"><input type="checkbox" id="gaPwOnly"> Chỉ mật khẩu (không đọc mail khôi phục)</label>
+<button type="button" id="gaCopy" onclick="gaCopy()" style="display:none;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid rgba(16,185,129,.35);background:rgba(16,185,129,.12);color:#10b981;font-weight:600;cursor:pointer"><i class="bi bi-clipboard-check"></i> Copy kết quả</button>
+</div>
+<div id="gaStatus" style="margin-top:14px;font-size:13px;color:var(--c-fg-muted)"></div>
+<div id="gaResult" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>
+</div>
+</div>
+</div>
+<script>
+const GA_CAN = {{ can_use_tools|tojson }};
+const GA_MSG = {{ tools_access_message|tojson }};
+let gaLines = [];
+function gaEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+async function gaRun(){
+  const input=document.getElementById('gaInput').value.trim();
+  if(!GA_CAN){document.getElementById('gaStatus').textContent=GA_MSG;return}
+  if(!input){document.getElementById('gaStatus').textContent='Nhập ít nhất 1 dòng.';return}
+  const btn=document.getElementById('gaBtn');
+  btn.disabled=true;
+  document.getElementById('gaStatus').textContent='Đang login...';
+  document.getElementById('gaResult').innerHTML='';
+  try{
+    const h={'Content-Type':'application/json'};
+    const m=document.querySelector('meta[name="csrf-token"]');
+    if(m&&m.content)h['X-CSRFToken']=m.content;
+    const r=await fetch('/tools/api/getauth-login',{method:'POST',headers:h,body:JSON.stringify({line:input,password_only:document.getElementById('gaPwOnly').checked})});
+    const d=await r.json();
+    gaLines=d.lines||[];
+    document.getElementById('gaCopy').style.display=gaLines.length?'inline-block':'none';
+    let html='';
+    (d.results||[]).forEach(x=>{
+      html+='<div style="padding:12px;border-radius:10px;background:var(--c-surface);border:1px solid var(--c-border);font-size:13px">'
+        +(x.success?'<b style="color:#10b981">OK</b> '+gaEsc(x.email)+'<div style="font-family:monospace;font-size:12px;word-break:break-all;margin-top:6px">'+gaEsc(x.line)+'</div>'
+          :'<b style="color:#ef4444">Lỗi</b> '+gaEsc(x.email)+': '+gaEsc(x.message||''))+'</div>';
+    });
+    document.getElementById('gaResult').innerHTML=html||'Không có kết quả.';
+    document.getElementById('gaStatus').textContent='Hoàn tất: '+gaLines.length+' thành công.';
+  }catch(e){document.getElementById('gaStatus').textContent='Lỗi kết nối.'}
+  btn.disabled=false;
+}
+async function gaCopy(){
+  try{await navigator.clipboard.writeText(gaLines.join('\n'))}catch(e){
+    const t=document.createElement('textarea');t.value=gaLines.join('\n');document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();
+  }
+}
+</script>
+{% endblock %}

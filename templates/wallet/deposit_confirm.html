@@ -1,0 +1,1057 @@
+{% extends 'base.html' %}
+
+{% block title %}Xác nhận nạp tiền{% endblock %}
+
+{% block content %}
+<style>
+    .breadcrumb {
+        background: transparent;
+        padding: 0;
+        margin-bottom: 1.5rem;
+    }
+
+    .breadcrumb-item + .breadcrumb-item::before {
+        color: #6b7280;
+    }
+
+    .breadcrumb-item a {
+        color: #9ca3af;
+        text-decoration: none;
+        transition: color 0.2s;
+    }
+
+    .breadcrumb-item a:hover {
+        color: var(--c-fg);
+    }
+
+    .breadcrumb-item.active {
+        color: var(--c-fg-2);
+        font-weight: 600;
+    }
+
+    .confirm-card {
+        background: var(--c-card);
+        border-radius: 16px;
+        box-shadow: none;
+        border: 1px solid var(--c-border);
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+
+    .confirm-header {
+        background: var(--c-border);
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--c-border);
+    }
+
+    .confirm-header.primary {
+        background: var(--c-border);
+        color: var(--c-white);
+    }
+
+    .confirm-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        color: var(--c-white);
+    }
+
+    .confirm-title i {
+        color: var(--c-fg);
+    }
+
+    .qr-wrapper {
+        padding: 2rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.25rem;
+        background: transparent;
+    }
+
+    .qr-image-container {
+        background: var(--c-white);
+        padding: 1rem;
+        border-radius: 14px;
+        border: 1px solid var(--c-border);
+        box-shadow: none;
+    }
+
+    .qr-image-container img {
+        display: block;
+        max-width: 280px;
+        width: 100%;
+        height: auto;
+    }
+
+    .qr-helper-text {
+        text-align: center;
+        color: #9ca3af;
+        font-size: 0.9rem;
+        line-height: 1.6;
+    }
+
+    .qr-helper-text strong {
+        color: var(--c-white);
+    }
+
+    .countdown-box {
+        width: 100%;
+        background: rgba(var(--c-fg-rgb), 0.1);
+        border: 1px solid rgba(var(--c-fg-rgb), 0.35);
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-top: 0.25rem;
+        color: var(--c-white);
+    }
+
+    .countdown-box.warning {
+        background: rgba(var(--c-red-rgb), 0.12);
+        border-color: rgba(var(--c-red-rgb), 0.45);
+    }
+
+    .countdown-box.success {
+        background: rgba(var(--c-green-rgb), 0.12);
+        border-color: rgba(var(--c-green-rgb), 0.4);
+    }
+
+    .countdown-box.danger {
+        background: rgba(var(--c-red-rgb), 0.12);
+        border-color: rgba(var(--c-red-rgb), 0.45);
+    }
+
+    .countdown-icon {
+        font-size: 1.35rem;
+        color: var(--c-fg);
+    }
+
+    .countdown-box.success .countdown-icon {
+        color: var(--c-green);
+    }
+
+    .countdown-box.warning .countdown-icon,
+    .countdown-box.danger .countdown-icon {
+        color: var(--c-red);
+    }
+
+    .countdown-text {
+        font-weight: 700;
+        font-size: 1rem;
+        margin: 0;
+        color: var(--c-white);
+    }
+
+    .countdown-number {
+        font-size: 1.25rem;
+        color: var(--c-fg);
+    }
+
+    .info-table {
+        margin: 0;
+        width: 100%;
+    }
+
+    .info-table tr {
+        border-bottom: 1px solid var(--c-border);
+    }
+
+    .info-table tr:last-child {
+        border-bottom: none;
+    }
+
+    .info-table td {
+        padding: 1rem 0;
+        vertical-align: middle;
+    }
+
+    .info-table td:first-child {
+        font-weight: 600;
+        color: #9ca3af;
+        width: 40%;
+        font-size: 0.9rem;
+    }
+
+    .info-table td:last-child {
+        color: var(--c-fg-2);
+    }
+
+    .transaction-code-badge {
+        background: var(--c-surface);
+        color: var(--c-fg);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        font-family: 'Courier New', monospace;
+        display: inline-block;
+        border: 1px solid var(--c-border);
+    }
+
+    .copy-input-group {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
+
+    .copy-input {
+        flex: 1;
+        padding: 0.625rem 0.875rem;
+        border: 1px solid var(--c-border);
+        border-radius: 8px;
+        font-size: 0.9rem;
+        background: var(--c-surface);
+        color: var(--c-white);
+        font-family: 'Courier New', monospace;
+    }
+
+    .copy-input.highlight {
+        font-weight: 700;
+        color: var(--c-fg);
+        background: var(--c-card);
+        border-color: rgba(var(--c-fg-rgb), 0.35);
+    }
+
+    .copy-btn {
+        background: var(--c-card);
+        border: 1px solid var(--c-border);
+        color: #cbd5e1;
+        padding: 0.625rem 1rem;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.2s;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .copy-btn:hover {
+        background: var(--c-border);
+        border-color: var(--c-fg);
+        color: var(--c-white);
+    }
+
+    .copy-btn.primary {
+        border-color: rgba(var(--c-fg-rgb), 0.35);
+        color: var(--c-fg);
+    }
+
+    .copy-btn.primary:hover {
+        background: var(--c-border);
+        color: var(--c-white);
+    }
+
+    .amount-display {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--c-green);
+    }
+
+    .copy-hint {
+        font-size: 0.8125rem;
+        color: #9ca3af;
+        margin-top: 0.375rem;
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    .copy-hint i {
+        color: var(--c-fg);
+    }
+
+    .status-badge-large {
+        padding: 0.5rem 1.25rem;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        display: inline-block;
+        border: 1px solid transparent;
+    }
+
+    .status-badge-large.pending {
+        background: rgba(var(--c-fg-rgb), 0.12);
+        color: var(--c-fg);
+        border-color: rgba(var(--c-fg-rgb), 0.35);
+    }
+
+    .status-badge-large.completed {
+        background: rgba(var(--c-green-rgb), 0.12);
+        color: var(--c-green);
+        border-color: rgba(var(--c-green-rgb), 0.35);
+    }
+
+    .status-badge-large.cancelled {
+        background: rgba(var(--c-red-rgb), 0.12);
+        color: var(--c-red);
+        border-color: rgba(var(--c-red-rgb), 0.35);
+    }
+
+    .status-badge-large.expired {
+        background: rgba(148, 163, 184, 0.12);
+        color: #cbd5e1;
+        border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    .status-box {
+        background: var(--c-surface);
+        border: 1px solid var(--c-border);
+        border-radius: 12px;
+        padding: 1.25rem;
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+
+    .status-box.success {
+        background: rgba(var(--c-green-rgb), 0.08);
+        border-color: rgba(var(--c-green-rgb), 0.3);
+    }
+
+    .status-box.danger {
+        background: rgba(var(--c-red-rgb), 0.08);
+        border-color: rgba(var(--c-red-rgb), 0.3);
+    }
+
+    .status-box.secondary {
+        background: rgba(148, 163, 184, 0.08);
+        border-color: rgba(148, 163, 184, 0.28);
+    }
+
+    .status-icon {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+        color: var(--c-fg);
+    }
+
+    .status-box.success .status-icon {
+        color: var(--c-green);
+    }
+
+    .status-box.danger .status-icon,
+    .status-box.secondary .status-icon {
+        color: var(--c-red);
+    }
+
+    .status-title {
+        font-weight: 700;
+        font-size: 1.05rem;
+        margin-bottom: 0.5rem;
+        color: var(--c-white);
+    }
+
+    .status-description {
+        font-size: 0.875rem;
+        color: #9ca3af;
+        margin: 0;
+    }
+
+    .action-btn-full {
+        width: 100%;
+        padding: 0.875rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.95rem;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        text-decoration: none;
+    }
+
+    .action-btn-full.cancel {
+        background: var(--c-card);
+        border: 1px solid var(--c-border);
+        color: #cbd5e1;
+    }
+
+    .action-btn-full.cancel:hover {
+        background: var(--c-border);
+        border-color: var(--c-red);
+        color: var(--c-white);
+    }
+
+    .action-btn-full.primary {
+        background: var(--c-fg);
+        border: 1px solid var(--c-fg);
+        color: var(--c-surface);
+    }
+
+    .action-btn-full.primary:hover {
+        transform: none;
+        box-shadow: none;
+        background: var(--c-fg-2);
+        border-color: var(--c-fg-2);
+        color: var(--c-surface);
+    }
+
+    .warning-card {
+        background: rgba(var(--c-fg-rgb), 0.08);
+        border: 1px solid rgba(var(--c-fg-rgb), 0.28);
+        border-radius: 12px;
+        padding: 1.25rem 1.5rem;
+        margin-top: 2.5rem;
+    }
+
+    .warning-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--c-fg);
+        margin-bottom: 0.875rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .warning-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .warning-list li {
+        padding-left: 1.5rem;
+        margin-bottom: 0.625rem;
+        position: relative;
+        font-size: 0.875rem;
+        color: #cbd5e1;
+        line-height: 1.6;
+    }
+
+    .warning-list li:last-child {
+        margin-bottom: 0;
+    }
+
+    .warning-list li::before {
+        content: '•';
+        position: absolute;
+        left: 0.5rem;
+        font-weight: 700;
+        color: var(--c-fg);
+    }
+
+    .support-link {
+        color: var(--c-fg);
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .support-link:hover {
+        color: var(--c-white);
+        text-decoration: underline;
+    }
+
+    .spinner-border {
+        color: var(--c-fg);
+    }
+
+    @media (max-width: 992px) {
+        .qr-wrapper {
+            padding: 1.5rem;
+        }
+
+        .amount-display {
+            font-size: 1.5rem;
+        }
+    }
+
+    .confirm-toast-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.24);
+        -webkit-backdrop-filter: blur(3px);
+        backdrop-filter: blur(3px);
+        z-index: 9999;
+    }
+
+    .confirm-toast {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: calc(100% - 32px);
+        max-width: 380px;
+        margin: 0;
+        transform: translate(-50%, -50%);
+        animation: confirmToastIn 0.2s ease-out;
+        z-index: 10000;
+    }
+
+    .confirm-toast.hiding {
+        animation: confirmToastOut 0.2s ease-out forwards;
+    }
+
+    @keyframes confirmToastIn {
+        from {
+            opacity: 0;
+            transform: translate(-50%, -46%) scale(0.98);
+        }
+        to {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+    }
+
+    @keyframes confirmToastOut {
+        from {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        to {
+            opacity: 0;
+            transform: translate(-50%, -46%) scale(0.98);
+        }
+    }
+
+    .confirm-toast-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 18px;
+    }
+
+    .confirm-toast-btn {
+        flex: 1;
+        min-height: 40px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .confirm-toast-btn.yes {
+        background: #dc2626;
+        color: #ffffff;
+    }
+
+    .confirm-toast-btn.yes:hover {
+        background: #b91c1c;
+    }
+
+    .confirm-toast-btn.no {
+        background: var(--c-surface);
+        color: var(--c-fg);
+        border-color: var(--c-border-strong);
+    }
+
+    .confirm-toast-btn.no:hover {
+        background: var(--c-border);
+        color: var(--c-fg);
+    }
+
+    .confirm-toast .custom-toast-body {
+        display: flex;
+        flex-direction: column;
+    }
+</style>
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('wallet.index') }}">Ví</a></li>
+            <li class="breadcrumb-item active">Xác nhận nạp tiền</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- QR Code -->
+        <div class="col-lg-6 mb-4">
+            <div class="confirm-card">
+                <div class="confirm-header primary">
+                    <h5 class="confirm-title">
+                        <i class="bi bi-qr-code"></i>
+                        Quét mã QR để thanh toán
+                    </h5>
+                </div>
+                <div class="qr-wrapper">
+                    {% if transaction.qr_url %}
+                    <div class="qr-image-container">
+                        <img src="{{ transaction.qr_url }}" alt="VietQR Code">
+                    </div>
+                    <div class="qr-helper-text">
+                        <div><strong>Sử dụng ứng dụng ngân hàng để quét mã</strong></div>
+                        <div>Vui lòng thanh toán trong thời gian còn hiệu lực</div>
+                    </div>
+                    {% else %}
+                    <div class="countdown-box danger">
+                        <i class="bi bi-exclamation-triangle countdown-icon"></i>
+                        <p class="countdown-text">Không thể tạo mã QR. Vui lòng thử lại.</p>
+                    </div>
+                    {% endif %}
+
+                    {% if transaction.status == 'pending' %}
+                    <div class="countdown-box" id="countdown-alert">
+                        <i class="bi bi-clock countdown-icon"></i>
+                        <p class="countdown-text">
+                            Thời gian còn lại: <span class="countdown-number" id="countdown">{{ transaction.time_remaining }}</span> giây
+                        </p>
+                    </div>
+                    {% elif transaction.status == 'completed' %}
+                    <div class="countdown-box success">
+                        <i class="bi bi-check-circle countdown-icon"></i>
+                        <p class="countdown-text">Đã hoàn thành!</p>
+                    </div>
+                    {% elif transaction.status == 'expired' %}
+                    <div class="countdown-box danger">
+                        <i class="bi bi-x-circle countdown-icon"></i>
+                        <p class="countdown-text">Đã hết hạn! Mã QR không còn valid.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Warning Card -->
+            <div class="warning-card">
+                <h6 class="warning-title">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Lưu ý quan trọng
+                </h6>
+                <ul class="warning-list">
+                    <li>Nội dung chuyển khoản phải <strong>chính xác</strong> như trên (có NDA đầu tiên)</li>
+                    <li>Số tiền chuyển khoản phải <strong>đúng</strong> với số tiền nạp</li>
+                    <li>Hệ thống sẽ <strong>tự động kiểm tra</strong> và cộng tiền vào ví khi phát hiện giao dịch hợp lệ</li>
+                    <li>Mã QR sẽ <strong>hết hạn sau {{ expiry_minutes }} phút</strong></li>
+                    <li>Nếu chuyển sai nội dung, giao dịch sẽ <strong>không được hoàn tiền</strong>, kể cả lần đầu, vì có thể liên quan đến rửa tiền</li>
+                    <li>Nếu sau {{ expiry_minutes }} phút vẫn chưa được cộng tiền, hãy liên hệ <a href="https://t.me/devnguyen_mmo" target="_blank" rel="noopener noreferrer" class="support-link">@devnguyen_mmo</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Transaction Info -->
+        <div class="col-lg-6">
+            <div class="confirm-card">
+                <div class="confirm-header">
+                    <h5 class="confirm-title">
+                        <i class="bi bi-receipt"></i>
+                        Thông tin giao dịch
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <table class="info-table">
+                        <tr>
+                            <td>Mã giao dịch:</td>
+                            <td><span class="transaction-code-badge">{{ transaction.transaction_code }}</span></td>
+                        </tr>
+                        <tr>
+                            <td>Ngân hàng:</td>
+                            <td>
+                                <div class="copy-input-group">
+                                    <input type="text" class="copy-input" id="bank_name" value="MB Bank" readonly>
+                                    <button class="copy-btn" type="button" onclick="copyToClipboard('bank_name')">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Số tài khoản:</td>
+                            <td>
+                                <div class="copy-input-group">
+                                    <input type="text" class="copy-input" id="account_no" value="0002092885414" readonly>
+                                    <button class="copy-btn" type="button" onclick="copyToClipboard('account_no')">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Tên tài khoản:</td>
+                            <td>
+                                <div class="copy-input-group">
+                                    <input type="text" class="copy-input" id="account_name" value="Nguyen Duy Anh" readonly>
+                                    <button class="copy-btn" type="button" onclick="copyToClipboard('account_name')">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Số tiền:</td>
+                            <td><span class="amount-display">{{ transaction.amount|vn_currency }} VND</span></td>
+                        </tr>
+                        <tr>
+                            <td>Nội dung CK:</td>
+                            <td>
+                                <div class="copy-input-group">
+                                    <input type="text" class="copy-input highlight" id="description" value="{{ transaction.description }}" readonly>
+                                    <button class="copy-btn primary" type="button" onclick="copyToClipboard('description')">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </div>
+                                <div class="copy-hint">
+                                    <i class="bi bi-info-circle"></i>
+                                    Copy và dán chính xác nội dung này khi chuyển khoản
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Trạng thái:</td>
+                            <td>
+                                {% if transaction.status == 'pending' %}
+                                <span id="transaction-status-badge" class="status-badge-large pending">Chờ xử lý</span>
+                                {% elif transaction.status == 'completed' %}
+                                <span id="transaction-status-badge" class="status-badge-large completed">Thành công</span>
+                                {% elif transaction.status == 'cancelled' %}
+                                <span id="transaction-status-badge" class="status-badge-large cancelled">Đã hủy</span>
+                                {% elif transaction.status == 'expired' %}
+                                <span id="transaction-status-badge" class="status-badge-large expired">Hết hạn</span>
+                                {% else %}
+                                <span id="transaction-status-badge" class="status-badge-large expired">{{ transaction.status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Ngày tạo:</td>
+                            <td>{{ transaction.created_at|vn_datetime }}</td>
+                        </tr>
+                    </table>
+
+                    {% if transaction.status == 'pending' %}
+                    <hr style="margin: 1.5rem 0; border-color: var(--c-border);">
+                    <div class="d-grid gap-2">
+                        <div id="payment-status-container" class="status-box">
+                            <div class="status-icon">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                            <div class="status-title">Hệ thống đang tự động kiểm tra thanh toán</div>
+                            <p class="status-description">Sau khi chuyển khoản đúng nội dung và số tiền, ví sẽ được cộng tự động.<br>Nếu sau {{ expiry_minutes }} phút vẫn chưa được cộng tiền, hãy liên hệ <a href="https://t.me/devnguyen_mmo" target="_blank" rel="noopener noreferrer" class="support-link">@devnguyen_mmo</a>.</p>
+                        </div>
+                        <form id="cancel-deposit-form" method="POST" action="{{ url_for('wallet.deposit_cancel', transaction_id=transaction.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="button" class="action-btn-full cancel" onclick="confirmCancelDeposit()">
+                                <i class="bi bi-x-circle"></i> Hủy giao dịch
+                            </button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <hr style="margin: 1.5rem 0; border-color: var(--c-border);">
+                    <a href="{{ url_for('wallet.deposit') }}" class="action-btn-full primary">
+                        <i class="bi bi-plus-circle"></i> Nạp thêm
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let timeRemaining = {{ transaction.time_remaining if transaction.status == 'pending' else 0 }};
+const transactionId = {{ transaction.id }};
+let countdownInterval = null;
+let paymentPollingInterval = null;
+let paymentCheckInFlight = false;
+let paymentCheckStopped = false;
+
+function stopAutoCheck() {
+    paymentCheckStopped = true;
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+    }
+
+    if (paymentPollingInterval) {
+        clearInterval(paymentPollingInterval);
+        paymentPollingInterval = null;
+    }
+}
+
+function formatMoney(amount) {
+    return new Intl.NumberFormat('vi-VN').format(amount || 0);
+}
+
+function removeToast(toast) {
+    if (!toast) return;
+    const backdrop = document.querySelector('.confirm-toast-backdrop');
+    if (backdrop) backdrop.remove();
+    toast.classList.add('hiding');
+    setTimeout(() => toast.remove(), 300);
+}
+
+function closeCancelConfirmToasts() {
+    if (typeof document.querySelectorAll !== 'function') return;
+    document.querySelectorAll('.confirm-toast').forEach(toast => toast.remove());
+    document.querySelectorAll('.confirm-toast-backdrop').forEach(el => el.remove());
+}
+
+function removeCancelForm() {
+    closeCancelConfirmToasts();
+    const cancelForm = document.getElementById('cancel-deposit-form')
+        || document.querySelector(`form[action="/wallet/deposit/cancel/${transactionId}"]`);
+    if (cancelForm && typeof cancelForm.remove === 'function') {
+        cancelForm.remove();
+    }
+}
+
+function confirmCancelDeposit() {
+    const form = document.getElementById('cancel-deposit-form');
+    if (!form) return;
+
+    closeCancelConfirmToasts();
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'confirm-toast-backdrop';
+    document.body.appendChild(backdrop);
+
+    const toast = document.createElement('div');
+    toast.className = 'custom-toast custom-toast-warning confirm-toast show';
+    toast.setAttribute('role', 'alert');
+    toast.innerHTML = `
+        <div class="custom-toast-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        <div class="custom-toast-body">
+            <div>Bạn có chắc muốn hủy? <strong>Không hủy nếu đã chuyển khoản.</strong></div>
+            <div class="confirm-toast-actions">
+                <button type="button" class="confirm-toast-btn no">Không</button>
+                <button type="button" class="confirm-toast-btn yes">Xác nhận hủy</button>
+            </div>
+        </div>
+        <button type="button" class="custom-toast-close" aria-label="Đóng"><i class="bi bi-x"></i></button>
+    `;
+
+    toast.querySelector('.confirm-toast-btn.no').addEventListener('click', () => removeToast(toast));
+    toast.querySelector('.custom-toast-close').addEventListener('click', () => removeToast(toast));
+    const yesBtn = toast.querySelector('.confirm-toast-btn.yes');
+    yesBtn.addEventListener('click', () => {
+        if (!form.isConnected) {
+            removeToast(toast);
+            return;
+        }
+        yesBtn.disabled = true;
+        stopAutoCheck();
+        form.submit();
+    });
+    backdrop.addEventListener('click', () => removeToast(toast));
+    document.body.appendChild(toast);
+}
+
+function showExpiredState() {
+    const countdownAlert = document.getElementById('countdown-alert');
+    if (countdownAlert) {
+        countdownAlert.className = 'countdown-box danger';
+        countdownAlert.innerHTML = '<i class="bi bi-x-circle countdown-icon"></i><p class="countdown-text">Đã hết hạn! Mã QR không còn hiệu lực.</p>';
+    }
+
+    const statusBadge = document.getElementById('transaction-status-badge');
+    if (statusBadge) {
+        statusBadge.className = 'status-badge-large expired';
+        statusBadge.textContent = 'Hết hạn';
+    }
+
+    const statusContainer = document.getElementById('payment-status-container');
+    if (statusContainer) {
+        statusContainer.className = 'status-box danger';
+        statusContainer.innerHTML = '<div class="status-icon"><i class="bi bi-x-circle"></i></div><div class="status-title">Giao dịch đã hết hạn</div><p class="status-description">Vui lòng tạo mã QR mới nếu muốn nạp tiếp.</p>';
+    }
+
+    removeCancelForm();
+}
+
+function showCancelledState() {
+    const countdownAlert = document.getElementById('countdown-alert');
+    if (countdownAlert) {
+        countdownAlert.className = 'countdown-box danger';
+        countdownAlert.innerHTML = '<i class="bi bi-slash-circle countdown-icon"></i><p class="countdown-text">Giao dịch đã bị hủy.</p>';
+    }
+
+    const statusBadge = document.getElementById('transaction-status-badge');
+    if (statusBadge) {
+        statusBadge.className = 'status-badge-large cancelled';
+        statusBadge.textContent = 'Đã hủy';
+    }
+
+    const statusContainer = document.getElementById('payment-status-container');
+    if (statusContainer) {
+        statusContainer.className = 'status-box secondary';
+        statusContainer.innerHTML = '<div class="status-icon"><i class="bi bi-slash-circle"></i></div><div class="status-title">Giao dịch đã bị hủy</div>';
+    }
+
+    removeCancelForm();
+}
+
+function showCompletedState(data) {
+    const countdownAlert = document.getElementById('countdown-alert');
+    if (countdownAlert) {
+        countdownAlert.className = 'countdown-box success';
+        countdownAlert.innerHTML = '<i class="bi bi-check-circle countdown-icon"></i><p class="countdown-text">Đã hoàn thành!</p>';
+    }
+
+    const statusBadge = document.getElementById('transaction-status-badge');
+    if (statusBadge) {
+        statusBadge.className = 'status-badge-large completed';
+        statusBadge.textContent = 'Thành công';
+    }
+
+    const statusContainer = document.getElementById('payment-status-container');
+    if (statusContainer) {
+        statusContainer.className = 'status-box success';
+        statusContainer.innerHTML = `
+            <div class="status-icon"><i class="bi bi-check-circle"></i></div>
+            <div class="status-title">Thanh toán thành công</div>
+            <p class="status-description">Nạp thành công ${formatMoney(data.amount)} VND.<br>Số dư mới: ${formatMoney(data.balance)} VND</p>
+        `;
+    }
+
+    const navBalance = document.querySelector('.wallet-badge .balance-amount');
+    if (navBalance && Number.isFinite(Number(data.balance))) {
+        navBalance.textContent = formatMoney(data.balance) + 'đ';
+    }
+
+    removeCancelForm();
+}
+
+function showPendingState(bankAvailable) {
+    const title = document.querySelector('#payment-status-container .status-title');
+    if (title) {
+        title.textContent = bankAvailable
+            ? 'Hệ thống đang tự động kiểm tra thanh toán'
+            : 'Chưa kết nối được ngân hàng. Hệ thống đang thử lại';
+    }
+}
+
+async function checkPaymentStatus() {
+    if (paymentCheckInFlight || paymentCheckStopped) return;
+    if (typeof document.hidden === 'boolean' && document.hidden) return;
+    paymentCheckInFlight = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 55000);
+    try {
+        const response = await fetch(`/wallet/api/check-payment/${transactionId}`, {
+            cache: 'no-store', signal: controller.signal
+        });
+        if (response.redirected || response.status === 401 || response.status === 403 || response.status === 404) {
+            stopAutoCheck();
+            const title = document.querySelector('#payment-status-container .status-title');
+            if (title) {
+                title.textContent = 'Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang.';
+            }
+            return;
+        }
+        if (!response.ok) throw new Error('Payment status unavailable');
+        const contentType = response.headers && typeof response.headers.get === 'function'
+            ? (response.headers.get('content-type') || '')
+            : '';
+        if (contentType && !contentType.toLowerCase().includes('application/json')) {
+            stopAutoCheck();
+            const title = document.querySelector('#payment-status-container .status-title');
+            if (title) {
+                title.textContent = 'Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang.';
+            }
+            return;
+        }
+        const data = await response.json();
+        if (paymentCheckStopped) return;
+        if (data.status === 'completed') {
+            stopAutoCheck();
+            showCompletedState(data);
+            return;
+        }
+
+        if (data.status === 'expired') {
+            timeRemaining = 0;
+            stopAutoCheck();
+            showExpiredState();
+            return;
+        }
+
+        if (data.status === 'cancelled') {
+            stopAutoCheck();
+            showCancelledState();
+            return;
+        }
+        if (Number.isFinite(data.time_remaining)) timeRemaining = data.time_remaining;
+        showPendingState(data.bank_available !== false);
+    } catch (error) {
+        showPendingState(false);
+    } finally {
+        clearTimeout(timeout);
+        paymentCheckInFlight = false;
+    }
+}
+
+function updateCountdown() {
+    const countdownElement = document.getElementById('countdown');
+    const countdownAlert = document.getElementById('countdown-alert');
+
+    if (!countdownElement || !countdownAlert) {
+        return;
+    }
+
+    if (timeRemaining <= 0) {
+        countdownElement.textContent = '0';
+        return;
+    }
+
+    countdownElement.textContent = timeRemaining;
+
+    if (timeRemaining <= 60) {
+        countdownAlert.className = 'countdown-box warning';
+    }
+
+    timeRemaining--;
+
+}
+
+function copyToClipboard(inputId) {
+    const el = document.getElementById(inputId);
+    if (!el) return;
+    const text = el.value;
+    const btn = document.querySelector(`[onclick="copyToClipboard('${inputId}')"]`);
+    const onCopied = () => {
+        if (!btn || btn.dataset.copying === '1') return;
+        btn.dataset.copying = '1';
+        const originalHTML = btn.innerHTML;
+        const wasPrimary = btn.classList.contains('primary');
+        btn.innerHTML = '<i class="bi bi-check"></i>';
+        btn.classList.remove('primary');
+        btn.style.background = '#10b981';
+        btn.style.borderColor = '#10b981';
+        btn.style.color = 'white';
+
+        setTimeout(() => {
+            btn.innerHTML = originalHTML;
+            btn.style.background = '';
+            btn.style.borderColor = '';
+            btn.style.color = '';
+            if (wasPrimary) btn.classList.add('primary');
+            delete btn.dataset.copying;
+        }, 1500);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onCopied).catch(err => {
+            console.error('Lỗi copy:', err);
+        });
+    } else {
+        el.select();
+        try { document.execCommand('copy'); onCopied(); } catch (err) {}
+    }
+}
+
+if (typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !paymentCheckStopped) {
+            checkPaymentStatus();
+        }
+    });
+}
+
+if ({{ (transaction.status == 'pending')|tojson }}) {
+    countdownInterval = setInterval(updateCountdown, 1000);
+    // Server đối soát ngân hàng với cache vài giây + worker nền tự cộng tiền,
+    // nên poll 3 giây/lần là đủ nhanh và nhẹ tải hơn nhiều so với 1 giây/lần.
+    paymentPollingInterval = setInterval(checkPaymentStatus, 3000);
+    checkPaymentStatus();
+}
+</script>
+{% endblock %}

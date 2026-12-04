@@ -1,0 +1,4580 @@
+{% extends "base.html" %}
+
+{% block title %}Auto Bình Luận - NguyenMMO{% endblock %}
+
+{% block content %}
+{% set comment_console_is_admin = current_user.is_authenticated and current_user.is_admin() %}
+{% set count_range = cfg.get('count_per_token', '').split('-', 1) if cfg.get('count_per_token') else ['10', '12'] %}
+{% set delay_range = cfg.get('delay_between_cmt', '').split('-', 1) if cfg.get('delay_between_cmt') else ['15', '20'] %}
+<style>
+/* ─── Scoped to .binh-luan-page ─────────────────────────── */
+.binh-luan-page,
+.binh-luan-page * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.binh-luan-page {
+  --canvas-dark: var(--c-bg);
+  --surface-card: var(--c-surface);
+  --surface-elevated: var(--c-surface-2);
+  --surface-soft: var(--c-card);
+  --surface-hover: var(--c-surface-2);
+  --primary: var(--c-fg);
+  --primary-active: var(--c-fg-2);
+  --primary-soft: rgba(var(--c-fg-rgb), .08);
+  --primary-soft-strong: rgba(var(--c-fg-rgb), .14);
+  --on-primary: var(--c-surface);
+  --text-main: var(--c-fg-2);
+  --text-strong: var(--c-white);
+  --text-muted: #6b7380;
+  --text-muted-strong: #8b93a1;
+  --border-dark: rgba(var(--c-white-rgb), .06);
+  --border: rgba(var(--c-white-rgb), .08);
+  --border-light: rgba(var(--c-white-rgb), .12);
+  --border-strong: rgba(var(--c-white-rgb), .18);
+  --trading-up: var(--c-green);
+  --trading-up-soft: rgba(var(--c-green-rgb), .10);
+  --trading-down: var(--c-red);
+  --trading-down-soft: rgba(var(--c-red-rgb), .10);
+  --warning: #f5a623;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .18);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, .22);
+  --shadow-lg: 0 10px 28px rgba(0, 0, 0, .28);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-pill: 9999px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 22px;
+  --space-xl: 30px;
+  --space-xxl: 44px;
+  --container: 1600px;
+  --ease: cubic-bezier(.4, 0, .2, 1);
+
+  background: transparent;
+  color: var(--text-main);
+  min-height: calc(100vh - 80px);
+  padding: 24px 0 48px;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Dashboard shell ────────────────────────────────────── */
+.binh-luan-page .dashboard { width: 100%; padding: 0 0 var(--space-xxl); }
+.binh-luan-page .dashboard-shell {
+  width: min(1600px, calc(100% - 48px));
+  max-width: 1600px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.binh-luan-page .dashboard-grid {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: var(--space-lg);
+  align-items: start;
+}
+.binh-luan-page .left-panel,
+.binh-luan-page .right-panel { display: flex; flex-direction: column; gap: var(--space-lg); }
+.binh-luan-page .left-panel { min-width: 0; }
+.binh-luan-page .right-panel { min-width: 0; }
+
+/* ─── Page Header ───────────────────────────────────────── */
+.binh-luan-page .page-header {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+
+  padding: 20px 24px;
+
+  background: linear-gradient(180deg, var(--c-surface) 0%, var(--surface-card) 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+
+  box-shadow: var(--shadow-sm);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.binh-luan-page .page-header::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 3px;
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow: 0 0 12px rgba(var(--c-fg-rgb), .28);
+}
+
+.binh-luan-page .page-header-main {
+  position: relative;
+  z-index: 1;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+
+  width: 100%;
+  min-width: 0;
+}
+
+.binh-luan-page .page-header-copy {
+  min-width: 0;
+}
+
+.binh-luan-page .page-title {
+  color: var(--text-strong);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.binh-luan-page .page-subtitle {
+  margin-top: 7px;
+  color: var(--text-muted-strong);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.binh-luan-page .page-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.binh-luan-page .page-tab-btn {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted-strong);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .18s var(--ease), color .18s var(--ease), box-shadow .18s var(--ease);
+}
+
+.binh-luan-page .page-tab-btn:hover {
+  color: var(--text-strong);
+  background: rgba(var(--c-white-rgb), .04);
+}
+
+.binh-luan-page .page-tab-btn.active {
+  color: var(--text-strong);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-sm);
+}
+
+.binh-luan-page .page-tab-panel[hidden] {
+  display: none !important;
+}
+
+/* ─── Back Link ─────────────────────────────────────────── */
+.binh-luan-page .back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  flex: 0 0 auto;
+
+  min-height: 36px;
+  padding: 0 14px;
+
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid rgba(var(--c-fg-rgb), .22);
+  border-radius: var(--radius-pill);
+
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+
+  transition:
+    background-color .18s var(--ease),
+    border-color .18s var(--ease),
+    color .18s var(--ease),
+    transform .18s var(--ease),
+    box-shadow .18s var(--ease);
+}
+
+.binh-luan-page .back-link:hover {
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(var(--c-fg-rgb), .20);
+}
+
+.binh-luan-page .back-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(var(--c-fg-rgb), .18);
+}
+
+.binh-luan-page .back-link i {
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ─── Page Header Responsive ──────────────────────────── */
+@media (max-width: 768px) {
+  .binh-luan-page {
+    padding: 18px 0 36px;
+  }
+
+  .binh-luan-page .dashboard-shell {
+    width: min(100% - 32px, 1380px);
+    gap: 18px;
+  }
+
+  .binh-luan-page .page-header {
+    padding: 18px 18px 18px 20px;
+    border-radius: var(--radius-lg);
+  }
+
+  .binh-luan-page .page-header::before {
+    top: 14px;
+    bottom: 14px;
+  }
+
+  .binh-luan-page .page-header-main {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .binh-luan-page .page-tabs {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .binh-luan-page .page-title {
+    font-size: 21px;
+  }
+
+  .binh-luan-page .page-subtitle {
+    font-size: 12px;
+  }
+
+  .binh-luan-page .back-link {
+    width: fit-content;
+    min-height: 36px;
+    padding: 0 13px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .binh-luan-page .dashboard-shell {
+    width: min(100% - 24px, 1380px);
+  }
+
+  .binh-luan-page .back-link {
+    width: 100%;
+  }
+}
+
+/* ─── Card System ─────────────────────────────────────────── */
+.binh-luan-page .card {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.binh-luan-page .card:hover {
+  border-color: var(--border-light);
+  box-shadow: var(--shadow-md);
+}
+
+.binh-luan-page .card-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-soft);
+}
+.binh-luan-page .card-header .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), .12);
+  flex-shrink: 0;
+}
+.binh-luan-page .card-title {
+  font-size: 14px; font-weight: 700; color: var(--text-strong);
+  letter-spacing: -.01em;
+}
+.binh-luan-page .card-subtitle {
+  font-size: 12px; color: var(--text-muted-strong);
+  margin-left: auto; font-weight: 500;
+}
+.binh-luan-page .card-body { padding: 20px; }
+
+/* ─── Form ───────────────────────────────────────────────── */
+.binh-luan-page .form-group { margin-bottom: var(--space-md); }
+.binh-luan-page .form-group:last-child { margin-bottom: 0; }
+
+.binh-luan-page .field-label {
+  display: block; font-size: 11px; font-weight: 700;
+  color: var(--text-muted-strong); text-transform: uppercase;
+  letter-spacing: .05em; margin-bottom: 6px;
+}
+.binh-luan-page .field-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+.binh-luan-page .field-hint.warn { color: rgba(var(--c-fg-rgb),.6); }
+.binh-luan-page .field-hint.is-uploading { color: var(--primary); }
+.binh-luan-page .field-hint.is-error { color: var(--trading-down); }
+
+/* ─── POST ID Inline Layout ────────────────────────── */
+.binh-luan-page .post-id-head-inline {
+  display: grid;
+  grid-template-columns: minmax(180px, 190px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.binh-luan-page .post-id-head-inline .post-id-control {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-sizing: border-box;
+  transition:
+    border-color .18s var(--ease),
+    background-color .18s var(--ease),
+    box-shadow .18s var(--ease);
+  overflow: hidden;
+}
+
+.binh-luan-page .post-id-head-inline .post-id-control:hover {
+  border-color: var(--border-light);
+}
+
+.binh-luan-page .post-id-head-inline .post-id-control:focus-within {
+  border-color: rgba(var(--c-fg-rgb), .55);
+  box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), .10);
+}
+
+.binh-luan-page .post-id-head-inline .post-id-meta {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.binh-luan-page .post-id-head-inline .post-id-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.binh-luan-page .post-id-head-inline .post-id-title-text {
+  color: var(--c-fg-2);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.binh-luan-page .post-id-head-inline .field-head-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: auto;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.binh-luan-page .post-id-head-inline .field-count-chip {
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  color: var(--text-muted-strong);
+  background: rgba(var(--c-white-rgb), .04);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  transition: background .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease);
+}
+
+.binh-luan-page .post-id-head-inline .field-count-chip.is-active {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: rgba(var(--c-fg-rgb), .28);
+}
+
+.binh-luan-page .post-id-head-inline .post-id-label {
+  order: 1;
+  overflow: hidden;
+  color: var(--c-fg-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.binh-luan-page .post-id-head-inline .post-use-combo {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.binh-luan-page .post-id-head-inline .mini-range-combo {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) 1px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+
+  width: 100%;
+  min-height: 42px;
+
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+
+  box-sizing: border-box;
+  overflow: hidden;
+
+  transition:
+    border-color .18s var(--ease),
+    box-shadow .18s var(--ease);
+}
+
+.binh-luan-page .post-id-head-inline .post-use-combo-label {
+  order: 0;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  height: 100%;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  overflow: visible;
+  color: var(--text-muted-strong);
+  border-right: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: clip;
+}
+
+.binh-luan-page .post-id-head-inline .mini-range-combo:hover {
+  border-color: var(--border-light);
+}
+
+.binh-luan-page .post-id-head-inline .mini-range-combo:focus-within {
+  border-color: rgba(var(--c-fg-rgb), .55);
+  box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), .10);
+}
+
+.binh-luan-page .post-id-head-inline .range-combo-divider {
+  display: block;
+  grid-column: 3;
+  grid-row: 1;
+  width: 1px;
+  height: 100%;
+  background: var(--border);
+  align-self: stretch;
+}
+
+.binh-luan-page .post-id-head-inline .range-input-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 12px;
+  margin: 0;
+
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+
+  box-sizing: border-box;
+
+  transition:
+    background-color .18s var(--ease),
+    color .18s var(--ease);
+}
+
+.binh-luan-page .post-id-head-inline .range-input-card:first-of-type {
+  grid-column: 2;
+  grid-row: 1;
+  border-radius: 0;
+}
+
+.binh-luan-page .post-id-head-inline .range-input-card:last-of-type {
+  grid-column: 4;
+  grid-row: 1;
+  border-radius: 0 11px 11px 0;
+}
+
+.binh-luan-page .post-id-head-inline .range-input-card:hover {
+  background: rgba(var(--c-white-rgb), .025);
+}
+
+.binh-luan-page .post-id-head-inline .range-input-card:focus-within {
+  background: rgba(var(--c-fg-rgb), .045);
+}
+
+.binh-luan-page .post-id-head-inline .range-input-label {
+  color: var(--text-muted-strong);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.binh-luan-page .post-id-head-inline .range-combo-input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+
+  padding: 0;
+  border: 0;
+  outline: 0;
+
+  background: transparent;
+  color: var(--text-strong);
+
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  box-sizing: border-box;
+}
+
+.binh-luan-page .post-id-head-inline .range-combo-input:focus {
+  color: var(--primary);
+}
+
+.binh-luan-page .post-id-head-inline .post-use-limit-input::-webkit-outer-spin-button,
+.binh-luan-page .post-id-head-inline .post-use-limit-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.binh-luan-page .post-id-head-inline .post-use-limit-input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* ─── POST ID Responsive ────────────────────────────── */
+@media (max-width: 576px) {
+  .binh-luan-page .post-id-head-inline {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .binh-luan-page .post-id-head-inline .post-id-control {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+  }
+
+  .binh-luan-page .post-id-head-inline .mini-range-combo {
+    min-height: 44px;
+    border-radius: 12px;
+  }
+
+  .binh-luan-page .post-id-head-inline .range-input-card {
+    min-height: 44px;
+    padding: 0 10px;
+  }
+}
+
+/* ─── Textarea / Input global ─────────────────────────────── */
+.binh-luan-page textarea,
+.binh-luan-page input[type="text"] {
+  width: 100%;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 11px 14px;
+  outline: none;
+  transition: border-color .18s var(--ease), box-shadow .18s var(--ease), background-color .18s var(--ease);
+  resize: vertical;
+  line-height: 1.5;
+  box-shadow: inset 0 1px 0 rgba(var(--c-white-rgb), .015);
+}
+.binh-luan-page textarea:hover:not(:focus),
+.binh-luan-page input[type="text"]:hover:not(:focus) {
+  border-color: var(--border-light);
+}
+.binh-luan-page textarea:focus,
+.binh-luan-page input[type="text"]:focus {
+  border-color: rgba(var(--c-fg-rgb), .55);
+  box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), .10);
+  background: var(--canvas-dark);
+}
+.binh-luan-page textarea::placeholder,
+.binh-luan-page input::placeholder { color: var(--text-muted); opacity: .85; }
+.binh-luan-page textarea.mono {
+  font-family: "JetBrains Mono", "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+  letter-spacing: .015em;
+  line-height: 1.55;
+}
+
+/* ─── Field title system — ACCESS_TOKEN header ─────────────────── */
+.binh-luan-page .field-head-modern {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  transition: border-color .18s var(--ease), background-color .18s var(--ease);
+}
+.binh-luan-page .field-head-modern:hover {
+  border-color: var(--border-light);
+}
+.binh-luan-page .form-group > .field-head-modern + textarea,
+.binh-luan-page .form-group > .field-head-modern + input[type="text"] {
+  margin-top: 0;
+}
+
+.binh-luan-page .field-title-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.binh-luan-page .field-title-text {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-strong);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+}
+.binh-luan-page .field-title-text::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 0 8px rgba(var(--c-fg-rgb), .35);
+  flex-shrink: 0;
+}
+
+.binh-luan-page .field-count-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 3px 10px;
+  color: var(--text-muted-strong);
+  background: rgba(var(--c-white-rgb), .04);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease);
+}
+.binh-luan-page .field-count-chip.is-active {
+  color: var(--primary);
+  border-color: rgba(var(--c-fg-rgb), .28);
+  background: var(--primary-soft);
+}
+
+.binh-luan-page .field-head-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+/* ─── Token concurrency mini-card ──────────────────────────────── */
+.binh-luan-page .token-concurrency-control {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: rgba(var(--c-white-rgb), .03);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    background-color .15s var(--ease),
+    border-color .15s var(--ease),
+    box-shadow .15s var(--ease);
+}
+.binh-luan-page .token-concurrency-control:hover {
+  background: rgba(var(--c-white-rgb), .05);
+  border-color: var(--border-light);
+}
+.binh-luan-page .token-concurrency-control:focus-within {
+  background: var(--canvas-dark);
+  border-color: rgba(var(--c-fg-rgb), .45);
+  box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), .10);
+}
+
+.binh-luan-page .token-concurrency-label {
+  color: var(--text-muted-strong);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.binh-luan-page .token-concurrency-input {
+  width: 30px;
+  min-width: 30px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  box-sizing: border-box;
+  transition: color .15s var(--ease);
+}
+.binh-luan-page .token-concurrency-input:focus {
+  color: var(--primary-active);
+}
+.binh-luan-page .token-concurrency-input::-webkit-outer-spin-button,
+.binh-luan-page .token-concurrency-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.binh-luan-page .token-concurrency-input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* ─── Mini range combo ──────────────────────────────────── */
+.binh-luan-page .config-range-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%;
+}
+.binh-luan-page .config-range-row > .form-group { margin-bottom: 0; }
+.binh-luan-page .mini-range-combo {
+  display: grid; grid-template-columns: minmax(0,1fr) 1px minmax(0,1fr);
+  align-items: stretch; width: 100%; min-height: 42px;
+  background: var(--surface-soft); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-sizing: border-box; overflow: hidden;
+  transition: border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.binh-luan-page .mini-range-combo:hover { border-color: var(--border-light); }
+.binh-luan-page .mini-range-combo:focus-within {
+  border-color: rgba(var(--c-fg-rgb), .55); box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), .10);
+}
+.binh-luan-page .range-combo-divider {
+  width: 1px; height: 100%; background: var(--border); align-self: stretch;
+}
+.binh-luan-page .range-input-card {
+  display: flex; align-items: center; gap: 10px;
+  min-width: 0; min-height: 42px; padding: 6px 12px; margin: 0;
+  background: transparent; border: 0; border-radius: 0; box-sizing: border-box;
+  transition: background-color .18s var(--ease), color .18s var(--ease);
+}
+.binh-luan-page .range-input-card:first-of-type { border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+.binh-luan-page .range-input-card:last-of-type { border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.binh-luan-page .range-input-card:hover { background: rgba(var(--c-white-rgb), .025); }
+.binh-luan-page .range-input-card:focus-within { background: rgba(var(--c-fg-rgb), .04); }
+.binh-luan-page .range-input-label {
+  color: var(--text-muted-strong); font-size: 11px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
+  line-height: 1; flex: 0 0 auto; white-space: nowrap;
+}
+.binh-luan-page .range-combo-input {
+  width: 100%; min-width: 0; height: 28px;
+  background: transparent; border: 0; color: var(--text-strong);
+  font-size: 13px; font-weight: 700; text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-family: Inter, "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  outline: none; box-sizing: border-box; flex: 1 1 0;
+}
+.binh-luan-page .range-combo-input::-webkit-outer-spin-button,
+.binh-luan-page .range-combo-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.binh-luan-page .range-combo-input[type="number"] { -moz-appearance: textfield; }
+
+/* ─── Toggle ─────────────────────────────────────────────── */
+.binh-luan-page .toggle-wrap {
+  display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none;
+}
+.binh-luan-page .toggle-track {
+  width: 36px; height: 20px; border-radius: var(--radius-pill);
+  background: rgba(var(--c-white-rgb), .08);
+  border: 1px solid var(--border);
+  position: relative; transition: background .2s var(--ease), border-color .2s var(--ease);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.binh-luan-page .toggle-track::after {
+  content: ''; position: absolute; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--text-muted-strong);
+  top: 2px; left: 2px; transition: transform .2s var(--ease), background .2s var(--ease);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+.binh-luan-page .toggle-input { display: none; }
+.binh-luan-page .toggle-input:checked + .toggle-track {
+  background: rgba(var(--c-fg-rgb), .22);
+  border-color: rgba(var(--c-fg-rgb), .38);
+}
+.binh-luan-page .toggle-input:checked + .toggle-track::after {
+  transform: translateX(16px); background: var(--primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .4), 0 0 6px rgba(var(--c-fg-rgb), .35);
+}
+.binh-luan-page .toggle-wrap:hover .toggle-track { border-color: var(--border-light); }
+.binh-luan-page .toggle-wrap:hover .toggle-input:checked + .toggle-track {
+  border-color: rgba(var(--c-fg-rgb), .55);
+}
+.binh-luan-page .toggle-label {
+  font-size: 12.5px; font-weight: 600; color: var(--text-main);
+  letter-spacing: .01em;
+}
+
+/* ─── Image Controls ─────────────────────────────────────── */
+.binh-luan-page .image-controls { display: none; }
+.binh-luan-page .image-controls.show { display: block; }
+.binh-luan-page .image-box {
+  background: var(--surface-soft);
+  border: 1px dashed var(--border-light);
+  border-radius: var(--radius-xl);
+  padding: 14px;
+  margin-top: var(--space-xs);
+  transition: border-color .18s var(--ease);
+}
+.binh-luan-page .image-box:hover { border-color: rgba(var(--c-fg-rgb), .35); }
+.binh-luan-page .image-box input[type="file"] {
+  width: 100%; background: rgba(var(--c-white-rgb), .03);
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  color: var(--text-muted-strong);
+  font-family: inherit; font-size: 12.5px; padding: 8px 12px; outline: none;
+  cursor: pointer; margin-bottom: var(--space-xs);
+  transition: border-color .15s var(--ease), background-color .15s var(--ease);
+}
+.binh-luan-page .image-box input[type="file"]:hover {
+  border-color: var(--border-light);
+  background: rgba(var(--c-white-rgb), .05);
+}
+.binh-luan-page .image-box input[type="file"]::file-selector-button {
+  background: rgba(var(--c-fg-rgb), .10);
+  border: 1px solid rgba(var(--c-fg-rgb), .22);
+  border-radius: var(--radius-sm);
+  color: var(--primary);
+  font-family: inherit; font-size: 12px; font-weight: 700;
+  padding: 4px 12px; margin-right: 10px; cursor: pointer;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease);
+}
+.binh-luan-page .image-box input[type="file"]::file-selector-button:hover {
+  background: rgba(var(--c-fg-rgb), .18);
+  border-color: rgba(var(--c-fg-rgb), .35);
+}
+.binh-luan-page .image-preview-box {
+  margin-top: var(--space-xs); border-radius: var(--radius-lg);
+  overflow: hidden; border: 1px solid var(--border);
+  background: var(--canvas-dark); display: none;
+  max-width: 220px; min-height: 80px;
+  padding: 4px;
+}
+.binh-luan-page .image-preview-box.show { display: block; }
+.binh-luan-page .image-preview-box img {
+  width: 100%; display: block; border-radius: 6px;
+  object-fit: contain; max-height: 200px;
+}
+
+/* ─── Buttons ────────────────────────────────────────────── */
+.binh-luan-page .btn-row {
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  margin-top: 4px;
+}
+.binh-luan-page .btn {
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
+  font-family: inherit; font-size: 13px; font-weight: 700;
+  cursor: pointer; display: inline-flex; align-items: center;
+  justify-content: center; gap: 8px;
+  transition: background-color .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease), transform .12s var(--ease), box-shadow .18s var(--ease), opacity .18s var(--ease);
+  white-space: nowrap; letter-spacing: .01em;
+  line-height: 1;
+}
+.binh-luan-page .btn:active { transform: translateY(1px); }
+.binh-luan-page .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+.binh-luan-page .btn-primary-yellow {
+  background: var(--primary); color: var(--on-primary);
+  box-shadow: 0 1px 0 rgba(var(--c-white-rgb), .12) inset, 0 4px 12px rgba(var(--c-fg-rgb), .18);
+}
+.binh-luan-page .btn-primary-yellow:hover:not(:disabled) {
+  background: var(--primary-active);
+  box-shadow: 0 1px 0 rgba(var(--c-white-rgb), .16) inset, 0 6px 18px rgba(var(--c-fg-rgb), .26);
+}
+
+.binh-luan-page .btn-danger-dark {
+  background: rgba(var(--c-red-rgb), .10);
+  color: var(--trading-down);
+  border-color: rgba(var(--c-red-rgb), .32);
+  display: none;
+}
+.binh-luan-page .btn-danger-dark:hover:not(:disabled) {
+  background: rgba(var(--c-red-rgb), .16);
+  border-color: rgba(var(--c-red-rgb), .48);
+  box-shadow: 0 4px 12px rgba(var(--c-red-rgb), .16);
+}
+
+.binh-luan-page .btn-secondary-dark {
+  background: rgba(var(--c-white-rgb), .03);
+  color: var(--text-main);
+  border-color: var(--border-light);
+}
+.binh-luan-page .btn-secondary-dark:hover:not(:disabled) {
+  background: rgba(var(--c-white-rgb), .06);
+  border-color: var(--border-strong);
+  color: var(--text-strong);
+}
+
+.binh-luan-page .btn-reset {
+  background: rgba(var(--c-white-rgb), .03);
+  color: var(--text-main);
+  border-color: var(--border-light);
+}
+.binh-luan-page .btn-reset:hover:not(:disabled) {
+  background: rgba(var(--c-white-rgb), .06);
+  border-color: var(--border-strong);
+  color: var(--text-strong);
+}
+
+.binh-luan-page .btn-toolbar {
+  min-height: 30px;
+  padding: 0 12px;
+  background: rgba(var(--c-white-rgb), .03);
+  color: var(--text-muted-strong);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  transition: background .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease), box-shadow .15s var(--ease);
+  font-family: inherit;
+  line-height: 1;
+}
+.binh-luan-page .btn-toolbar:hover:not(:disabled) {
+  background: rgba(var(--c-white-rgb), .06);
+  color: var(--text-strong);
+  border-color: var(--border-light);
+}
+.binh-luan-page .btn-toolbar:disabled {
+  opacity: .5; cursor: not-allowed;
+}
+.binh-luan-page .btn-toolbar.danger {
+  background: rgba(var(--c-red-rgb), .08);
+  color: var(--trading-down);
+  border-color: rgba(var(--c-red-rgb), .22);
+}
+.binh-luan-page .btn-toolbar.danger:hover:not(:disabled) {
+  background: rgba(var(--c-red-rgb), .14);
+  border-color: rgba(var(--c-red-rgb), .42);
+}
+.binh-luan-page .btn-toolbar.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: rgba(var(--c-fg-rgb), .30);
+}
+
+/* ─── Spinner ────────────────────────────────────────────── */
+.binh-luan-page .spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid rgba(24,26,32,.4); border-top-color: var(--on-primary);
+  border-radius: 50%; animation: spinAnim .7s linear infinite; flex-shrink: 0;
+}
+@keyframes spinAnim { to { transform: rotate(360deg); } }
+
+/* ─── Stats Grid ─────────────────────────────────────────── */
+.binh-luan-page .stats-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 12px; width: 100%;
+}
+.binh-luan-page .stat-card {
+  position: relative; min-height: 92px; padding: 16px 18px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  background: var(--surface-card); border: 1px solid var(--border);
+  border-radius: var(--radius-xl); box-sizing: border-box; overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .18s var(--ease), box-shadow .18s var(--ease), transform .18s var(--ease);
+}
+.binh-luan-page .stat-card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  opacity: .85;
+}
+.binh-luan-page .stat-card::after {
+  content: ""; position: absolute; right: -32px; bottom: -36px;
+  width: 90px; height: 90px; border-radius: 9999px;
+  pointer-events: none; opacity: .8;
+}
+.binh-luan-page .stat-card:hover {
+  border-color: var(--border-light);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+.binh-luan-page .stat-label {
+  position: relative; z-index: 1; color: var(--text-muted-strong);
+  font-size: 11px; font-weight: 700; line-height: 1;
+  letter-spacing: .08em; text-transform: uppercase;
+  max-width: calc(100% - 34px);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.binh-luan-page .stat-value {
+  position: relative; z-index: 1; font-size: 30px; font-weight: 800;
+  line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+}
+.binh-luan-page .stat-total .stat-value { color: var(--primary); }
+.binh-luan-page .stat-success .stat-value { color: var(--trading-up); }
+.binh-luan-page .stat-failed .stat-value { color: var(--trading-down); }
+.binh-luan-page .stat-tokens .stat-value { color: var(--text-strong); }
+.binh-luan-page .stat-total::before { background: var(--primary); }
+.binh-luan-page .stat-success::before { background: var(--trading-up); }
+.binh-luan-page .stat-failed::before { background: var(--trading-down); }
+.binh-luan-page .stat-tokens::before { background: var(--text-muted-strong); }
+.binh-luan-page .stat-total::after { background: radial-gradient(circle, rgba(var(--c-fg-rgb), .12), transparent 70%); }
+.binh-luan-page .stat-success::after { background: radial-gradient(circle, rgba(var(--c-green-rgb), .12), transparent 70%); }
+.binh-luan-page .stat-failed::after { background: radial-gradient(circle, rgba(var(--c-red-rgb), .12), transparent 70%); }
+.binh-luan-page .stat-tokens::after { background: radial-gradient(circle, rgba(var(--c-white-rgb), .04), transparent 70%); }
+.binh-luan-page .stat-icon {
+  position: absolute; top: 14px; right: 16px; z-index: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 8px;
+  font-size: 12px; font-weight: 900; line-height: 1;
+}
+.binh-luan-page .stat-total .stat-icon {
+  color: var(--primary); background: var(--primary-soft);
+  border: 1px solid rgba(var(--c-fg-rgb), .22);
+}
+.binh-luan-page .stat-success .stat-icon {
+  color: var(--trading-up); background: var(--trading-up-soft);
+  border: 1px solid rgba(var(--c-green-rgb), .22);
+}
+.binh-luan-page .stat-failed .stat-icon {
+  color: var(--trading-down); background: var(--trading-down-soft);
+  border: 1px solid rgba(var(--c-red-rgb), .24);
+}
+.binh-luan-page .stat-tokens .stat-icon {
+  color: var(--text-muted-strong); background: rgba(var(--c-white-rgb), .05);
+  border: 1px solid var(--border-light);
+}
+
+/* ─── Table ─────────────────────────────────────────────── */
+.binh-luan-page .table-scroll-wrap {
+  overflow-x: auto;
+  max-height: 480px;
+  overflow-y: auto;
+  position: relative;
+  border-top: 1px solid var(--border-dark);
+}
+.binh-luan-page .table-scroll-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
+.binh-luan-page .table-scroll-wrap::-webkit-scrollbar-track { background: transparent; }
+.binh-luan-page .table-scroll-wrap::-webkit-scrollbar-thumb {
+  background: var(--border-dark);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.binh-luan-page .table-scroll-wrap::-webkit-scrollbar-thumb:hover { background: var(--border-light); background-clip: padding-box; border: 2px solid transparent; }
+.binh-luan-page .table-scroll-wrap::-webkit-scrollbar-corner { background: transparent; }
+.binh-luan-page table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  color: var(--text-main);
+}
+.binh-luan-page thead { background: var(--surface-soft); }
+.binh-luan-page th {
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted-strong);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  white-space: nowrap;
+  background: var(--surface-soft);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: inset 0 -1px 0 var(--border-dark);
+  background-clip: padding-box;
+}
+.binh-luan-page td {
+  padding: 11px 14px;
+  color: var(--text-main);
+  border-bottom: 1px solid rgba(var(--c-white-rgb), .045);
+  vertical-align: middle;
+  font-size: 13px;
+}
+.binh-luan-page tbody tr {
+  transition: background-color .14s ease;
+}
+.binh-luan-page tbody tr:last-child td { border-bottom: none; }
+.binh-luan-page tbody tr:hover td { background: rgba(var(--c-fg-rgb), .025); }
+
+/* Empty state — refined */
+.binh-luan-page .empty-state {
+  text-align: center;
+  padding: 40px 24px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.binh-luan-page tbody td .empty-state { padding: 44px 24px; }
+.binh-luan-page .empty-icon {
+  margin: 0 auto 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(var(--c-white-rgb), .03);
+  border: 1px solid var(--border-dark);
+  color: var(--text-muted);
+}
+.binh-luan-page .empty-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text-strong);
+  font-size: 13px;
+  letter-spacing: -.005em;
+}
+.binh-luan-page .empty-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-width: 320px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+/* ─── Toolbar ──────────────────────────────────────────── */
+.binh-luan-page .table-toolbar {
+  display: flex;
+  gap: 6px;
+  padding: 12px 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  background: transparent;
+}
+.binh-luan-page .table-toolbar > .btn-toolbar { flex: 0 0 auto; }
+
+/* ─── Table Column Widths ─────────────────────────────── */
+.binh-luan-page .col-select { width: 40px; text-align: center; }
+.binh-luan-page .col-index  { width: 40px; }
+.binh-luan-page .col-uid    { width: 120px; }
+.binh-luan-page .col-status { width: 100px; }
+
+/* ─── Badge / Status ───────────────────────────────────── */
+.binh-luan-page .link-select-cell { width: 40px; text-align: center; }
+.binh-luan-page .link-select-checkbox {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.binh-luan-page .stt-cell { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.binh-luan-page .uid-cell {
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 12px;
+  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: -.005em;
+}
+.binh-luan-page .token-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.binh-luan-page .token-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.binh-luan-page .token-copy-btn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: rgba(var(--c-white-rgb), .03);
+  color: var(--text-muted-strong);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.binh-luan-page .token-copy-btn:hover {
+  color: var(--primary);
+  border-color: rgba(var(--c-fg-rgb), .35);
+  background: var(--primary-soft);
+}
+.binh-luan-page .status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.binh-luan-page .status-waiting {
+  background: rgba(var(--c-white-rgb), .05);
+  color: var(--text-muted-strong);
+  border: 1px solid rgba(var(--c-white-rgb), .08);
+}
+.binh-luan-page .status-ok {
+  background: rgba(var(--c-green-rgb), .10);
+  color: var(--trading-up);
+  border: 1px solid rgba(var(--c-green-rgb), .25);
+}
+.binh-luan-page .status-err {
+  background: rgba(var(--c-red-rgb), .10);
+  color: var(--trading-down);
+  border: 1px solid rgba(var(--c-red-rgb), .25);
+}
+.binh-luan-page .status-tq {
+  background: rgba(var(--c-fg-rgb), .10);
+  color: var(--primary);
+  border: 1px solid rgba(var(--c-fg-rgb), .28);
+}
+
+/* ─── History ─────────────────────────────────────────────── */
+.binh-luan-page .history-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.binh-luan-page .history-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.binh-luan-page .history-date-input {
+  width: 180px;
+  max-width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  background: var(--canvas-dark);
+  border: 1px solid var(--border-dark);
+  border-radius: 12px;
+  color: var(--text-main);
+}
+
+.binh-luan-page .history-date-input:focus {
+  border-color: rgba(var(--c-fg-rgb),.72);
+  box-shadow: 0 0 0 2px rgba(var(--c-fg-rgb),.10);
+  outline: none;
+}
+
+.binh-luan-page .history-table-wrap,
+.binh-luan-page .history-detail-wrap {
+  overflow-x: auto;
+}
+
+.binh-luan-page .history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--text-muted-strong);
+  font-size: 12px;
+}
+
+.binh-luan-page .history-meta strong {
+  color: var(--text-strong);
+  font-weight: 700;
+}
+
+.binh-luan-page .history-detail-toolbar {
+  margin-top: 16px;
+}
+
+.binh-luan-page .history-copy-row {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-dark);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.binh-luan-page .history-copy-row:hover {
+  border-color: rgba(var(--c-fg-rgb),.55);
+  background: rgba(var(--c-fg-rgb),.08);
+}
+
+.binh-luan-page .history-copy-row:disabled {
+  cursor: not-allowed;
+  color: var(--text-muted);
+  opacity: .4;
+}
+
+.binh-luan-page .history-status-running {
+  background: rgba(var(--c-fg-rgb),.10);
+  color: var(--primary);
+  border: 1px solid rgba(var(--c-fg-rgb),.28);
+}
+
+.binh-luan-page .history-status-completed {
+  background: rgba(var(--c-green-rgb),.12);
+  color: var(--trading-up);
+  border: 1px solid rgba(var(--c-green-rgb),.28);
+}
+
+.binh-luan-page .history-status-stopped,
+.binh-luan-page .history-status-failed {
+  background: rgba(var(--c-red-rgb),.12);
+  color: var(--trading-down);
+  border: 1px solid rgba(var(--c-red-rgb),.28);
+}
+
+.binh-luan-page .buy-link-inline {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.binh-luan-page .buy-link-inline:hover {
+  color: var(--primary-active);
+  text-decoration: underline;
+}
+
+/* ─── History Detail Modal — Binance design system (prefix hd- to avoid Bootstrap clash) ── */
+.hd-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 24px;
+  overflow-y: auto;
+  font-family: 'Inter', 'BinanceNova', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+.hd-modal-root.is-open {
+  display: flex;
+  animation: hd-modal-fade-in .18s ease-out;
+}
+.hd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(var(--c-bg-rgb), .72);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+.hd-modal-dialog {
+  position: relative;
+  width: min(1080px, 100%);
+  max-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  overflow: hidden;
+  animation: hd-modal-slide-in .22s cubic-bezier(.16, 1, .3, 1);
+}
+.hd-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-card);
+}
+.hd-modal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--c-fg);
+  flex-shrink: 0;
+}
+.hd-modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-fg-2);
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+.hd-modal-subtitle {
+  font-size: 13px;
+  color: var(--c-fg-muted-2);
+  font-family: 'JetBrains Mono', 'IBM Plex Sans', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+  padding-left: 12px;
+  border-left: 1px solid var(--c-border);
+  margin-left: 4px;
+}
+.hd-modal-close-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--c-fg-muted-2);
+  cursor: pointer;
+  transition: color .15s ease, background-color .15s ease;
+  padding: 0;
+}
+.hd-modal-close-btn:hover {
+  color: var(--c-fg-2);
+  background: var(--c-border);
+}
+.hd-modal-close-btn svg { width: 16px; height: 16px; }
+
+.hd-modal-body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  color: var(--c-fg-2);
+  /* Binance color tokens (also feeds inline var(--...) styles from JS templates) */
+  --text-main: var(--c-fg-2);
+  --text-strong: var(--c-fg-2);
+  --text-muted-strong: var(--c-fg-muted);
+  --text-muted: var(--c-fg-muted-2);
+  --primary: var(--c-fg);
+  --primary-active: var(--c-fg-2);
+  --trading-up: var(--c-green);
+  --trading-down: var(--c-red);
+  --border-dark: var(--c-border);
+  --border-light: var(--c-border-strong);
+  --canvas-dark: var(--c-bg);
+  --surface: var(--c-card);
+  --surface-soft: var(--c-surface-2);
+}
+
+/* Meta row — Binance stat strip */
+.hd-modal-body .history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 0;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  overflow: hidden;
+  color: var(--c-fg-muted-2);
+  font-size: 12px;
+  line-height: 1.4;
+  margin-bottom: 0;
+}
+.hd-modal-body .history-meta > span {
+  flex: 1 1 auto;
+  min-width: 140px;
+  padding: 12px 16px;
+  border-right: 1px solid var(--c-border);
+  white-space: nowrap;
+  color: var(--c-fg-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.hd-modal-body .history-meta > span:last-child { border-right: none; }
+.hd-modal-body .history-meta strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--c-fg-2);
+  font-family: 'JetBrains Mono', 'IBM Plex Sans', ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -.005em;
+}
+
+/* Toolbar row */
+.hd-modal-body .table-toolbar,
+.hd-modal-body .history-detail-toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  margin-top: 20px;
+  border-bottom: none;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.hd-modal-body .btn-toolbar {
+  height: 32px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--c-border);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--c-fg-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+  white-space: nowrap;
+}
+.hd-modal-body .btn-toolbar:hover:not(:disabled) { background: var(--c-border-strong); }
+.hd-modal-body .btn-toolbar:active:not(:disabled) { background: var(--c-border); }
+.hd-modal-body .btn-toolbar:disabled {
+  color: var(--c-fg-faint);
+  background: rgba(var(--c-white-rgb), .03);
+  cursor: not-allowed;
+}
+.hd-modal-body .btn-toolbar i { font-size: 14px; line-height: 1; }
+.hd-modal-body .btn-toolbar.danger {
+  background: rgba(var(--c-red-rgb), .10);
+  color: var(--c-red);
+}
+.hd-modal-body .btn-toolbar.danger:hover:not(:disabled) { background: rgba(var(--c-red-rgb), .18); }
+
+/* Table wrap */
+.hd-modal-body .history-detail-wrap {
+  margin-top: 16px;
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  overflow: hidden;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.hd-modal-body .history-detail-wrap table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  color: var(--c-fg-2);
+  font-family: inherit;
+}
+.hd-modal-body .history-detail-wrap thead { background: var(--c-surface-2); }
+.hd-modal-body .history-detail-wrap th {
+  background: var(--c-surface-2);
+  color: var(--c-fg-muted-2);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: .06em;
+  font-weight: 500;
+  padding: 12px 16px;
+  text-align: left;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: inset 0 -1px 0 var(--c-border);
+  background-clip: padding-box;
+}
+.hd-modal-body .history-detail-wrap td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--c-border);
+  vertical-align: middle;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.hd-modal-body .history-detail-wrap tbody tr { transition: background-color .12s ease; }
+.hd-modal-body .history-detail-wrap tbody tr:last-child td { border-bottom: none; }
+.hd-modal-body .history-detail-wrap tbody tr:hover td { background: rgba(var(--c-white-rgb), .02); }
+
+/* Cell text primitives */
+.hd-modal-body .col-select { width: 44px; text-align: center; }
+.hd-modal-body .link-select-cell { width: 44px; text-align: center; }
+.hd-modal-body .link-select-checkbox {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--c-fg);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.hd-modal-body .stt-cell {
+  color: var(--c-fg-muted-2);
+  font-size: 12px;
+  font-family: 'JetBrains Mono', 'IBM Plex Sans', ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.hd-modal-body .uid-cell {
+  color: var(--c-fg);
+  font-family: 'JetBrains Mono', 'IBM Plex Sans', ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -.005em;
+}
+.hd-modal-body .history-detail-wrap a {
+  color: var(--c-fg);
+  text-decoration: none;
+  font-family: 'JetBrains Mono', 'IBM Plex Sans', ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.hd-modal-body .history-detail-wrap a:hover {
+  color: var(--c-fg-2);
+  text-decoration: underline;
+}
+
+/* Status badge — Binance trading semantics */
+.hd-modal-body .status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  white-space: nowrap;
+  font-family: inherit;
+  border: none;
+}
+.hd-modal-body .status-badge.status-waiting {
+  color: var(--c-green);
+  background: rgba(var(--c-green-rgb), .10);
+}
+.hd-modal-body .status-badge.status-ok {
+  color: var(--c-green);
+  background: rgba(var(--c-green-rgb), .10);
+}
+.hd-modal-body .status-badge.status-err {
+  color: var(--c-red);
+  background: rgba(var(--c-red-rgb), .10);
+}
+.hd-modal-body .status-badge.status-tq {
+  color: var(--c-fg);
+  background: rgba(var(--c-fg-rgb), .10);
+}
+
+/* Row copy button */
+.hd-modal-body .history-copy-row {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--c-fg-muted-2);
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+  padding: 0;
+}
+.hd-modal-body .history-copy-row:hover:not(:disabled) {
+  background: rgba(var(--c-fg-rgb), .10);
+  color: var(--c-fg);
+}
+.hd-modal-body .history-copy-row:disabled {
+  color: var(--c-border-strong);
+  cursor: not-allowed;
+}
+.hd-modal-body .history-copy-row i { font-size: 14px; line-height: 1; }
+
+/* Empty state inside modal */
+.hd-modal-body .empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--c-fg-muted-2);
+}
+.hd-modal-body .empty-title {
+  color: var(--c-fg-2);
+  font-weight: 600;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.hd-modal-body .empty-desc {
+  font-size: 12px;
+  color: var(--c-fg-muted-2);
+  max-width: 320px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+/* Scrollbar inside modal */
+.hd-modal-body,
+.hd-modal-body .history-detail-wrap {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-border) transparent;
+}
+.hd-modal-body::-webkit-scrollbar,
+.hd-modal-body .history-detail-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
+.hd-modal-body::-webkit-scrollbar-track,
+.hd-modal-body .history-detail-wrap::-webkit-scrollbar-track { background: transparent; }
+.hd-modal-body::-webkit-scrollbar-thumb,
+.hd-modal-body .history-detail-wrap::-webkit-scrollbar-thumb {
+  background: var(--c-border);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.hd-modal-body::-webkit-scrollbar-thumb:hover,
+.hd-modal-body .history-detail-wrap::-webkit-scrollbar-thumb:hover { background: var(--c-border-strong); background-clip: padding-box; border: 2px solid transparent; }
+
+body.bl-modal-open { overflow: hidden; }
+
+@keyframes hd-modal-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes hd-modal-slide-in {
+  from { opacity: 0; transform: translateY(-8px) scale(.985); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+@media (max-width: 768px) {
+  .hd-modal-body .history-meta > span { flex: 1 1 50%; min-width: 0; border-right: none; border-bottom: 1px solid var(--c-border); }
+  .hd-modal-body .history-meta > span:nth-last-child(-n+2) { border-bottom: none; }
+}
+@media (max-width: 640px) {
+  .hd-modal-root { padding: 12px; }
+  .hd-modal-dialog { max-height: calc(100vh - 24px); border-radius: 10px; }
+  .hd-modal-head { padding: 14px 16px; }
+  .hd-modal-body { padding: 16px; }
+  .hd-modal-subtitle { max-width: 160px; padding-left: 8px; }
+  .hd-modal-body .history-meta > span { flex: 1 1 100%; border-right: none; border-bottom: 1px solid var(--c-border); }
+  .hd-modal-body .history-meta > span:last-child { border-bottom: none; }
+}
+
+/* ─── Scrollbar global ────────────────────────────────────── */
+.binh-luan-page * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-dark) transparent;
+}
+
+/* ─── Layout v2: header proxy nhiều toggle ───────────────── */
+.binh-luan-page .field-head-proxy {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: linear-gradient(135deg, var(--surface-soft), rgba(var(--c-fg-rgb), .045));
+  border-color: rgba(var(--c-white-rgb), .11);
+}
+.binh-luan-page .field-head-proxy > .field-title-main {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 6px;
+}
+.binh-luan-page .field-head-proxy .field-title-text {
+  font-size: 11.5px;
+  letter-spacing: .095em;
+}
+.binh-luan-page .field-head-proxy .field-title-text::before {
+  width: 4px;
+  height: 20px;
+  border-radius: 4px;
+  box-shadow: 0 0 12px rgba(var(--c-fg-rgb), .5);
+}
+.binh-luan-page .field-head-actions-wrap {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  background: rgba(var(--c-bg-rgb), .22);
+  border: 1px solid rgba(var(--c-white-rgb), .06);
+  border-radius: 10px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.binh-luan-page .field-head-actions-wrap::-webkit-scrollbar { display: none; }
+.binh-luan-page .field-head-actions-wrap > * { flex: 0 0 auto; }
+/* Căn phải khi đủ chỗ, nhưng không tràn đè lên tiêu đề khi thiếu chỗ */
+.binh-luan-page .field-head-actions-wrap > :first-child { margin-left: auto; }
+.binh-luan-page .field-head-proxy .buy-link-inline,
+.binh-luan-page .field-head-proxy .field-head-toggle {
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  white-space: nowrap;
+  transition: background-color .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease);
+}
+.binh-luan-page .field-head-proxy .buy-link-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: rgba(var(--c-fg-rgb), .2);
+  white-space: nowrap;
+}
+.binh-luan-page .field-head-proxy .buy-link-inline::before {
+  content: '↗';
+  font-size: 14px;
+  line-height: 1;
+}
+.binh-luan-page .field-head-proxy .buy-link-inline:hover {
+  background: var(--primary-soft-strong);
+  border-color: rgba(var(--c-fg-rgb), .38);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+.binh-luan-page .field-head-proxy .field-head-toggle {
+  gap: 7px;
+  background: rgba(var(--c-bg-rgb), .3);
+  border-color: rgba(var(--c-white-rgb), .08);
+}
+.binh-luan-page .field-head-proxy .field-head-toggle:hover {
+  background: rgba(var(--c-white-rgb), .06);
+  border-color: var(--border-light);
+}
+.binh-luan-page .field-head-proxy .field-head-toggle:has(.toggle-input:checked) {
+  background: var(--primary-soft);
+  border-color: rgba(var(--c-fg-rgb), .3);
+}
+.binh-luan-page .field-head-proxy .field-head-toggle:has(.toggle-input:checked) .toggle-label {
+  color: var(--text-strong);
+}
+.binh-luan-page .field-head-proxy .toggle-label {
+  font-size: 11.5px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.binh-luan-page .field-head-proxy .toggle-track {
+  width: 32px;
+  height: 18px;
+}
+.binh-luan-page .field-head-proxy .toggle-track::after {
+  width: 12px;
+  height: 12px;
+  top: 2px;
+  left: 2px;
+}
+.binh-luan-page .field-head-proxy .toggle-input:checked + .toggle-track::after {
+  transform: translateX(14px);
+}
+
+/* ─── Layout v2: nội dung 2 cột ──────────────────────────── */
+.binh-luan-page .config-content-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  margin-bottom: var(--space-md);
+}
+.binh-luan-page .config-content-row > .form-group { margin-bottom: 0; min-width: 0; }
+.binh-luan-page .config-content-row textarea { max-height: 120px; }
+.binh-luan-page .config-content-toggles {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.binh-luan-page .config-content-toggles .field-hint { margin-top: 0; }
+
+/* ─── Layout v2: ảnh input trái / preview phải ───────────── */
+.binh-luan-page .image-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 12px;
+  align-items: start;
+}
+.binh-luan-page .image-box-fields { min-width: 0; }
+.binh-luan-page .image-box-fields > input[type="text"] { width: 100%; box-sizing: border-box; }
+.binh-luan-page .image-box .image-preview-box {
+  margin-top: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.binh-luan-page .image-box .image-preview-box img { max-height: 132px; }
+
+/* ─── Layout v2: giới hạn chiều cao textarea & bảng ──────── */
+.binh-luan-page #tokens { max-height: 150px; }
+.binh-luan-page #postIds,
+.binh-luan-page #proxyKeys { max-height: 110px; }
+.binh-luan-page #tokenTable,
+.binh-luan-page #rejectedTokenTable { font-size: 12px; }
+.binh-luan-page .table-scroll-wrap:has(#tokenTable),
+.binh-luan-page .table-scroll-wrap:has(#rejectedTokenTable) {
+  max-height: 320px;
+}
+
+/* ─── Responsive ────────────────────────────────────────── */
+@media (max-width: 1200px) {
+  .binh-luan-page .dashboard-grid { grid-template-columns: 1fr; }
+  .binh-luan-page .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 768px) {
+  .binh-luan-page .dashboard { padding: 0 0 32px; }
+  .binh-luan-page .dashboard-shell { width: min(calc(100% - 32px), 1380px); }
+  .binh-luan-page .mini-range-combo { grid-template-columns: 1fr; }
+  .binh-luan-page .range-combo-divider { display: none; }
+  .binh-luan-page .range-input-card:first-of-type { border-radius: 13px 13px 0 0; }
+  .binh-luan-page .range-input-card:last-of-type { border-radius: 0 0 13px 13px; }
+  .binh-luan-page .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .binh-luan-page .field-head-modern { flex-wrap: wrap; }
+  .binh-luan-page .field-head-proxy { flex-wrap: wrap; }
+  .binh-luan-page .field-head-proxy > .field-title-main { flex-basis: 100%; }
+  .binh-luan-page .field-head-proxy .field-head-actions-wrap { justify-content: flex-start; width: 100%; }
+  .binh-luan-page .config-content-row { grid-template-columns: 1fr; }
+  .binh-luan-page .image-box { grid-template-columns: 1fr; }
+  .binh-luan-page .image-box .image-preview-box { max-width: 220px; }
+}
+@media (max-width: 576px) {
+  /* ACCESS_TOKEN header mobile — stacked layout */
+  .binh-luan-page .form-group > .field-head-modern {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+  .binh-luan-page .form-group > .field-head-modern .field-title-main {
+    width: 100%;
+  }
+  .binh-luan-page .form-group > .field-head-modern .field-head-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .binh-luan-page .form-group > .field-head-modern .token-concurrency-control {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+  .binh-luan-page .form-group > .field-head-modern .field-count-chip {
+    flex: 0 0 auto;
+    min-width: max-content;
+  }
+}
+@media (max-width: 420px) {
+  .binh-luan-page .dashboard-shell { width: min(calc(100% - 24px), 1380px); }
+  .binh-luan-page .stats-grid { grid-template-columns: 1fr; }
+}
+.image-toggle-group {
+  margin-top: 18px;
+}
+.image-toggle-wrap {
+  margin: 0;
+  width: fit-content;
+  min-height: 40px;
+  padding: 9px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--canvas-dark, var(--c-bg));
+  border: 1px solid var(--border-dark, var(--c-border));
+  border-radius: 12px;
+  box-sizing: border-box;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+.image-toggle-wrap:hover {
+  border-color: var(--border-light, var(--c-border-strong));
+}
+.image-toggle-wrap:focus-within {
+  border-color: var(--primary, var(--c-fg));
+  box-shadow: 0 0 0 2px rgba(var(--c-fg-rgb), .12);
+}
+.image-toggle-wrap.is-checked {
+  border-color: rgba(var(--c-fg-rgb), .35);
+  background: rgba(var(--c-fg-rgb), .045);
+}
+.image-toggle-wrap .toggle-label {
+  margin: 0;
+  color: var(--text-main, var(--c-fg-2));
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+}
+@media (max-width: 640px) {
+  .image-toggle-group { margin-top: 16px; }
+  .image-toggle-wrap { width: 100%; justify-content: flex-start; border-radius: 12px; }
+
+  .binh-luan-page .mini-range-combo { grid-template-columns: 1fr; }
+  .binh-luan-page .range-combo-divider { display: none; }
+  .binh-luan-page .range-input-card:first-of-type { border-radius: 13px 13px 0 0; }
+  .binh-luan-page .range-input-card:last-of-type { border-radius: 0 0 13px 13px; }
+  .binh-luan-page .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .binh-luan-page .field-head-modern { flex-wrap: wrap; }
+}
+
+/* ─── Toast ────────────────────────────────────────────────── */
+#blToastContainer {
+  position: fixed;
+  top: calc(72px + 12px);
+  right: 20px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.bl-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  min-width: 220px;
+  max-width: 320px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  animation: blToastIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  border: 1px solid;
+}
+
+.bl-toast.is-leaving {
+  animation: blToastOut 0.22s ease forwards;
+}
+
+@keyframes blToastIn {
+  from { opacity: 0; transform: translateX(24px) scale(0.92); }
+  to   { opacity: 1; transform: translateX(0)    scale(1); }
+}
+
+@keyframes blToastOut {
+  from { opacity: 1; transform: translateX(0)    scale(1); }
+  to   { opacity: 0; transform: translateX(24px) scale(0.92); }
+}
+
+.bl-toast-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bl-toast-success {
+  background: rgba(var(--c-green-rgb), 0.14);
+  border-color: rgba(var(--c-green-rgb), 0.32);
+  color: var(--c-green);
+}
+.bl-toast-warning {
+  background: rgba(38, 29, 14, 0.96);
+  border-color: rgba(245, 166, 35, 0.55);
+  color: #fde68a;
+}
+.bl-toast-confirm {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  max-width: 390px;
+  padding: 12px 14px;
+}
+.bl-toast-confirm-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.bl-toast-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.bl-toast-btn {
+  border: 1px solid rgba(var(--c-white-rgb), 0.16);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgba(var(--c-white-rgb), 0.08);
+  color: #e5e7eb;
+}
+.bl-toast-btn:hover { background: rgba(var(--c-white-rgb), 0.14); }
+.bl-toast-btn-accept {
+  background: #f5a623;
+  border-color: #f5a623;
+  color: #111318;
+}
+.bl-toast-btn-accept:hover { background: #fbbf24; border-color: #fbbf24; }
+.bl-toast-error {
+  background: rgba(var(--c-red-rgb), 0.14);
+  border-color: rgba(var(--c-red-rgb), 0.32);
+  color: var(--c-red);
+}
+
+/* ─── Binance Dark History Table ─────────────────────────── */
+/* Scoped to .history-table-card so it only affects the history section */
+.history-table-card {
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+}
+
+.history-table-card .card-body {
+  padding: 0;
+}
+
+.history-table-card .history-table-wrap {
+  background: var(--c-bg);
+  border-radius: 12px;
+  overflow: auto;
+  border: 1px solid var(--c-border);
+  margin: 0;
+  border-radius: 0;
+}
+
+.history-table-card .history-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  background: var(--c-bg);
+  color: var(--c-fg-2);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.history-table-card .history-table thead {
+  background: var(--c-card);
+}
+
+.history-table-card .history-table thead th {
+  padding: 12px 14px;
+  color: var(--c-fg-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--c-border);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--c-card);
+  box-shadow: 0 1px 0 var(--c-border);
+  text-align: left;
+}
+
+.history-table-card .history-table tbody td {
+  padding: 11px 14px;
+  color: var(--c-fg-2);
+  font-size: 13px;
+  border-top: 1px solid var(--c-border);
+  vertical-align: middle;
+  background: var(--c-bg);
+}
+
+.history-table-card .history-table tbody tr:first-child td {
+  border-top: none;
+}
+
+.history-table-card .history-table tbody tr:hover td {
+  background: var(--c-surface-2);
+}
+
+.history-table-card .history-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Status badges */
+.history-table-card .status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  border: 1px solid transparent;
+}
+
+.history-table-card .history-status-running {
+  color: var(--c-fg);
+  background: rgba(var(--c-fg-rgb), 0.1);
+  border-color: rgba(var(--c-fg-rgb), 0.2);
+}
+
+.history-table-card .history-status-completed {
+  color: var(--c-green);
+  background: rgba(var(--c-green-rgb), 0.1);
+  border-color: rgba(var(--c-green-rgb), 0.2);
+}
+
+.history-table-card .history-status-stopped,
+.history-table-card .history-status-failed {
+  color: var(--c-red);
+  background: rgba(var(--c-red-rgb), 0.1);
+  border-color: rgba(var(--c-red-rgb), 0.2);
+}
+
+/* Binance pill badges — override Bootstrap badge defaults */
+.history-table-card .badge-soft-warning {
+  color: var(--c-fg);
+  background: rgba(var(--c-fg-rgb), 0.1);
+  border: 1px solid rgba(var(--c-fg-rgb), 0.2);
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.history-table-card .badge-soft-success {
+  color: var(--c-green);
+  background: rgba(var(--c-green-rgb), 0.1);
+  border: 1px solid rgba(var(--c-green-rgb), 0.2);
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.history-table-card .badge-soft-danger {
+  color: var(--c-red);
+  background: rgba(var(--c-red-rgb), 0.1);
+  border: 1px solid rgba(var(--c-red-rgb), 0.2);
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Xem button — Binance solid yellow */
+.history-table-card .btn-reset {
+  height: 30px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-fg);
+  color: var(--c-surface);
+  border: none;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.history-table-card .btn-reset:hover {
+  background: var(--c-fg-2);
+  transform: translateY(-1px);
+}
+
+.history-table-card .btn-stop-session {
+  height: 30px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ef4444;
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+  white-space: nowrap;
+  line-height: 1;
+  margin-left: 6px;
+}
+
+.history-table-card .btn-stop-session:hover:not(:disabled) {
+  background: #dc2626;
+  transform: translateY(-1px);
+}
+
+.history-table-card .btn-stop-session:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+/* Completed status text — green Binance */
+.history-table-card .status-text-completed {
+  color: var(--c-green);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* Numeric columns aligned */
+.history-table-card .stt-cell {
+  text-align: center;
+  color: var(--c-fg-muted-2);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Success / Failed columns — Binance colors */
+.history-table-card .success-cell {
+  color: var(--c-green);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-table-card .failed-cell {
+  color: var(--c-red);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Empty / loading states */
+.history-table-card .empty-state {
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--c-fg-muted-2);
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--c-bg);
+}
+
+.history-table-card .empty-title {
+  font-weight: 700;
+  color: var(--c-fg-muted);
+  margin-bottom: 4px;
+}
+
+.history-table-card .empty-desc {
+  font-size: 12px;
+  color: var(--c-fg-muted-2);
+}
+
+/* Mobile scroll */
+@media (max-width: 576px) {
+  .history-table-card {
+    border-radius: 8px;
+  }
+  .history-table-card .history-table {
+    min-width: 860px;
+  }
+}
+</style>
+
+<div class="binh-luan-page">
+  <main class="dashboard">
+    <div class="dashboard-shell">
+
+      <div class="page-header">
+        <div class="page-header-main">
+          <div class="page-header-copy">
+            <div class="page-title">Auto Bình Luận</div>
+            <div class="page-subtitle" id="subtitleIp">Tool tự động bình luận by devnguyen_mmo.</div>
+          </div>
+
+          <div class="page-tabs" role="tablist" aria-label="Chế độ hiển thị">
+            <button type="button" class="page-tab-btn active" id="tabLiveBtn" data-tab-target="live">Live</button>
+            <button type="button" class="page-tab-btn" id="tabHistoryBtn" data-tab-target="history">Lịch sử</button>
+          </div>
+
+          <a href="/tools/" class="back-link">
+            <i class="bi bi-arrow-left"></i>
+            Quay lại Tools
+          </a>
+        </div>
+      </div>
+
+      <section id="tabLivePanel" class="page-tab-panel">
+      <div class="dashboard-grid">
+
+        <!-- ── Left Panel ── -->
+        <aside class="left-panel">
+
+          <!-- Card: Cấu hình chiến dịch -->
+          <div class="card">
+            <div class="card-header">
+              <span class="dot"></span>
+              <span class="card-title">Cấu hình</span>
+              <span class="card-subtitle">Thiết lập token, nội dung và thời gian chạy</span>
+            </div>
+            <div class="card-body">
+              <form id="formCmt" autocomplete="off">
+
+                <!-- Token -->
+                <div class="form-group">
+                  <div class="field-head-modern">
+                    <label for="tokens" class="field-title-main">
+                      <span class="field-title-text">ACCESS_TOKEN:</span>
+                    </label>
+                    <div class="field-head-actions">
+                      <label class="token-concurrency-control" for="tokenConcurrency">
+                        <span class="token-concurrency-label">Chạy cùng lúc</span>
+                        <input type="number" id="tokenConcurrency" class="token-concurrency-input no-stepper"
+                          min="1" max="{{ token_concurrency_limit }}"
+                          inputmode="numeric" value="{{ cfg.get('token_concurrency', '') }}">
+                      </label>
+                      <span id="tokenCountLabel" class="field-count-chip">0 token</span>
+                    </div>
+                  </div>
+                  <textarea id="tokens" class="mono" rows="6" placeholder="EAAAA...">{{ cfg.get('tokens', '') }}</textarea>
+                  <div class="field-hint warn">Dữ liệu nhạy cảm — chỉ dùng trên thiết bị tin cậy.</div>
+                </div>
+
+                <!-- Post ID -->
+                <div class="form-group">
+                  <div class="post-id-head post-id-head-inline">
+                    <div class="post-id-control">
+                      <div class="post-id-meta">
+                        <label for="postIds" class="post-id-title">
+                          <span class="post-id-title-text">POST_ID:</span>
+                        </label>
+
+                        <div class="field-head-actions">
+                          <span id="postIdCountLabel" class="field-count-chip">0 post</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <input type="hidden" id="postUseLimit" value="{{ cfg.get('post_use_limit', '') }}">
+
+                    <div class="post-use-combo mini-range-combo">
+                      <span class="post-id-label post-use-combo-label">Số lần dùng/post</span>
+                      <label class="range-input-card">
+                        <span class="range-input-label">Từ</span>
+                        <input
+                          type="number"
+                          id="postUseLimitMin"
+                          class="range-combo-input post-use-limit-input no-stepper"
+                          value="{{ (cfg.get('post_use_limit', '').split('-', 1)[0] if cfg.get('post_use_limit', '') else '') }}"
+                          min="1"
+                          inputmode="numeric"
+                        >
+                      </label>
+
+                      <span class="range-combo-divider"></span>
+
+                      <label class="range-input-card">
+                        <span class="range-input-label">Đến</span>
+                        <input
+                          type="number"
+                          id="postUseLimitMax"
+                          class="range-combo-input post-use-limit-input no-stepper"
+                          value="{{ (cfg.get('post_use_limit', '').split('-', 1)[1] if '-' in cfg.get('post_use_limit', '') else '') }}"
+                          min="1"
+                          inputmode="numeric"
+                        >
+                      </label>
+                    </div>
+                  </div>
+
+                  <textarea id="postIds" class="mono" rows="4" placeholder="Mỗi post ID một dòng...">{{ cfg.get('post_ids', cfg.get('post_id', '')) }}</textarea>
+                  <div class="field-hint">Nhập danh sách post ID, mỗi dòng một ID <a href="/products/7">Mua tại đây</a>.</div>
+                </div>
+
+                <!-- Proxy -->
+                <div class="form-group">
+                  <div class="field-head-modern field-head-proxy">
+                    <label for="proxyKeys" class="field-title-main">
+                      <span class="field-title-text" id="proxyKeysTitle">KIOTPROXY KEYS:</span>
+                    </label>
+                    <div class="field-head-actions field-head-actions-wrap">
+                      <span id="proxyCountLabel" class="field-count-chip">0 key</span>
+                      <a href="https://app.kiotproxy.com/register?ref=VAK0MBYOFT" class="buy-link-inline" id="proxyBuyLink" target="_blank" rel="noopener noreferrer">Mua tại đây</a>
+                      <label class="toggle-wrap field-head-toggle" for="useProxy">
+                        <input type="checkbox" class="toggle-input" id="useProxy" {% if cfg.get('use_proxy', False) %}checked{% endif %}>
+                        <span class="toggle-track"></span>
+                        <span class="toggle-label">Dùng proxy</span>
+                      </label>
+                      <label class="toggle-wrap field-head-toggle" for="useStaticProxy">
+                        <input type="checkbox" class="toggle-input" id="useStaticProxy" {% if cfg.get('proxy_mode') == 'static' %}checked{% endif %}>
+                        <span class="toggle-track"></span>
+                        <span class="toggle-label">ip:port:user:pass</span>
+                      </label>
+                    </div>
+                  </div>
+                  <textarea id="proxyKeys" class="mono" rows="4" placeholder="Mỗi key một dòng...">{{ cfg.get('kiotproxy_keys', cfg.get('kiotproxy_key', '')) }}</textarea>
+                  <div class="field-hint" id="proxyKeysHint">Nhập danh sách key KiotProxy, mỗi dòng một key. Region giữ mặc định random.</div>
+                </div>
+
+                <!-- Nội dung cố định + ngẫu nhiên -->
+                <div class="config-content-row">
+                  <div class="form-group">
+                    <div class="field-head-modern">
+                      <label for="fixed" class="field-title-main">
+                        <span class="field-title-text">NỘI DUNG CỐ ĐỊNH:</span>
+                      </label>
+                    </div>
+                    <textarea id="fixed" rows="3" placeholder="Nội dung comment chính...">{{ cfg.get('comment_fixed', '') }}</textarea>
+                  </div>
+
+                  <div class="form-group">
+                    <div class="field-head-modern">
+                      <label for="random" class="field-title-main">
+                        <span class="field-title-text">NỘI DUNG NGẪU NHIÊN:</span>
+                      </label>
+                    </div>
+                    <textarea id="random" rows="3" placeholder="Mỗi dòng một lựa chọn kết hợp với nội dung cố định...">{{ cfg.get('comment_random', '') }}</textarea>
+                  </div>
+
+                  <div class="config-content-toggles">
+                    <label class="toggle-wrap field-head-toggle" for="randomMode">
+                      <input type="checkbox" class="toggle-input" id="randomMode" {% if cfg.get('random_mode', 'line') == 'pipe' %}checked{% endif %}>
+                      <span class="toggle-track"></span>
+                      <span class="toggle-label" id="randomModeLabel">Mỗi dòng</span>
+                    </label>
+                    <label class="toggle-wrap field-head-toggle comment-order-toggle" for="randomFirst">
+                      <input type="checkbox" class="toggle-input" id="randomFirst" {% if cfg.get('random_first') %}checked{% endif %}>
+                      <span class="toggle-track"></span>
+                      <span class="toggle-label">Ngẫu nhiên đứng trước</span>
+                    </label>
+                    <div class="field-hint" id="commentOrderHint">Mỗi dòng một option. Nội dung = Cố định + Ngẫu nhiên.</div>
+                  </div>
+                </div>
+
+                <!-- Số lượng & Delay -->
+                <div class="config-range-row">
+                  <div class="form-group">
+                    <div class="field-head-modern">
+                      <span class="field-title-main"><span class="field-title-text">SỐ LƯỢNG / TOKEN:</span></span>
+                    </div>
+                    <div class="mini-range-combo">
+                      <label class="range-input-card">
+                        <span class="range-input-label">Từ</span>
+                        <input type="text" id="countMin" class="range-combo-input" value="{{ count_range[0] }}" placeholder="Từ">
+                      </label>
+                      <span class="range-combo-divider"></span>
+                      <label class="range-input-card">
+                        <span class="range-input-label">Đến</span>
+                        <input type="text" id="countMax" class="range-combo-input" value="{{ count_range[1] if count_range|length > 1 else count_range[0] }}" placeholder="Đến">
+                      </label>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <div class="field-head-modern">
+                      <span class="field-title-main"><span class="field-title-text">DELAY (giây):</span></span>
+                    </div>
+                    <div class="mini-range-combo">
+                      <label class="range-input-card">
+                        <span class="range-input-label">Từ</span>
+                        <input type="text" id="delayMin" class="range-combo-input" value="{{ delay_range[0] }}" min="15" placeholder="Từ">
+                      </label>
+                      <span class="range-combo-divider"></span>
+                      <label class="range-input-card">
+                        <span class="range-input-label">Đến</span>
+                        <input type="text" id="delayMax" class="range-combo-input" value="{{ delay_range[1] if delay_range|length > 1 else delay_range[0] }}" min="15" placeholder="Đến">
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Ảnh -->
+                <div class="form-group image-toggle-group">
+                  <label class="toggle-wrap image-toggle-wrap">
+                    <input type="checkbox" class="toggle-input" id="useImage" {% if cfg.get('use_image') %}checked{% endif %}>
+                    <span class="toggle-track"></span>
+                    <span class="toggle-label">Gửi kèm ảnh</span>
+                  </label>
+                  <div class="image-controls" id="imageControls">
+                    <div class="image-box">
+                      <div class="image-box-fields">
+                        <input type="file" id="imageFile" accept="image/*">
+                        <input type="text" id="imagePath" value="{{ cfg.get('image_path', '') }}" placeholder="Dán URL ảnh từ Google (https://...)">
+                        <div class="field-hint" id="imageUploadHint">Chọn file hoặc dán URL ảnh hợp lệ trước khi bắt đầu.</div>
+                      </div>
+                      <div class="image-preview-box" id="imagePreviewBox">
+                        <img id="imagePreview" src="" alt="Preview ảnh">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary-yellow" id="btnStart">&#9654; Bắt đầu</button>
+                  <button type="button" class="btn btn-reset" id="btnCheckTokens">Kiểm tra token</button>
+                  <button type="button" class="btn btn-danger-dark" id="btnStop">&#9632; Dừng lại</button>
+                  <button type="button" class="btn btn-reset" id="btnReset">&#8635; Reset</button>
+                  <button type="button" class="btn btn-reset" id="btnSaveConfig">Lưu cấu hình</button>
+                </div>
+
+              </form>
+            </div>
+          </div>
+
+        </aside>
+
+        <!-- ── Right Panel ── -->
+        <section class="right-panel">
+
+          <!-- Stats Grid -->
+          <div class="stats-grid">
+            <div class="stat-card stat-total">
+              <span class="stat-icon">&#931;</span>
+              <span class="stat-label">Tổng CMT</span>
+              <strong class="stat-value" id="statTotal">0</strong>
+            </div>
+            <div class="stat-card stat-success">
+              <span class="stat-icon">&#10003;</span>
+              <span class="stat-label">Thành công</span>
+              <strong class="stat-value" id="statSuccess">0</strong>
+            </div>
+            <div class="stat-card stat-failed">
+              <span class="stat-icon">!</span>
+              <span class="stat-label">Thất bại</span>
+              <strong class="stat-value" id="statFailed">0</strong>
+            </div>
+            <div class="stat-card stat-tokens">
+              <span class="stat-icon">&#9679;</span>
+              <span class="stat-label">Token hợp lệ</span>
+              <strong class="stat-value" id="statTokens">0</strong>
+            </div>
+          </div>
+
+          <!-- Card: Danh sách URL Comment -->
+          <div class="card">
+            <div class="card-header">
+              <span class="dot"></span>
+              <span class="card-title">Danh sách URL Comment</span>
+              <span class="card-subtitle"><span id="linkCount">0</span> links</span>
+            </div>
+            <div class="card-body">
+              <div class="table-toolbar">
+                <button type="button" class="btn-toolbar" id="btnOpenSelected">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  Mở link
+                </button>
+                <button type="button" class="btn-toolbar" id="btnCopySelected">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  Copy URL
+                </button>
+                <button type="button" class="btn-toolbar" id="btnCopyAll">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  Copy tất cả
+                </button>
+                <button type="button" class="btn-toolbar" id="btnSelectSuccessLinks">Chọn URL thành công</button>
+                <button type="button" class="btn-toolbar danger" id="btnClearLinks">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                  Xóa bảng
+                </button>
+              </div>
+              <div class="table-scroll-wrap">
+                <table id="linkTable">
+                  <thead>
+                    <tr>
+                      <th class="col-select">
+                        <input type="checkbox" id="selectAllLinks" class="link-select-checkbox" aria-label="Chọn tất cả">
+                      </th>
+                      <th class="col-index">#</th>
+                      <th class="col-uid">UID</th>
+                      <th>Nội dung</th>
+                      <th>URL Comment</th>
+                      <th class="col-status">Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody id="linkTableBody">
+                    <tr>
+                      <td colspan="6">
+                        <div class="empty-state">
+                          <div class="empty-icon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b8b94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                          </div>
+                          <div class="empty-title">Chưa có comment nào</div>
+                          <div class="empty-desc">URL sẽ xuất hiện tại đây sau khi tiến trình chạy.</div>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Trạng thái Token -->
+          <div class="card">
+            <div class="card-header">
+              <span class="dot"></span>
+              <span class="card-title">Trạng thái Token</span>
+            </div>
+            <div class="card-body" style="padding:0">
+              <div class="table-toolbar" style="padding:12px 12px 0;">
+                <button type="button" class="btn-toolbar" id="btnCopySelectedUids">Copy UID</button>
+                <button type="button" class="btn-toolbar" id="btnCopySelectedTokens">Copy Token</button>
+              </div>
+              <div class="table-scroll-wrap">
+                <table id="tokenTable">
+                  <thead>
+                    <tr>
+                      <th class="col-select"><input type="checkbox" id="selectAllTokens" class="link-select-checkbox" aria-label="Chọn tất cả token"></th>
+                      <th>STT</th>
+                      <th>UID</th>
+                      <th>Proxy</th>
+                      <th>Số post_id</th>
+                      <th>Hiệu suất</th>
+                      <th>Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tokenTableBody">
+                    <tr>
+                      <td colspan="7">
+                        <div class="empty-state">
+                          <div class="empty-icon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b8b94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                          </div>
+                          <div class="empty-title">Chưa có token nào được xác minh</div>
+                          <div class="empty-desc">Nhấn Bắt đầu để hệ thống kiểm tra và cập nhật trạng thái.</div>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="rejectedTokenCard" style="display:none;">
+            <div class="card-header">
+              <span class="dot"></span>
+              <span class="card-title">Token lỗi</span>
+              <span class="card-subtitle"><span id="rejectedTokenCount">0</span> token</span>
+              <button type="button" class="btn-toolbar" id="btnCopyAllRejectedTokens">Copy All Token</button>
+            </div>
+            <div class="card-body" style="padding:0">
+              <div class="table-scroll-wrap">
+                <table id="rejectedTokenTable">
+                  <thead>
+                    <tr>
+                      <th>STT</th>
+                      <th>UID</th>
+                      <th>Token</th>
+                      <th>Lý do</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rejectedTokenTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </div>
+      </section>
+
+      <section id="tabHistoryPanel" class="page-tab-panel" hidden>
+        <div class="history-layout">
+          <div class="card">
+            <div class="card-header">
+              <span class="dot"></span>
+              <span class="card-title">Lịch sử chạy</span>
+              <span class="card-subtitle">Lưu cả phiên đang chạy và đã hoàn tất</span>
+            </div>
+            <div class="card-body">
+              <div class="history-filter-row">
+                <input type="date" id="historyFromDate" class="history-date-input">
+                <input type="date" id="historyToDate" class="history-date-input">
+                <button type="button" class="btn btn-secondary-dark" id="btnHistoryFilter">Lọc</button>
+                <button type="button" class="btn btn-reset" id="btnHistoryRefresh">Tải lại</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card history-table-card">
+            <div class="card-header">
+              <span class="dot"></span>
+              <span class="card-title">Danh sách phiên</span>
+              <span class="card-subtitle"><span id="historySessionCount">0</span> phiên</span>
+            </div>
+            <div class="card-body" style="padding:0">
+              <div class="history-table-wrap">
+                <table class="history-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Session</th>
+                      <th>Trạng thái</th>
+                      <th>Token</th>
+                      <th>Post ID</th>
+                      <th>Thành công</th>
+                      <th>Thất bại</th>
+                      <th>Tổng</th>
+                      <th>Bắt đầu</th>
+                      <th>Kết thúc</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyTableBody">
+                    <tr>
+                      <td colspan="11">
+                        <div class="empty-state">
+                          <div class="empty-title">Chưa có lịch sử</div>
+                          <div class="empty-desc">Các phiên chạy sẽ được lưu tại đây sau khi bắt đầu.</div>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div class="hd-modal-root" id="randomModeHelpModal" role="dialog" aria-modal="true" aria-labelledby="randomModeHelpTitle" aria-hidden="true">
+  <div class="hd-modal-backdrop" data-close-random-help></div>
+  <div class="hd-modal-dialog" role="document">
+    <div class="hd-modal-head">
+      <span class="hd-modal-dot"></span>
+      <span class="hd-modal-title" id="randomModeHelpTitle">Hướng dẫn nội dung ngẫu nhiên</span>
+      <span class="hd-modal-subtitle" id="randomModeHelpSubtitle"></span>
+      <button type="button" class="hd-modal-close-btn" data-close-random-help aria-label="Đóng">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="hd-modal-body" id="randomModeHelpBody"></div>
+  </div>
+</div>
+
+<div class="hd-modal-root" id="historyDetailModal" role="dialog" aria-modal="true" aria-labelledby="historyDetailModalTitle" aria-hidden="true">
+  <div class="hd-modal-backdrop" data-close-modal></div>
+  <div class="hd-modal-dialog" role="document">
+    <div class="hd-modal-head">
+      <span class="hd-modal-dot"></span>
+      <span class="hd-modal-title" id="historyDetailModalTitle">Chi tiết phiên</span>
+      <span class="hd-modal-subtitle" id="historyDetailTitle">Chưa chọn phiên</span>
+      <button type="button" class="hd-modal-close-btn" data-close-modal aria-label="Đóng">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="hd-modal-body">
+      <div class="history-meta" id="historyRunMeta">
+        <span>Chọn một phiên để xem chi tiết.</span>
+      </div>
+      <div class="table-toolbar history-detail-toolbar">
+        <button type="button" class="btn-toolbar" id="btnHistoryCopySelected" disabled>
+          <i class="bi bi-copy"></i> Sao chép URL đã chọn
+        </button>
+        <button type="button" class="btn-toolbar" id="btnHistoryCopyAll" disabled>
+          <i class="bi bi-clipboard-check"></i> Sao chép tất cả URL
+        </button>
+      </div>
+      <div class="history-detail-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-select"><input type="checkbox" id="historyDetailSelectAll" class="link-select-checkbox" aria-label="Chọn tất cả URL trong phiên" disabled></th>
+              <th>#</th>
+              <th>UID</th>
+              <th>Nội dung</th>
+              <th>URL</th>
+              <th>Trạng thái</th>
+              <th>Thời gian</th>
+              <th aria-label="Sao chép URL"></th>
+            </tr>
+          </thead>
+          <tbody id="historyDetailBody">
+            <tr>
+              <td colspan="8">
+                <div class="empty-state">
+                  <div class="empty-title">Chưa có dữ liệu chi tiết</div>
+                  <div class="empty-desc">Bấm "Xem" ở một phiên để tải log comment.</div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canUseTools = {{ can_use_tools|tojson }};
+const toolsAccessMessage = {{ tools_access_message|tojson }};
+const toolsRequiresLogin = {{ tools_requires_login|tojson }};
+const toolsLoginUrl = {{ tools_login_url|tojson }};
+const commentConsoleIsAdmin = {{ comment_console_is_admin|tojson }};
+const tokenConcurrencyLimit = {{ token_concurrency_limit|tojson }};
+
+// ── State ───────────────────────────────────────────────────────────────
+let running = false;
+let pollInterval = null;
+let activeTab = 'live';
+let statusFetchInFlight = false;
+let historyRequestId = 0;
+let historyDetailRequestId = 0;
+let lastTokenRenderKey = '';
+let lastLinkRenderKey = '';
+let imageUploadInProgress = false;
+let imageUploadError = '';
+let removedPostIds = new Set();
+let clientStopRequested = false;
+let activeSessionId = null;
+let confirmToastResolver = null;
+let confirmInProgress = false;
+
+function getUniqueNonEmptyLines(rawText) {
+  const seen = new Set();
+  const out = [];
+  String(rawText || '').split('\n').forEach(line => {
+    const trimmed = line.trim();
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  });
+  return out;
+}
+
+function looksLikeStaticProxyLine(line) {
+  const raw = String(line || '').trim();
+  if (!raw) return false;
+  if (/^https?:\/\//i.test(raw)) return true;
+  const parts = raw.split(':');
+  if (parts.length === 2 && parts[0] && /^\d+$/.test(parts[1])) return true;
+  if (parts.length >= 4 && parts[0] && /^\d+$/.test(parts[1])) return true;
+  if (raw.includes('@') && /:\d+$/.test(raw)) return true;
+  return false;
+}
+
+function canonicalizeStaticProxyLine(line) {
+  const raw = String(line || '').trim();
+  if (!raw) return '';
+  let candidate = raw;
+  const parts = raw.split(':');
+  if (!raw.includes('://') && parts.length === 2 && parts[0] && /^\d+$/.test(parts[1])) {
+    candidate = `http://${parts[0]}:${parts[1]}`;
+  } else if (!raw.includes('://') && parts.length >= 4 && parts[0] && /^\d+$/.test(parts[1])) {
+    const host = parts[0];
+    const port = parts[1];
+    const user = parts[2];
+    const password = parts.slice(3).join(':');
+    candidate = `http://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}`;
+  } else if (!raw.includes('://')) {
+    candidate = `http://${raw}`;
+  }
+  try {
+    const parsed = new URL(candidate);
+    if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname && parsed.port) {
+      return `${parsed.protocol}//${parsed.username}:${parsed.password}@${parsed.hostname.toLowerCase()}:${parsed.port}`;
+    }
+  } catch (_) {}
+  return raw;
+}
+
+function getUniqueProxyLines(rawText, isStatic) {
+  const lines = getUniqueNonEmptyLines(rawText);
+  const effectiveStatic = !!isStatic || (lines.length > 0 && lines.every(looksLikeStaticProxyLine));
+  if (!effectiveStatic) {
+    return { lines, effectiveStatic: false };
+  }
+  const seen = new Set();
+  const out = [];
+  lines.forEach(line => {
+    const key = canonicalizeStaticProxyLine(line);
+    if (key && !seen.has(key)) {
+      seen.add(key);
+      out.push(line);
+    }
+  });
+  return { lines: out, effectiveStatic: true };
+}
+
+function blockToolAction(message) {
+  showToast(message);
+  if (toolsRequiresLogin) {
+    window.setTimeout(() => {
+      window.location.href = toolsLoginUrl;
+    }, 800);
+  }
+}
+
+function setImageUploadHint(message, state = '') {
+  if (!imageUploadHint) return;
+  imageUploadHint.textContent = message;
+  imageUploadHint.classList.remove('is-uploading', 'is-error');
+  if (state) imageUploadHint.classList.add(state);
+}
+
+function syncStartButtonState() {
+  const shouldBlockImageStart = useImageChk.checked && (imageUploadInProgress || !!imageUploadError || !imagePathInput.value.trim());
+  btnStart.disabled = running || shouldBlockImageStart;
+  btnCheckTokens.disabled = running;
+  if (!running) {
+    btnStart.innerHTML = imageUploadInProgress ? '<span class="spinner"></span> Đang tải ảnh...' : '&#9654; Bắt đầu';
+  }
+}
+
+async function fetchToolJson(url, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  const headers = new Headers(options.headers || {});
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta && meta.content && !headers.has('X-CSRFToken')) {
+      headers.set('X-CSRFToken', meta.content);
+    }
+  }
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json();
+  if (res.status === 401 || res.status === 403) {
+    blockToolAction(data.message || toolsAccessMessage);
+    return null;
+  }
+  return data;
+}
+
+function setButtonLoading(button, loading, loadingText = 'Đang xử lý...') {
+  if (!button) return '';
+  if (loading) {
+    if (button.dataset.loadingText) return button.dataset.loadingText;
+    const oldText = button.innerHTML;
+    button.dataset.loadingText = oldText;
+    button.disabled = true;
+    button.innerHTML = `<span class="spinner"></span> ${loadingText}`;
+    return oldText;
+  }
+  button.disabled = false;
+  button.innerHTML = button.dataset.loadingText || button.innerHTML;
+  delete button.dataset.loadingText;
+  return '';
+}
+
+function resetRenderCache() {
+  lastTokenRenderKey = '';
+  lastLinkRenderKey = '';
+}
+
+// ── DOM refs ────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const tokensInput = $('tokens');
+const tokenCountLabel = $('tokenCountLabel');
+const tokenConcurrencyInput = $('tokenConcurrency');
+const postIdsInput = $('postIds');
+const postIdCountLabel = $('postIdCountLabel');
+const postUseLimit = $('postUseLimit');
+const postUseLimitMin = $('postUseLimitMin');
+const postUseLimitMax = $('postUseLimitMax');
+const proxyKeysInput = $('proxyKeys');
+const useProxyChk = $('useProxy');
+const useStaticProxyChk = $('useStaticProxy');
+const proxyStrictChk = $('proxyStrict');
+const proxyKeysTitle = $('proxyKeysTitle');
+const proxyKeysHint = $('proxyKeysHint');
+const proxyBuyLink = $('proxyBuyLink');
+const proxyCountLabel = $('proxyCountLabel');
+const autoCheckVisibilityChk = $('autoCheckVisibility');
+
+function updateProxyCount() {
+  if (!proxyCountLabel || !proxyKeysInput) return;
+  const { lines, effectiveStatic } = getUniqueProxyLines(proxyKeysInput.value, !!useStaticProxyChk?.checked);
+  const count = lines.length;
+  proxyCountLabel.textContent = `${count} ${effectiveStatic ? 'proxy' : 'key'}`;
+  proxyCountLabel.classList.toggle('is-active', count > 0);
+}
+
+function syncProxyModeUi() {
+  const isStatic = !!useStaticProxyChk?.checked;
+  if (proxyKeysTitle) proxyKeysTitle.textContent = isStatic ? 'PROXY LIST:' : 'KIOTPROXY KEYS:';
+  if (proxyKeysInput) {
+    proxyKeysInput.placeholder = isStatic
+      ? 'Mỗi dòng: ip:port:user:password'
+      : 'Mỗi key một dòng...';
+  }
+  if (proxyKeysHint) {
+    proxyKeysHint.textContent = isStatic
+      ? 'Mỗi dòng một proxy dạng ip:port:user:password (hoặc ip:port). Bật "Dùng proxy" và nên nhập số proxy ≥ số token để chia mỗi token 1 proxy.'
+      : 'Nhập danh sách key KiotProxy, mỗi dòng một key. Region giữ mặc định random.';
+  }
+  if (proxyBuyLink) proxyBuyLink.style.display = isStatic ? 'none' : '';
+  updateProxyCount();
+}
+syncProxyModeUi();
+if (useStaticProxyChk) useStaticProxyChk.addEventListener('change', syncProxyModeUi);
+if (proxyKeysInput) proxyKeysInput.addEventListener('input', updateProxyCount);
+const fixedInput = $('fixed');
+const randomInput = $('random');
+const randomModeChk = $('randomMode');
+const randomModeLabel = $('randomModeLabel');
+const randomModeHelpModal = $('randomModeHelpModal');
+const randomModeHelpSubtitle = $('randomModeHelpSubtitle');
+const randomModeHelpBody = $('randomModeHelpBody');
+const randomFirstChk = $('randomFirst');
+const commentOrderHint = $('commentOrderHint');
+const countMinInput = $('countMin');
+const countMaxInput = $('countMax');
+const delayMinInput = $('delayMin');
+const delayMaxInput = $('delayMax');
+const useImageChk = $('useImage');
+const imageControls = $('imageControls');
+const imageFileInput = $('imageFile');
+const imagePathInput = $('imagePath');
+const imagePreview = $('imagePreview');
+const imagePreviewBox = $('imagePreviewBox');
+const imageUploadHint = $('imageUploadHint');
+const btnStart = $('btnStart');
+const btnCheckTokens = $('btnCheckTokens');
+const btnStop = $('btnStop');
+const btnReset = $('btnReset');
+const btnSaveConfig = $('btnSaveConfig');
+const tokenTableBody = $('tokenTableBody');
+const rejectedTokenCard = $('rejectedTokenCard');
+const rejectedTokenTableBody = $('rejectedTokenTableBody');
+const rejectedTokenCount = $('rejectedTokenCount');
+const btnCopyAllRejectedTokens = $('btnCopyAllRejectedTokens');
+const linkTableBody = $('linkTableBody');
+const selectAllTokens = $('selectAllTokens');
+const btnCopySelectedUids = $('btnCopySelectedUids');
+const btnCopySelectedTokens = $('btnCopySelectedTokens');
+const selectAllLinks = $('selectAllLinks');
+const linkCount = $('linkCount');
+const btnClearLinks = $('btnClearLinks');
+const btnSelectSuccessLinks = $('btnSelectSuccessLinks');
+const btnOpenSelected = $('btnOpenSelected');
+const btnCopySelected = $('btnCopySelected');
+const btnCopyAll = $('btnCopyAll');
+const statTotal = $('statTotal');
+const statSuccess = $('statSuccess');
+const statFailed = $('statFailed');
+const statTokens = $('statTokens');
+const tabLiveBtn = $('tabLiveBtn');
+const tabHistoryBtn = $('tabHistoryBtn');
+const tabLivePanel = $('tabLivePanel');
+const tabHistoryPanel = $('tabHistoryPanel');
+const historyFromDate = $('historyFromDate');
+const historyToDate = $('historyToDate');
+const btnHistoryFilter = $('btnHistoryFilter');
+
+function syncCommentOrderHint() {
+  if (!commentOrderHint || !randomFirstChk) return;
+  const separatorHint = randomModeChk?.checked
+    ? 'Mỗi dấu | ngăn cách một option; option có thể gồm nhiều dòng.'
+    : 'Mỗi dòng một option.';
+  const orderHint = randomFirstChk.checked
+    ? 'Nội dung = Ngẫu nhiên + Cố định.'
+    : 'Nội dung = Cố định + Ngẫu nhiên.';
+  commentOrderHint.textContent = `${separatorHint} ${orderHint}`;
+  if (randomModeLabel) {
+    randomModeLabel.textContent = randomModeChk?.checked ? 'Dấu |' : 'Mỗi dòng';
+  }
+  randomInput.placeholder = randomModeChk?.checked
+    ? 'Nội dung 1| Nội dung 2 nhiều dòng\nvẫn thuộc option 2| Nội dung 3...'
+    : 'Mỗi dòng một lựa chọn kết hợp với nội dung cố định...';
+}
+
+let delayMinWarned = false;
+
+function validateDelayMinInput() {
+  const rawValue = delayMinInput?.value.trim();
+  if (!rawValue) {
+    delayMinWarned = false;
+    return true;
+  }
+  const value = Number(delayMinInput?.value);
+  if (!Number.isNaN(value) && value < 15) {
+    if (!delayMinWarned) {
+      showToast('Delay tối thiểu là 15 giây', 'warning');
+      delayMinWarned = true;
+    }
+    return false;
+  }
+  delayMinWarned = false;
+  return true;
+}
+
+function openRandomModeHelp() {
+  if (!randomModeHelpModal || !randomModeHelpBody) return;
+  const pipeMode = !!randomModeChk?.checked;
+  randomModeHelpSubtitle.textContent = pipeMode ? 'Chế độ Dấu |' : 'Chế độ Mỗi dòng';
+  randomModeHelpBody.innerHTML = pipeMode
+    ? `<p>Mỗi dấu <strong>|</strong> ngăn cách hai nội dung ngẫu nhiên. Một nội dung có thể xuống nhiều dòng.</p>
+       <div class="history-meta"><span><strong>Ví dụ</strong><br>Nội dung 1| Nội dung 2 dòng đầu<br>dòng tiếp theo| Nội dung 3</span></div>
+       <p>Kết quả có 3 option; dòng tiếp theo vẫn thuộc Nội dung 2.</p>`
+    : `<p>Mỗi dòng không trống là một nội dung ngẫu nhiên riêng.</p>
+       <div class="history-meta"><span><strong>Ví dụ</strong><br>Nội dung 1<br>Nội dung 2<br>Nội dung 3</span></div>
+       <p>Kết quả có 3 option ngẫu nhiên.</p>`;
+  randomModeHelpModal.classList.add('is-open');
+  randomModeHelpModal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('bl-modal-open');
+}
+
+function closeRandomModeHelp() {
+  if (!randomModeHelpModal) return;
+  randomModeHelpModal.classList.remove('is-open');
+  randomModeHelpModal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('bl-modal-open');
+}
+
+randomModeChk?.addEventListener('change', () => {
+  syncCommentOrderHint();
+  openRandomModeHelp();
+});
+randomFirstChk?.addEventListener('change', syncCommentOrderHint);
+randomModeHelpModal?.addEventListener('click', (event) => {
+  if (event.target.closest('[data-close-random-help]')) closeRandomModeHelp();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && randomModeHelpModal?.classList.contains('is-open')) {
+    closeRandomModeHelp();
+  }
+});
+syncCommentOrderHint();
+const btnHistoryRefresh = $('btnHistoryRefresh');
+const historySessionCount = $('historySessionCount');
+const historyTableBody = $('historyTableBody');
+const historyDetailTitle = $('historyDetailTitle');
+const historyRunMeta = $('historyRunMeta');
+const historyDetailBody = $('historyDetailBody');
+const historyDetailSelectAll = $('historyDetailSelectAll');
+const btnHistoryCopySelected = $('btnHistoryCopySelected');
+const btnHistoryCopyAll = $('btnHistoryCopyAll');
+
+// ── Status classification & stats helpers ──────────────────────────────
+function classifyCommentStatus(rawStatus) {
+  const st = String(rawStatus || '').trim();
+  if (st === 'Thành công' || st === 'Hiện') return 'success';
+  if (st === 'Đang check' || st.startsWith('Đang')) return 'checking';
+  if (!st || st === '-' || st === 'Chờ') return 'waiting';
+  return 'error';
+}
+
+function formatCommentBadgeText(rawStatus) {
+  const st = String(rawStatus || '').trim() || 'Chờ';
+  if (/cannot access object_id|không truy cập được bài viết/i.test(st)) {
+    return 'Không truy cập bài';
+  }
+  if (/^token die/i.test(st)) {
+    return 'Token die (190)';
+  }
+  if (/^bị chặn|^acc bị chặn/i.test(st)) {
+    return 'Bị chặn';
+  }
+  if (/incorrect query|the query provided was invalid|truy vấn facebook/i.test(st)) {
+    return 'Lỗi truy vấn FB';
+  }
+  if (/^lỗi proxy/i.test(st)) {
+    return 'Lỗi proxy';
+  }
+  if (classifyCommentStatus(st) === 'error') {
+    return st.length > 20 ? `${st.slice(0, 19)}…` : st;
+  }
+  return st.length > 20 ? `${st.slice(0, 18)}…` : st;
+}
+
+// ── Stats helper ──────────────────────────────────────────────────────────
+function updateStats(data) {
+  const tokens = data.tokens || [];
+  const links  = data.comment_links || [];
+
+  const success = links.filter(item => classifyCommentStatus(item.status) === 'success').length;
+  const failed = links.filter(item => classifyCommentStatus(item.status) === 'error').length;
+
+  const total = success + failed;
+
+  if (statTotal)   statTotal.textContent   = total;
+  if (statSuccess) statSuccess.textContent = success;
+  if (statFailed)  statFailed.textContent  = failed;
+  if (statTokens)  statTokens.textContent  = tokens.length;
+}
+
+// ── Token count ─────────────────────────────────────────────────────────
+function updateTokenCount() {
+  const count = tokensInput.value.split('\n').map(v => v.trim()).filter(Boolean).length;
+  tokenCountLabel.textContent = count + ' token';
+  tokenCountLabel.classList.toggle('is-active', count > 0);
+}
+function updatePostIdCount() {
+  const count = postIdsInput.value.split('\n').map(v => v.trim()).filter(Boolean).length;
+  postIdCountLabel.textContent = count + ' post';
+  postIdCountLabel.classList.toggle('is-active', count > 0);
+}
+function normalizeTokenConcurrency(allowEmpty = false) {
+  const defaultValue = Math.max(1, parseInt(tokenConcurrencyLimit, 10) || 5);
+  if (!tokenConcurrencyInput) return defaultValue;
+  const rawValue = tokenConcurrencyInput.value.trim();
+  if (!rawValue && allowEmpty) return null;
+  let value = parseInt(rawValue, 10);
+  if (!Number.isFinite(value)) value = defaultValue;
+  value = Math.max(1, Math.min(defaultValue, value));
+  tokenConcurrencyInput.value = String(value);
+  return value;
+}
+tokensInput.addEventListener('input', updateTokenCount);
+postIdsInput.addEventListener('input', updatePostIdCount);
+delayMinInput?.addEventListener('input', validateDelayMinInput);
+tokenConcurrencyInput?.addEventListener('change', () => normalizeTokenConcurrency(true));
+updateTokenCount();
+updatePostIdCount();
+normalizeTokenConcurrency(true);
+
+// ── Post use limit ─────────────────────────────────────────────────────
+function syncPostUseLimit() {
+  const minRaw = postUseLimitMin.value.trim();
+  const maxRaw = postUseLimitMax.value.trim();
+  if (!minRaw && !maxRaw) {
+    postUseLimit.value = '';
+    return;
+  }
+  const min = parseInt(postUseLimitMin.value) || 1;
+  const max = parseInt(postUseLimitMax.value) || min;
+  if (min > max) postUseLimitMax.value = min;
+  if (max < min) postUseLimitMin.value = max;
+  postUseLimit.value = min + '-' + Math.max(min, max);
+}
+postUseLimitMin.addEventListener('input', syncPostUseLimit);
+postUseLimitMax.addEventListener('input', syncPostUseLimit);
+syncPostUseLimit();
+
+// ── Image toggle ─────────────────────────────────────────────────────────
+useImageChk.addEventListener('change', () => {
+  imageControls.classList.toggle('show', useImageChk.checked);
+  if (!useImageChk.checked) {
+    imageUploadError = '';
+    imageUploadInProgress = false;
+    setImageUploadHint('Chọn file hoặc dán URL ảnh hợp lệ trước khi bắt đầu.');
+  }
+  syncStartButtonState();
+});
+if (useImageChk.checked) imageControls.classList.add('show');
+
+// ── Image file picker ────────────────────────────────────────────────────
+imageFileInput.addEventListener('change', async () => {
+  if (!canUseTools) {
+    blockToolAction(toolsAccessMessage);
+    imageFileInput.value = '';
+    return;
+  }
+
+  const file = imageFileInput.files[0];
+  if (!file) {
+    syncStartButtonState();
+    return;
+  }
+
+  imageUploadInProgress = true;
+  imageUploadError = '';
+  imagePathInput.value = '';
+  setImageUploadHint('Đang tải ảnh lên máy chủ...', 'is-uploading');
+  syncStartButtonState();
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    imagePreview.src = ev.target.result;
+    imagePreviewBox.classList.add('show');
+  };
+  reader.readAsDataURL(file);
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const data = await fetchToolJson('/upload_image', { method: 'POST', body: fd });
+    if (data && data.ok && (data.path || data.filename)) {
+      imagePathInput.value = data.path || data.filename;
+      imageUploadError = '';
+      setImageUploadHint('Ảnh đã sẵn sàng để gửi comment.');
+    } else {
+      imageUploadError = (data && (data.msg || data.message)) || 'Upload ảnh thất bại.';
+      setImageUploadHint(imageUploadError, 'is-error');
+    }
+  } catch (e) {
+    imageUploadError = 'Upload ảnh thất bại.';
+    setImageUploadHint(imageUploadError, 'is-error');
+  } finally {
+    imageUploadInProgress = false;
+    syncStartButtonState();
+  }
+});
+
+// ── Image toggle visual state ─────────────────────────────────────────────
+const imageToggleWrap = useImageChk?.closest('.image-toggle-wrap');
+function syncImageToggleState() {
+  if (!useImageChk || !imageToggleWrap) return;
+  imageToggleWrap.classList.toggle('is-checked', useImageChk.checked);
+}
+useImageChk?.addEventListener('change', syncImageToggleState);
+syncImageToggleState();
+setImageUploadHint('Chọn file hoặc dán URL ảnh hợp lệ trước khi bắt đầu.');
+syncStartButtonState();
+
+// ── Image URL preview ────────────────────────────────────────────────────
+if (imagePathInput.value) {
+  const val = imagePathInput.value.trim();
+  if (val.startsWith('http://') || val.startsWith('https://')) imagePreview.src = val;
+  else if (val) imagePreview.src = '/preview_image?path=' + encodeURIComponent(val);
+  if (imagePreview.src) imagePreviewBox.classList.add('show');
+  imagePreview.onerror = () => imagePreviewBox.classList.remove('show');
+}
+imagePathInput.addEventListener('input', () => {
+  const val = imagePathInput.value.trim();
+  imageUploadError = '';
+  if (val.startsWith('http://') || val.startsWith('https://')) {
+    imagePreview.src = val;
+    imagePreviewBox.classList.add('show');
+    imagePreview.onerror = () => imagePreviewBox.classList.remove('show');
+    setImageUploadHint('Ảnh URL đã sẵn sàng để gửi comment.');
+  } else if (val) {
+    imagePreview.src = '/preview_image?path=' + encodeURIComponent(val);
+    imagePreviewBox.classList.add('show');
+    imagePreview.onerror = () => imagePreviewBox.classList.remove('show');
+    setImageUploadHint('Ảnh đã sẵn sàng để gửi comment.');
+  } else {
+    imagePreviewBox.classList.remove('show');
+    if (useImageChk.checked) {
+      setImageUploadHint('Chọn file hoặc dán URL ảnh hợp lệ trước khi bắt đầu.');
+    }
+  }
+  syncStartButtonState();
+});
+
+function getCommentConfigPayload() {
+  return {
+    tokens: tokensInput.value,
+    post_ids: postIdsInput.value,
+    post_use_limit: postUseLimit.value,
+    proxy_keys: proxyKeysInput.value,
+    use_proxy: useProxyChk.checked,
+    proxy_mode: useStaticProxyChk?.checked ? 'static' : 'kiot',
+    proxy_strict: !!useProxyChk.checked,
+    auto_check_visibility: !!autoCheckVisibilityChk?.checked,
+    fixed: fixedInput.value,
+    random: randomInput.value,
+    random_mode: randomModeChk?.checked ? 'pipe' : 'line',
+    random_first: !!randomFirstChk?.checked,
+    token_concurrency: tokenConcurrencyInput.value,
+    count_min: countMinInput.value,
+    count_max: countMaxInput.value,
+    delay_min: delayMinInput.value,
+    delay_max: delayMaxInput.value,
+    use_image: useImageChk.checked,
+    image_path: imagePathInput.value,
+  };
+}
+
+function resetLiveForm() {
+  tokensInput.value = '';
+  postIdsInput.value = '';
+  proxyKeysInput.value = '';
+  fixedInput.value = '';
+  randomInput.value = '';
+  tokenConcurrencyInput.value = '';
+  postUseLimit.value = '';
+  postUseLimitMin.value = '';
+  postUseLimitMax.value = '';
+  countMinInput.value = '10';
+  countMaxInput.value = '12';
+  delayMinInput.value = '15';
+  delayMaxInput.value = '20';
+  useProxyChk.checked = false;
+  if (useStaticProxyChk) useStaticProxyChk.checked = false;
+  if (proxyStrictChk) proxyStrictChk.checked = false;
+  syncProxyModeUi();
+  if (autoCheckVisibilityChk) autoCheckVisibilityChk.checked = false;
+  if (randomModeChk) randomModeChk.checked = false;
+  if (randomFirstChk) randomFirstChk.checked = false;
+  syncCommentOrderHint();
+  useImageChk.checked = false;
+  imagePathInput.value = '';
+  imageFileInput.value = '';
+  imagePreview.removeAttribute('src');
+  imagePreviewBox.classList.remove('show');
+  imageControls.classList.remove('show');
+  imageUploadError = '';
+  imageUploadInProgress = false;
+  delayMinWarned = false;
+  setImageUploadHint('Chọn file hoặc dán URL ảnh hợp lệ trước khi bắt đầu.');
+  syncImageToggleState();
+  syncCommentOrderHint();
+  updateTokenCount();
+  updatePostIdCount();
+  selectAllLinks.checked = false;
+  selectAllLinks.indeterminate = false;
+  resetRenderCache();
+  render({tokens: [], token_stats: {}, comment_links: [], completed_post_ids: [], grand_total: 0});
+  syncStartButtonState();
+}
+
+// ── Form submit ──────────────────────────────────────────────────────────
+$('formCmt').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (running || confirmInProgress) return;
+  clientStopRequested = false;
+  removedPostIds = new Set();
+
+  if (!canUseTools) {
+    blockToolAction(toolsAccessMessage);
+    return;
+  }
+
+  if (useImageChk.checked) {
+    if (imageUploadInProgress) {
+      showToast('Ảnh đang tải lên, hãy chờ hoàn tất.');
+      return;
+    }
+    if (imageUploadError) {
+      showToast(imageUploadError);
+      return;
+    }
+    if (!imagePathInput.value.trim()) {
+      showToast('Đã bật dùng ảnh nhưng chưa có ảnh hợp lệ.');
+      return;
+    }
+  }
+
+  const isStaticProxy = !!useStaticProxyChk?.checked;
+  const { lines: uniqueProxies, effectiveStatic: effectiveStaticProxy } = getUniqueProxyLines(proxyKeysInput.value, isStaticProxy);
+  const proxyKeyCount = uniqueProxies.length;
+  if (useProxyChk.checked && !proxyKeyCount) {
+    showToast(isStaticProxy
+      ? 'Đã bật Dùng proxy: hãy nhập proxy ip:port:user:password.'
+      : 'Đã bật Dùng proxy: hãy nhập key KiotProxy.', 'warning'); proxyKeysInput.focus(); return;
+  }
+  if (!validateDelayMinInput()) return;
+  const normalizedConcurrency = normalizeTokenConcurrency();
+
+  btnStart.disabled = true;
+  btnStart.innerHTML = '<span class="spinner"></span> Đang gửi...';
+
+  try {
+    btnStart.innerHTML = '<span class="spinner"></span> Đang kiểm tra token...';
+    const tokenCheck = await fetchToolJson('/check_tokens', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({tokens: tokensInput.value})
+    });
+    if (!tokenCheck) { btnStart.disabled = false; btnStart.innerHTML = '&#9654; Bắt đầu'; return; }
+    render({
+      tokens: tokenCheck.tokens || [],
+      token_stats: {},
+      rejected_tokens: tokenCheck.rejected_tokens || [],
+      comment_links: [],
+      completed_post_ids: [],
+      grand_total: 0
+    });
+    if (!tokenCheck.ok || !(tokenCheck.valid_count > 0)) {
+      showToast(tokenCheck.msg || `Có ${tokenCheck.rejected_count || 0} token lỗi, xem bảng Token lỗi để biết lý do.`, 'error');
+      btnStart.disabled = false;
+      btnStart.innerHTML = '&#9654; Bắt đầu';
+      return;
+    }
+
+    const validTokenCount = Number(tokenCheck.valid_count || 0);
+    let confirmSharedProxy = false;
+    if (useProxyChk.checked && effectiveStaticProxy && validTokenCount > 0 && proxyKeyCount < validTokenCount) {
+      confirmInProgress = true;
+      const accepted = await showConfirmToast(
+        `Số proxy (${proxyKeyCount}) đang ít hơn số token hợp lệ (${validTokenCount}). Cần nhập ≥ ${validTokenCount} proxy để chia mỗi token 1 proxy. Nếu chấp nhận, hệ thống sẽ chia đều ${proxyKeyCount} proxy để chạy.`
+      );
+      confirmInProgress = false;
+      if (!accepted) {
+        btnStart.disabled = false;
+        btnStart.innerHTML = '&#9654; Bắt đầu';
+        proxyKeysInput.focus();
+        return;
+      }
+      confirmSharedProxy = true;
+    } else if (useProxyChk.checked && !effectiveStaticProxy && proxyKeyCount < Math.min(normalizedConcurrency, validTokenCount)) {
+      confirmInProgress = true;
+      const activeWorkers = Math.min(normalizedConcurrency, validTokenCount);
+      const confirmed = await showConfirmToast(
+        `Số key KiotProxy (${proxyKeyCount}) đang ít hơn số luồng chạy (${activeWorkers}), có thể gây chạy chậm. Bạn muốn bắt đầu không?`
+      );
+      confirmInProgress = false;
+      if (!confirmed) {
+        btnStart.disabled = false;
+        btnStart.innerHTML = '&#9654; Bắt đầu';
+        return;
+      }
+    }
+
+    const payload = getCommentConfigPayload();
+    payload.proxy_mode = effectiveStaticProxy ? 'static' : 'kiot';
+    payload.confirm_shared_proxy = confirmSharedProxy;
+
+    btnStart.innerHTML = '<span class="spinner"></span> Đang gửi...';
+    let data = await fetchToolJson('/start', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+    if (!data) { btnStart.disabled = false; btnStart.innerHTML = '&#9654; Bắt đầu'; return; }
+    if (!data.ok && data.needs_confirm) {
+      confirmInProgress = true;
+      const accepted = await showConfirmToast(data.msg || 'Số proxy ít hơn số token. Chấp nhận chia đều proxy để chạy?');
+      confirmInProgress = false;
+      if (!accepted) {
+        btnStart.disabled = false;
+        btnStart.innerHTML = '&#9654; Bắt đầu';
+        proxyKeysInput.focus();
+        return;
+      }
+      payload.confirm_shared_proxy = true;
+      data = await fetchToolJson('/start', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      if (!data) { btnStart.disabled = false; btnStart.innerHTML = '&#9654; Bắt đầu'; return; }
+    }
+    if (!data.ok) {
+      const rejected = Array.isArray(data.rejected_tokens) ? data.rejected_tokens : [];
+      if (rejected.length) {
+        render({
+          tokens: [],
+          token_stats: {},
+          rejected_tokens: rejected,
+          comment_links: [],
+        });
+      }
+      showToast(data.msg || 'Có lỗi xảy ra', 'error');
+      btnStart.disabled = false;
+      btnStart.innerHTML = '&#9654; Bắt đầu';
+      return;
+    }
+    if (data.msg) showToast(data.msg, 'warning');
+    activeSessionId = data.session_id || null;
+    setRunning(true);
+    startPoll();
+  } catch(err) { showToast('Lỗi kết nối: ' + err); btnStart.disabled = false; btnStart.innerHTML = '&#9654; Bắt đầu'; }
+});
+
+btnCheckTokens.addEventListener('click', async () => {
+  if (!canUseTools) {
+    blockToolAction(toolsAccessMessage);
+    return;
+  }
+
+  const tokenText = tokensInput.value.trim();
+  if (!tokenText) {
+    showToast('Chưa nhập ACCESS_TOKEN.', 'error');
+    return;
+  }
+
+  const oldText = btnCheckTokens.innerHTML;
+  btnCheckTokens.disabled = true;
+  btnCheckTokens.innerHTML = '<span class="spinner"></span> Đang kiểm tra...';
+
+  try {
+    const data = await fetchToolJson('/check_tokens', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({tokens: tokensInput.value})
+    });
+    if (!data) return;
+    if (!data.ok) {
+      showToast(data.msg || 'Không thể kiểm tra token', 'error');
+      return;
+    }
+
+    render({
+      tokens: data.tokens || [],
+      token_stats: {},
+      rejected_tokens: data.rejected_tokens || [],
+      comment_links: [],
+      completed_post_ids: [],
+      grand_total: 0
+    });
+    const rejectedCount = Number(data.rejected_count || 0);
+    const tokenMessage = rejectedCount
+      ? (data.msg || `Có ${rejectedCount} token lỗi, xem bảng Token lỗi để biết lý do.`)
+      : `Token hợp lệ: ${data.valid_count || 0}/${data.total_count || 0}`;
+    showToast(tokenMessage);
+  } catch (err) {
+    showToast('Lỗi kết nối: ' + err, 'error');
+  } finally {
+    btnCheckTokens.disabled = false;
+    btnCheckTokens.innerHTML = oldText;
+  }
+});
+
+btnSaveConfig.addEventListener('click', async () => {
+  if (!canUseTools) {
+    blockToolAction(toolsAccessMessage);
+    return;
+  }
+  normalizeTokenConcurrency();
+  const { lines: saveProxyLines, effectiveStatic: saveIsStatic } = getUniqueProxyLines(proxyKeysInput.value, !!useStaticProxyChk?.checked);
+  const saveProxyKeyCount = saveProxyLines.length;
+  if (useProxyChk.checked && !saveProxyKeyCount) {
+    showToast(saveIsStatic
+      ? 'Đã bật Dùng proxy: hãy nhập proxy ip:port:user:password.'
+      : 'Đã bật Dùng proxy: hãy nhập key KiotProxy.', 'warning');
+    proxyKeysInput.focus();
+    return;
+  }
+  const oldText = btnSaveConfig.innerHTML;
+  btnSaveConfig.disabled = true;
+  btnSaveConfig.innerHTML = 'Đang lưu...';
+  try {
+    const data = await fetchToolJson('/save_config', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(getCommentConfigPayload()) });
+    if (data && data.ok) showToast(data.msg || 'Đã lưu cấu hình');
+    else if (data) showToast(data.msg || 'Không thể lưu cấu hình', 'error');
+  } catch (err) {
+    showToast('Lỗi kết nối: ' + err, 'error');
+  } finally {
+    btnSaveConfig.disabled = false;
+    btnSaveConfig.innerHTML = oldText;
+  }
+});
+
+// ── Stop ─────────────────────────────────────────────────────────────────
+btnStop.addEventListener('click', async () => {
+  if (!canUseTools) {
+    blockToolAction(toolsAccessMessage);
+    return;
+  }
+  clientStopRequested = true;
+  setRunning(false);
+  setButtonLoading(btnStop, true, 'Đang dừng...');
+  try {
+    const data = await fetchToolJson('/stop', {method:'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(activeSessionId ? {session_id: activeSessionId} : {})});
+    if (data && data.ok === false && data.msg) showToast(data.msg, 'error');
+  } finally {
+    setButtonLoading(btnStop, false);
+    activeSessionId = null;
+  }
+});
+
+// ── Reset ────────────────────────────────────────────────────────────────
+btnReset.addEventListener('click', async () => {
+  if (!canUseTools) {
+    blockToolAction(toolsAccessMessage);
+    return;
+  }
+  setButtonLoading(btnReset, true, 'Đang reset...');
+  try {
+    const data = await fetchToolJson('/reset', {method:'POST'});
+    if (!data) return;
+    removedPostIds = new Set();
+    setRunning(false);
+    resetLiveForm();
+    showToast(data.msg || 'Đã reset cấu hình');
+  } finally {
+    setButtonLoading(btnReset, false);
+  }
+});
+
+// ── Toast system ────────────────────────────────────────────────────────
+function showToast(message, type = 'success') {
+  const container = document.getElementById('blToastContainer');
+  if (!container) return;
+
+  const icons = {
+    success: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    warning: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    error:   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+  };
+
+  const toast = document.createElement('div');
+  toast.className = `bl-toast bl-toast-${type}`;
+  toast.setAttribute('role', 'alert');
+  const iconSpan = document.createElement('span');
+  iconSpan.className = 'bl-toast-icon';
+  iconSpan.innerHTML = icons[type] || icons.success;
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = String(message ?? '');
+  toast.appendChild(iconSpan);
+  toast.appendChild(msgSpan);
+
+  container.appendChild(toast);
+
+  const duration = 2800;
+  setTimeout(() => {
+    toast.classList.add('is-leaving');
+    setTimeout(() => toast.remove(), 230);
+  }, duration);
+}
+
+function showConfirmToast(message, { acceptText = 'Chấp nhận chạy', cancelText = 'Hủy' } = {}) {
+  const container = document.getElementById('blToastContainer');
+  if (!container) {
+    return Promise.resolve(window.confirm(String(message ?? '')));
+  }
+  if (typeof confirmToastResolver === 'function') {
+    confirmToastResolver(false);
+    confirmToastResolver = null;
+  }
+  container.querySelectorAll('.bl-toast-confirm').forEach(el => el.remove());
+
+  return new Promise(resolve => {
+    let settled = false;
+    const toast = document.createElement('div');
+    toast.className = 'bl-toast bl-toast-warning bl-toast-confirm';
+    toast.setAttribute('role', 'alertdialog');
+
+    const body = document.createElement('div');
+    body.className = 'bl-toast-confirm-body';
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'bl-toast-icon';
+    iconSpan.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    const msgSpan = document.createElement('span');
+    msgSpan.textContent = String(message ?? '');
+    body.appendChild(iconSpan);
+    body.appendChild(msgSpan);
+
+    const actions = document.createElement('div');
+    actions.className = 'bl-toast-confirm-actions';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'bl-toast-btn';
+    cancelBtn.textContent = cancelText;
+    const acceptBtn = document.createElement('button');
+    acceptBtn.type = 'button';
+    acceptBtn.className = 'bl-toast-btn bl-toast-btn-accept';
+    acceptBtn.textContent = acceptText;
+    actions.appendChild(cancelBtn);
+    actions.appendChild(acceptBtn);
+
+    toast.appendChild(body);
+    toast.appendChild(actions);
+    container.appendChild(toast);
+
+    const finish = (accepted) => {
+      if (settled) return;
+      settled = true;
+      if (confirmToastResolver === finish) confirmToastResolver = null;
+      document.removeEventListener('keydown', onKeyDown);
+      toast.classList.add('is-leaving');
+      setTimeout(() => toast.remove(), 180);
+      resolve(!!accepted);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') finish(false);
+    };
+    confirmToastResolver = finish;
+    document.addEventListener('keydown', onKeyDown);
+    cancelBtn.addEventListener('click', () => finish(false));
+    acceptBtn.addEventListener('click', () => finish(true));
+  });
+}
+
+// ── Clipboard fallback ──────────────────────────────────────────────────
+function copyTextToClipboard(text) {
+  if (!text) return false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {}).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+  return true;
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { document.execCommand('copy'); } catch (_) {}
+  document.body.removeChild(ta);
+}
+
+// ── URL helpers ────────────────────────────────────────────────────────
+function getUrlFromRow(row) {
+  if (!row) return '';
+  if (row.dataset.url) return row.dataset.url.trim();
+  const urlCell = row.cells[4];
+  if (!urlCell) return '';
+  const link = urlCell.querySelector('a');
+  if (link && link.href) return link.href.trim();
+  return urlCell.textContent.trim();
+}
+
+function getSelectedTokenRows() {
+  return Array.from(tokenTableBody.querySelectorAll('tr')).filter(tr => {
+    const cb = tr.querySelector('input[type="checkbox"]');
+    return cb && cb.checked && tr.dataset.uid;
+  });
+}
+
+function getSelectedTokenValues(type) {
+  return getSelectedTokenRows()
+    .map(tr => type === 'token' ? tr.dataset.token : tr.dataset.uid)
+    .filter(Boolean);
+}
+
+function getRejectedTokenRows() {
+  return Array.from(rejectedTokenTableBody.querySelectorAll('tr')).filter(tr => tr.dataset.token);
+}
+
+function copyIconSvg() {
+  return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+}
+
+function getAllUrlRows() {
+  return Array.from(linkTableBody.querySelectorAll('tr')).filter(tr => {
+    return tr.dataset.url || tr.cells[4]?.querySelector('a, span');
+  });
+}
+
+function getSelectedUrlRows() {
+  return Array.from(linkTableBody.querySelectorAll('tr')).filter(tr => {
+    const cb = tr.querySelector('input[type="checkbox"]');
+    return cb && cb.checked;
+  });
+}
+
+// ── Toolbar ────────────────────────────────────────────────────────────
+function getSelectedRows() {
+  return Array.from(linkTableBody.querySelectorAll('tr')).filter(tr => {
+    const cb = tr.querySelector('input[type="checkbox"]');
+    return cb && cb.checked && tr.dataset.url;
+  });
+}
+
+btnOpenSelected.addEventListener('click', () => {
+  getSelectedRows().forEach(tr => { const url = tr.dataset.url; if (url) window.open(url, '_blank'); });
+});
+
+function syncTokenSelectAll() {
+  const checkboxes = Array.from(tokenTableBody.querySelectorAll('input[type="checkbox"]'));
+  const checkedCount = checkboxes.filter(cb => cb.checked).length;
+  selectAllTokens.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+  selectAllTokens.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+}
+
+selectAllTokens.addEventListener('change', () => {
+  tokenTableBody.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = selectAllTokens.checked; });
+  selectAllTokens.indeterminate = false;
+});
+
+tokenTableBody.addEventListener('change', event => {
+  if (event.target.matches('input[type="checkbox"]')) syncTokenSelectAll();
+});
+
+btnCopySelectedUids.addEventListener('click', () => {
+  const values = getSelectedTokenValues('uid');
+  if (!values.length) {
+    showToast('Vui lòng chọn ít nhất 1 UID', 'warning');
+    return;
+  }
+  copyTextToClipboard([...new Set(values)].join('\n'));
+  showToast(`Đã sao chép ${values.length} UID`, 'success');
+});
+
+btnCopySelectedTokens.addEventListener('click', () => {
+  const values = getSelectedTokenValues('token');
+  if (!values.length) {
+    showToast('Vui lòng chọn ít nhất 1 token', 'warning');
+    return;
+  }
+  copyTextToClipboard([...new Set(values)].join('\n'));
+  showToast(`Đã sao chép ${values.length} token`, 'success');
+});
+
+btnCopyAllRejectedTokens.addEventListener('click', () => {
+  const values = getRejectedTokenRows().map(tr => tr.dataset.token).filter(Boolean);
+  if (!values.length) {
+    showToast('Không có token lỗi để sao chép', 'warning');
+    return;
+  }
+  const unique = [...new Set(values)];
+  copyTextToClipboard(unique.join('\n'));
+  showToast(`Đã sao chép ${unique.length} token lỗi`, 'success');
+});
+
+rejectedTokenTableBody.addEventListener('click', event => {
+  const btn = event.target.closest('[data-copy-rejected-token]');
+  if (!btn) return;
+  const token = btn.closest('tr')?.dataset.token || '';
+  if (!token) {
+    showToast('Không có token để sao chép', 'warning');
+    return;
+  }
+  copyTextToClipboard(token);
+  showToast('Đã sao chép token', 'success');
+});
+
+btnCopySelected.addEventListener('click', () => {
+  const rows = getSelectedUrlRows();
+  if (!rows.length) {
+    showToast('Vui lòng chọn ít nhất 1 URL', 'warning');
+    return;
+  }
+  const rawUrls = rows.map(tr => getUrlFromRow(tr)).filter(url => url && url !== '#' && url !== '/');
+  const unique = [...new Set(rawUrls)];
+  if (!unique.length) {
+    showToast('Không có URL hợp lệ để sao chép', 'error');
+    return;
+  }
+  copyTextToClipboard(unique.join('\n'));
+  showToast(`Đã sao chép ${unique.length} URL`, 'success');
+});
+
+btnCopyAll.addEventListener('click', () => {
+  const rows = getAllUrlRows();
+  if (!rows.length) {
+    showToast('Không có URL để sao chép', 'warning');
+    return;
+  }
+  const rawUrls = rows.map(tr => getUrlFromRow(tr)).filter(url => url && url !== '#' && url !== '/');
+  const unique = [...new Set(rawUrls)];
+  if (!unique.length) {
+    showToast('Không có URL hợp lệ để sao chép', 'error');
+    return;
+  }
+  copyTextToClipboard(unique.join('\n'));
+  showToast(`Đã sao chép ${unique.length} URL`, 'success');
+});
+btnClearLinks.addEventListener('click', async () => {
+  if (!canUseTools) {
+    blockToolAction(toolsAccessMessage);
+    return;
+  }
+  const data = await fetchToolJson('/clear_links', {method:'POST'});
+  if (!data) return;
+  fetchStatus();
+});
+selectAllLinks.addEventListener('change', () => {
+  linkTableBody.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = selectAllLinks.checked; });
+});
+btnSelectSuccessLinks.addEventListener('click', () => {
+  linkTableBody.querySelectorAll('tr').forEach(tr => {
+    const cb = tr.querySelector('input[type="checkbox"]');
+    if (cb) cb.checked = tr.dataset.success === '1';
+  });
+  selectAllLinks.checked = false;
+  selectAllLinks.indeterminate = true;
+});
+
+// ── Running state ────────────────────────────────────────────────────────
+function setRunning(val) {
+  running = val;
+  btnStop.style.display = running ? 'inline-flex' : 'none';
+  btnStart.style.display = running ? 'none' : 'inline-flex';
+  syncStartButtonState();
+  if (!running) {
+    removedPostIds = new Set();
+    btnStart.innerHTML = '&#9654; Bắt đầu';
+  }
+}
+
+// ── Poll ─────────────────────────────────────────────────────────────────
+function startPoll() {
+  if (pollInterval) clearInterval(pollInterval);
+  const intervalMs = activeTab === 'history' ? 5000 : 1500;
+  pollInterval = setInterval(fetchStatus, intervalMs);
+}
+async function fetchStatus() {
+  if (statusFetchInFlight) return;
+  statusFetchInFlight = true;
+  try {
+    const data = await fetchToolJson('/status');
+    if (!data) {
+      clearInterval(pollInterval);
+      pollInterval = null;
+      setRunning(false);
+      return;
+    }
+    removeCompletedPostIds(data.completed_post_ids);
+    if (data.session_id) activeSessionId = data.session_id;
+    render(data);
+    if (data.running) {
+      if (!clientStopRequested) setRunning(true);
+      if (!pollInterval) startPoll();
+    } else {
+      clientStopRequested = false;
+      activeSessionId = null;
+      clearInterval(pollInterval);
+      pollInterval = null;
+      setRunning(false);
+    }
+  } catch(err) {
+  } finally {
+    statusFetchInFlight = false;
+  }
+}
+function removeCompletedPostIds(completedPostIds) {
+  const completed = Array.isArray(completedPostIds) ? completedPostIds : [];
+  const newCompleted = completed.filter(pid => pid && !removedPostIds.has(pid));
+  if (!newCompleted.length) return;
+
+  const completedSet = new Set(newCompleted.map(pid => String(pid).trim()).filter(Boolean));
+  if (!completedSet.size) return;
+
+  const remaining = postIdsInput.value
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line && !completedSet.has(line));
+
+  postIdsInput.value = remaining.join('\n');
+  newCompleted.forEach(pid => removedPostIds.add(pid));
+  updatePostIdCount();
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeHttpUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.href : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function getHistoryStatusClass(status) {
+  const normalized = String(status || '').trim().toLowerCase();
+  if (normalized === 'running') return 'history-status-running';
+  if (normalized === 'completed') return 'history-status-completed';
+  if (normalized === 'stopped') return 'history-status-stopped';
+  if (normalized === 'failed') return 'history-status-failed';
+  return 'status-waiting';
+}
+
+function getHistoryStatusText(status) {
+  const normalized = String(status || '').trim().toLowerCase();
+  if (normalized === 'running') return 'Đang chạy';
+  if (normalized === 'completed') return 'Hoàn tất';
+  if (normalized === 'stopped') return 'Đã dừng';
+  if (normalized === 'failed') return 'Thất bại';
+  return status || '-';
+}
+
+function switchTab(tabName) {
+  const isHistory = tabName === 'history';
+  activeTab = isHistory ? 'history' : 'live';
+  tabLiveBtn.classList.toggle('active', !isHistory);
+  tabHistoryBtn.classList.toggle('active', isHistory);
+  tabLivePanel.hidden = isHistory;
+  tabHistoryPanel.hidden = !isHistory;
+  if (running || pollInterval) startPoll();
+  if (isHistory) {
+    loadHistory();
+  } else {
+    fetchStatus();
+  }
+}
+
+async function loadHistory() {
+  const requestId = ++historyRequestId;
+  const params = new URLSearchParams();
+  if (historyFromDate.value) params.set('from_date', historyFromDate.value);
+  if (historyToDate.value) params.set('to_date', historyToDate.value);
+  const query = params.toString();
+  setButtonLoading(btnHistoryFilter, true, 'Đang lọc...');
+  setButtonLoading(btnHistoryRefresh, true, 'Đang tải...');
+  historyTableBody.innerHTML = `<tr><td colspan="11"><div class="empty-state"><div class="empty-title">Đang tải lịch sử...</div></div></td></tr>`;
+  try {
+    const data = await fetchToolJson(`/tools/api/comment-console/history${query ? `?${query}` : ''}`);
+    if (!data || requestId !== historyRequestId) return;
+
+    const sessions = data.sessions || [];
+    historySessionCount.textContent = sessions.length;
+
+    if (!sessions.length) {
+      historyTableBody.innerHTML = `<tr><td colspan="11"><div class="empty-state"><div class="empty-title">Chưa có lịch sử</div><div class="empty-desc">Các phiên chạy sẽ được lưu tại đây sau khi bắt đầu.</div></div></td></tr>`;
+      return;
+    }
+
+    historyTableBody.innerHTML = sessions.map((item, index) => {
+      const statusText = getHistoryStatusText(item.status);
+      const statusClass = getHistoryStatusClass(item.status);
+      return `<tr>
+        <td class="stt-cell">${index + 1}</td>
+        <td class="uid-cell">${escapeHtml(item.session_id || '-')}</td>
+        <td><span class="status-badge ${statusClass}">${escapeHtml(statusText)}</span></td>
+        <td>${item.tokens_count || 0}</td>
+        <td>${item.post_ids_count || 0}</td>
+        <td style="color:var(--trading-up);font-weight:700;">${item.success_count || 0}</td>
+        <td style="color:var(--trading-down);font-weight:700;">${item.failed_count || 0}</td>
+        <td>${item.total_count || 0}</td>
+        <td>${escapeHtml(item.started_at || '-')}</td>
+        <td>${escapeHtml(item.finished_at || '-')}</td>
+        <td><button type="button" class="btn-reset" data-session-id="${escapeHtml(item.session_id || '')}">Xem</button>${String(item.status || '').toLowerCase() === 'running' ? ` <button type="button" class="btn-stop-session" data-stop-session-id="${escapeHtml(item.session_id || '')}">Dừng</button>` : ''}</td>
+      </tr>`;
+    }).join('');
+  } finally {
+    if (requestId === historyRequestId) {
+      setButtonLoading(btnHistoryFilter, false);
+      setButtonLoading(btnHistoryRefresh, false);
+    }
+  }
+}
+
+async function loadHistoryDetails(sessionId) {
+  if (!sessionId) return;
+  const requestId = ++historyDetailRequestId;
+  historyDetailSelectAll.checked = false;
+  historyDetailSelectAll.indeterminate = false;
+  historyDetailSelectAll.disabled = true;
+  historyDetailTitle.textContent = sessionId;
+  historyRunMeta.innerHTML = '<span>Đang tải chi tiết phiên...</span>';
+  historyDetailBody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-title">Đang tải chi tiết...</div></div></td></tr>`;
+  syncHistoryDetailSelectAll();
+
+  const data = await fetchToolJson(`/tools/api/comment-console/history/details/${encodeURIComponent(sessionId)}`);
+  if (!data || requestId !== historyDetailRequestId) return;
+
+  const run = data.run || {};
+  const details = data.details || [];
+  historyDetailTitle.textContent = run.session_id || 'Chi tiết phiên';
+  historyRunMeta.innerHTML = `
+    <span>Trạng thái: <strong>${escapeHtml(getHistoryStatusText(run.status))}</strong></span>
+    <span>Token: <strong>${run.tokens_count || 0}</strong></span>
+    <span>Post ID: <strong>${run.post_ids_count || 0}</strong></span>
+    <span>Thành công: <strong>${run.success_count || 0}</strong></span>
+    <span>Thất bại: <strong>${run.failed_count || 0}</strong></span>
+    <span>Bắt đầu: <strong>${escapeHtml(run.started_at || '-')}</strong></span>
+    <span>Kết thúc: <strong>${escapeHtml(run.finished_at || '-')}</strong></span>
+  `;
+
+  if (!details.length) {
+    historyDetailBody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-title">Chưa có dữ liệu chi tiết</div><div class="empty-desc">Phiên này chưa ghi nhận item nào.</div></div></td></tr>`;
+    syncHistoryDetailSelectAll();
+    return;
+  }
+
+  historyDetailBody.innerHTML = details.map((item, index) => {
+    const url = item.url || '';
+    const safeUrl = safeHttpUrl(url);
+    const text = item.text || '';
+    const status = item.status || '-';
+    const itemKind = classifyCommentStatus(status);
+    const itemStatusCls = itemKind === 'success' ? 'status-ok'
+                        : itemKind === 'error' ? 'status-err'
+                        : itemKind === 'checking' ? 'status-tq'
+                        : 'status-waiting';
+    const itemStatusDisplay = formatCommentBadgeText(status);
+    const shortUrl = url.length > 55 ? `${url.slice(0, 55)}…` : url;
+    const urlColHtml = safeUrl
+      ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(shortUrl)}</a>`
+      : (itemKind === 'error'
+          ? `<span style="color:var(--trading-down);">${escapeHtml(status)}</span>`
+          : escapeHtml(shortUrl || '-'));
+    return `<tr data-history-url="${escapeHtml(safeUrl || '')}">
+      <td class="link-select-cell"><input type="checkbox" class="link-select-checkbox history-detail-checkbox" aria-label="Chọn URL dòng ${index + 1}" ${safeUrl ? '' : 'disabled'}></td>
+      <td class="stt-cell">${index + 1}</td>
+      <td class="uid-cell">${escapeHtml(item.uid || '-')}</td>
+      <td style="font-size:12px;color:var(--text-muted-strong);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(text)}">${escapeHtml(text || '-')}</td>
+      <td style="font-size:11px;color:var(--text-muted);word-break:break-all;" title="${escapeHtml(url || status)}">${urlColHtml}</td>
+      <td><span class="status-badge ${itemStatusCls}" title="${escapeHtml(status)}">${escapeHtml(itemStatusDisplay)}</span></td>
+      <td>${escapeHtml(item.created_at || '-')}</td>
+      <td><button type="button" class="history-copy-row" data-history-copy-url="${escapeHtml(url)}" aria-label="Sao chép URL dòng ${index + 1}" title="Sao chép URL" ${url ? '' : 'disabled'}><i class="bi bi-copy"></i></button></td>
+    </tr>`;
+  }).join('');
+  syncHistoryDetailSelectAll();
+}
+
+function getHistoryDetailUrls(selectedOnly = false) {
+  const rows = Array.from(historyDetailBody.querySelectorAll('tr[data-history-url]'));
+  const urls = rows
+    .filter(row => {
+      if (!selectedOnly) return true;
+      return !!row.querySelector('.history-detail-checkbox:checked');
+    })
+    .map(row => (row.dataset.historyUrl || '').trim())
+    .filter(Boolean);
+  return [...new Set(urls)];
+}
+
+function copyHistoryDetailUrls(urls, emptyMessage) {
+  if (!urls.length) {
+    showToast(emptyMessage, 'warning');
+    return;
+  }
+  copyTextToClipboard(urls.join('\n'));
+  showToast(`Đã sao chép ${urls.length} URL`, 'success');
+}
+
+function syncHistoryDetailSelectAll() {
+  const checkboxes = Array.from(historyDetailBody.querySelectorAll('.history-detail-checkbox:not(:disabled)'));
+  const checkedCount = checkboxes.filter(checkbox => checkbox.checked).length;
+  historyDetailSelectAll.disabled = checkboxes.length === 0;
+  btnHistoryCopySelected.disabled = checkboxes.length === 0;
+  btnHistoryCopyAll.disabled = checkboxes.length === 0;
+  historyDetailSelectAll.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+  historyDetailSelectAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+}
+
+historyDetailSelectAll.addEventListener('change', () => {
+  historyDetailBody.querySelectorAll('.history-detail-checkbox:not(:disabled)').forEach(checkbox => {
+    checkbox.checked = historyDetailSelectAll.checked;
+  });
+  historyDetailSelectAll.indeterminate = false;
+});
+
+historyDetailBody.addEventListener('change', (event) => {
+  if (event.target.matches('.history-detail-checkbox')) syncHistoryDetailSelectAll();
+});
+
+historyDetailBody.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-history-copy-url]');
+  if (!button || button.disabled) return;
+  const url = (button.dataset.historyCopyUrl || '').trim();
+  copyHistoryDetailUrls(url ? [url] : [], 'Dòng này không có URL hợp lệ');
+});
+
+btnHistoryCopySelected.addEventListener('click', () => {
+  copyHistoryDetailUrls(getHistoryDetailUrls(true), 'Vui lòng chọn ít nhất 1 URL');
+});
+
+btnHistoryCopyAll.addEventListener('click', () => {
+  copyHistoryDetailUrls(getHistoryDetailUrls(false), 'Phiên này không có URL hợp lệ');
+});
+
+historyTableBody.addEventListener('click', async (event) => {
+  const stopButton = event.target.closest('[data-stop-session-id]');
+  if (stopButton) {
+    const sid = stopButton.getAttribute('data-stop-session-id');
+    if (!sid) return;
+    stopButton.disabled = true;
+    try {
+      const data = await fetchToolJson('/stop', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({session_id: sid})});
+      if (data && data.ok === false && data.msg) showToast(data.msg, 'error');
+      else showToast('Đã gửi lệnh dừng phiên ' + sid);
+    } catch (err) {
+      showToast('Lỗi kết nối: ' + err, 'error');
+    } finally {
+      stopButton.disabled = false;
+      loadHistory();
+    }
+    return;
+  }
+  const button = event.target.closest('[data-session-id]');
+  if (!button) return;
+  openHistoryDetailModal();
+  loadHistoryDetails(button.getAttribute('data-session-id'));
+});
+
+// ── History Detail Modal ──────────────────────────────────
+const historyDetailModal = $('historyDetailModal');
+function openHistoryDetailModal() {
+  if (!historyDetailModal) return;
+  historyDetailModal.classList.add('is-open');
+  historyDetailModal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('bl-modal-open');
+}
+function closeHistoryDetailModal() {
+  if (!historyDetailModal) return;
+  historyDetailModal.classList.remove('is-open');
+  historyDetailModal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('bl-modal-open');
+}
+if (historyDetailModal) {
+  historyDetailModal.addEventListener('click', (event) => {
+    if (event.target.closest('[data-close-modal]')) closeHistoryDetailModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && historyDetailModal.classList.contains('is-open')) {
+      closeHistoryDetailModal();
+    }
+  });
+}
+
+btnHistoryFilter.addEventListener('click', loadHistory);
+btnHistoryRefresh.addEventListener('click', loadHistory);
+tabLiveBtn.addEventListener('click', () => switchTab('live'));
+tabHistoryBtn.addEventListener('click', () => switchTab('history'));
+
+function render(data) {
+  const tokens = data.tokens || [];
+  const stats  = data.token_stats || {};
+  const rejectedTokens = data.rejected_tokens || [];
+  const links  = data.comment_links || [];
+  const tokenKey = JSON.stringify({tokens, stats, rejectedTokens});
+  const linkKey = JSON.stringify(links);
+
+  updateStats(data);
+
+  if (tokenKey !== lastTokenRenderKey) {
+    lastTokenRenderKey = tokenKey;
+    const selectedUids = new Set(getSelectedTokenRows().map(row => row.dataset.uid).filter(Boolean));
+    if (tokens.length === 0) {
+      tokenTableBody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b8b94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="empty-title">Chưa có token nào được xác minh</div><div class="empty-desc">Nhấn Bắt đầu để hệ thống kiểm tra và cập nhật trạng thái.</div></div></td></tr>`;
+      selectAllTokens.checked = false;
+      selectAllTokens.indeterminate = false;
+    } else {
+      tokenTableBody.innerHTML = tokens.map((t, i) => {
+        const uid   = t.uid   || '';
+        const s     = stats[uid] || {};
+        const proxyText = s.ip || '-';
+        const st    = s.status || 'Chờ';
+        const stCls = st === 'Đang chạy' || st.includes('Đang') ? 'status-tq'
+                    : st.startsWith('Xong') || st === 'Thành công' ? 'status-ok'
+                    : st === 'Chờ' ? 'status-waiting'
+                    : 'status-err';
+        const perf  = s.count && s.target ? Math.round((s.count / s.target) * 100) + '%' : '-';
+        const postIdCount = s.post_id_count || 0;
+        const tokenValue = t.token || '';
+        return `<tr data-uid="${escapeHtml(uid)}" data-token="${escapeHtml(tokenValue)}">
+          <td class="link-select-cell"><input type="checkbox" class="link-select-checkbox" ${uid && selectedUids.has(uid) ? 'checked' : ''}></td>
+          <td class="stt-cell">${i + 1}</td>
+          <td class="uid-cell">${escapeHtml(uid || '-')}</td>
+          <td class="uid-cell" title="${escapeHtml(proxyText)}">${escapeHtml(proxyText)}</td>
+          <td style="font-weight:700;color:var(--text-strong);">${postIdCount}</td>
+          <td style="font-weight:700;color:var(--primary);">${perf}</td>
+          <td><span class="status-badge ${stCls}">${escapeHtml(st)}</span></td>
+        </tr>`;
+      }).join('');
+      syncTokenSelectAll();
+    }
+
+    if (rejectedTokens.length) {
+      rejectedTokenCard.style.display = '';
+      rejectedTokenCount.textContent = rejectedTokens.length;
+      rejectedTokenTableBody.innerHTML = rejectedTokens.map((item, index) => {
+        const uid = item.uid || '-';
+        const token = item.token || '';
+        const tokenText = token || item.token_preview || '-';
+        const status = item.status || 'Không được phép chạy';
+        const copyBtn = token
+          ? `<button type="button" class="token-copy-btn" data-copy-rejected-token title="Sao chép token">${copyIconSvg()}</button>`
+          : '';
+        return `<tr data-token="${escapeHtml(token)}">
+          <td class="stt-cell">${index + 1}</td>
+          <td class="uid-cell">${escapeHtml(uid)}</td>
+          <td class="uid-cell"><div class="token-cell"><span class="token-text" title="${escapeHtml(token)}">${escapeHtml(tokenText)}</span>${copyBtn}</div></td>
+          <td><span class="status-badge status-err">${escapeHtml(status)}</span></td>
+        </tr>`;
+      }).join('');
+    } else {
+      rejectedTokenCard.style.display = 'none';
+      rejectedTokenCount.textContent = '0';
+      rejectedTokenTableBody.innerHTML = '';
+    }
+  }
+
+  linkCount.textContent = links.length;
+  if (linkKey !== lastLinkRenderKey) {
+    lastLinkRenderKey = linkKey;
+    const selectedUrls = new Set(getSelectedUrlRows().map(row => row.dataset.url).filter(Boolean));
+    const scrollWrap = linkTableBody.closest('.table-scroll-wrap');
+    const scrollTop = scrollWrap ? scrollWrap.scrollTop : 0;
+    if (links.length === 0) {
+      linkTableBody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b8b94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="empty-title">Chưa có comment nào</div><div class="empty-desc">URL sẽ xuất hiện tại đây sau khi tiến trình chạy.</div></div></td></tr>`;
+    } else {
+      linkTableBody.innerHTML = links.map((l, i) => {
+        const st = l.status || 'Chờ';
+        const stKind = classifyCommentStatus(st);
+        const isSuccess = stKind === 'success';
+        const isError = stKind === 'error';
+        const stCls = stKind === 'success' ? 'status-ok'
+                    : stKind === 'error' ? 'status-err'
+                    : stKind === 'checking' ? 'status-tq'
+                    : 'status-waiting';
+        const uid = l.uid || '-';
+        const text = l.text || '';
+        const textDisplay = text.length > 10 ? text.slice(0, 10) + '...' : text;
+        const url = l.url || '';
+        const isValidUrl = url && url !== '#' && url !== '/' && url.trim() !== '';
+        const urlDisplay = isValidUrl
+          ? `<span style="font-size:11px;color:var(--text-muted);word-break:break-all;" title="${escapeHtml(url)}">${escapeHtml(url.length > 55 ? url.slice(0, 55) + '…' : url)}</span>`
+          : isError
+          ? `<span style="font-size:11px;color:var(--trading-down);display:flex;align-items:center;gap:4px;" title="${escapeHtml(st)}">
+               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;opacity:.75;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px;display:inline-block;">${escapeHtml(st)}</span>
+             </span>`
+          : `<span style="font-size:11px;color:var(--text-muted);opacity:.4;">—</span>`;
+        const stDisplay = formatCommentBadgeText(st);
+        return `<tr data-url="${isValidUrl ? escapeHtml(url) : ''}" data-success="${isSuccess && isValidUrl ? '1' : '0'}">
+          <td class="link-select-cell"><input type="checkbox" class="link-select-checkbox" ${isValidUrl && selectedUrls.has(url) ? 'checked' : ''}></td>
+          <td class="stt-cell">${i + 1}</td>
+          <td class="uid-cell">${escapeHtml(uid)}</td>
+          <td style="font-size:12px;color:var(--text-muted-strong);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(text)}">${escapeHtml(textDisplay)}</td>
+          <td>${urlDisplay}</td>
+          <td><span class="status-badge ${stCls}" title="${escapeHtml(st)}">${escapeHtml(stDisplay)}</span></td>
+        </tr>`;
+      }).join('');
+    }
+    if (scrollWrap) scrollWrap.scrollTop = scrollTop;
+  }
+}
+
+btnStop.style.display = 'none';
+fetchStatus();
+loadHistory();
+</script>
+
+<!-- ── Toast Container ─────────────────────────────────────── -->
+<div id="blToastContainer" aria-live="polite" aria-atomic="true"></div>
+
+{% endblock %}

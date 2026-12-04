@@ -1,0 +1,763 @@
+{% extends 'base.html' %}
+
+{% block title %}Tài khoản của tôi{% endblock %}
+
+{% block content %}
+<style>
+.account-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--c-white);
+    padding: 2rem;
+    border-radius: 15px;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.account-header h1 {
+    font-size: 1.75rem;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.account-header p {
+    margin: 0.5rem 0 0 0;
+    opacity: 0.95;
+    font-size: 0.95rem;
+}
+
+.account-header .btn-change-password {
+    background: rgba(var(--c-white-rgb), 0.2);
+    border: 1.5px solid rgba(var(--c-white-rgb), 0.3);
+    color: var(--c-white);
+    padding: 0.625rem 1.25rem;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.account-header .btn-change-password:hover {
+    background: rgba(var(--c-white-rgb), 0.3);
+    border-color: rgba(var(--c-white-rgb), 0.5);
+    color: var(--c-white);
+    transform: translateY(-1px);
+}
+
+.stat-card {
+    background: var(--c-white);
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border: none;
+    text-align: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+
+.stat-card .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    margin: 0 auto 0.75rem;
+}
+
+.stat-card.balance .stat-icon {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--c-white);
+}
+
+.stat-card.api-keys .stat-icon {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: var(--c-white);
+}
+
+.stat-card.logins .stat-icon {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: var(--c-white);
+}
+
+.stat-card .stat-label {
+    font-size: 0.8125rem;
+    color: #6c757d;
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+}
+
+.stat-card .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--c-border-2);
+}
+
+.info-card {
+    background: var(--c-white);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border: none;
+    overflow: hidden;
+}
+
+.info-card-header {
+    background: linear-gradient(135deg, var(--c-fg) 0%, var(--c-fg-2) 100%);
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--c-fg-2);
+}
+
+.info-card-header h5 {
+    margin: 0;
+    font-weight: 600;
+    color: var(--c-border-2);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.info-card-header h5 i {
+    color: #667eea;
+}
+
+.info-card-body {
+    padding: 1.5rem;
+}
+
+.user-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--c-white);
+    margin: 0 auto 1.25rem;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--c-fg-3);
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.info-label i {
+    color: #adb5bd;
+}
+
+.info-value {
+    font-size: 0.9375rem;
+    color: var(--c-border-2);
+    font-weight: 500;
+}
+
+.balance-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #28a745;
+}
+
+.api-keys-card {
+    background: var(--c-white);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border: none;
+    overflow: hidden;
+}
+
+.api-keys-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--c-white);
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.api-keys-header h5 {
+    margin: 0;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-create-key {
+    background: rgba(var(--c-white-rgb), 0.2);
+    border: 1.5px solid rgba(var(--c-white-rgb), 0.3);
+    color: var(--c-white);
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-create-key:hover {
+    background: rgba(var(--c-white-rgb), 0.3);
+    border-color: rgba(var(--c-white-rgb), 0.5);
+    color: var(--c-white);
+}
+
+.api-keys-body {
+    padding: 1.5rem;
+}
+
+.api-key-item {
+    background: var(--c-fg);
+    border: 1px solid var(--c-fg-2);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    transition: all 0.2s;
+}
+
+.api-key-item:hover {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+}
+
+.api-key-item:last-child {
+    margin-bottom: 0;
+}
+
+.api-key-name {
+    font-weight: 600;
+    color: var(--c-border-2);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.api-key-code {
+    font-family: 'Courier New', monospace;
+    font-size: 0.875rem;
+    background: var(--c-white);
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    border: 1px solid var(--c-fg-2);
+    margin-bottom: 0.5rem;
+    display: inline-block;
+}
+
+.api-key-meta {
+    font-size: 0.8125rem;
+    color: #6c757d;
+    margin-bottom: 0.75rem;
+}
+
+.api-key-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.btn-revoke, .btn-delete-key {
+    padding: 0.375rem 0.875rem;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.btn-revoke {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffc107;
+}
+
+.btn-revoke:hover {
+    background: #ffc107;
+    color: var(--c-white);
+}
+
+.btn-delete-key {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #dc3545;
+}
+
+.btn-delete-key:hover {
+    background: #dc3545;
+    color: var(--c-white);
+}
+
+.empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: #6c757d;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.login-history-card {
+    background: var(--c-white);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border: none;
+    overflow: hidden;
+}
+
+.login-history-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--c-white);
+    padding: 1.25rem 1.5rem;
+}
+
+.login-history-header h5 {
+    margin: 0;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.login-history-body {
+    padding: 0;
+}
+
+.modern-table {
+    margin: 0;
+}
+
+.modern-table thead th {
+    background: var(--c-fg);
+    border-bottom: 2px solid var(--c-fg-2);
+    color: var(--c-fg-faint);
+    font-weight: 600;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 1rem 1.5rem;
+}
+
+.modern-table tbody tr {
+    transition: background-color 0.2s;
+    border-bottom: 1px solid var(--c-fg-3);
+}
+
+.modern-table tbody tr:hover {
+    background-color: var(--c-fg);
+}
+
+.modern-table tbody td {
+    padding: 1rem 1.5rem;
+    vertical-align: middle;
+}
+
+.login-time {
+    font-weight: 600;
+    color: var(--c-fg-2);
+}
+
+.login-ip {
+    font-family: 'Courier New', monospace;
+    font-size: 0.875rem;
+    background: var(--c-fg-2);
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+.login-browser {
+    font-size: 0.875rem;
+    color: #6c757d;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.login-mobile-card {
+    background: var(--c-fg);
+    border: 1px solid var(--c-fg-2);
+    border-radius: 10px;
+    padding: 1rem;
+    margin: 1rem 1.5rem;
+}
+
+.login-mobile-card:last-child {
+    margin-bottom: 1.5rem;
+}
+
+.login-mobile-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--c-fg-2);
+}
+
+.login-mobile-row:last-child {
+    border-bottom: none;
+}
+
+.login-mobile-label {
+    font-weight: 600;
+    color: #6c757d;
+    font-size: 0.8125rem;
+}
+
+.login-mobile-value {
+    font-weight: 500;
+    color: var(--c-border-2);
+    font-size: 0.875rem;
+    text-align: right;
+}
+
+@media (max-width: 768px) {
+    .account-header h1 {
+        font-size: 1.5rem;
+    }
+
+    .account-header .header-content {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 1rem;
+    }
+
+    .stat-card {
+        margin-bottom: 1rem;
+    }
+
+    .modern-table {
+        display: none;
+    }
+}
+
+@media (min-width: 769px) {
+    .login-mobile-card {
+        display: none;
+    }
+}
+</style>
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}">Trang chủ</a></li>
+            <li class="breadcrumb-item active">Tài khoản</li>
+        </ol>
+    </nav>
+
+    <div class="account-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 header-content">
+            <div>
+                <h1>
+                    <i class="bi bi-person-circle"></i>
+                    Tài khoản của tôi
+                </h1>
+                <p>Quản lý thông tin cá nhân, API key và hoạt động đăng nhập của bạn</p>
+            </div>
+            <a href="{{ url_for('account.change_password') }}" class="btn-change-password">
+                <i class="bi bi-key-fill"></i>
+                Đổi mật khẩu
+            </a>
+        </div>
+    </div>
+
+    <div class="info-card mb-4">
+        <div class="info-card-header">
+            <h5>
+                <i class="bi bi-person-badge"></i>
+                Thông tin tài khoản & API Keys
+            </h5>
+        </div>
+        <div class="info-card-body">
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="user-avatar">
+                        {{ current_user.username[0].upper() }}
+                    </div>
+
+                    <div class="info-row">
+                        <span class="info-label">
+                            <i class="bi bi-person"></i>
+                            Tên đăng nhập
+                        </span>
+                        <span class="info-value">{{ current_user.username }}</span>
+                    </div>
+
+                    <div class="info-row">
+                        <span class="info-label">
+                            <i class="bi bi-envelope"></i>
+                            Email
+                        </span>
+                        <span class="info-value">{{ current_user.email }}</span>
+                    </div>
+
+                    <div class="info-row">
+                        <span class="info-label">
+                            <i class="bi bi-shield-check"></i>
+                            Vai trò
+                        </span>
+                        <span class="info-value">
+                            {% if current_user.role == 'admin' %}
+                            <span class="badge bg-danger">Admin</span>
+                            {% else %}
+                            <span class="badge bg-primary">User</span>
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="info-row">
+                        <span class="info-label">
+                            <i class="bi bi-wallet2"></i>
+                            Số dư ví
+                        </span>
+                        <span class="balance-value">{% if current_user.is_admin() %}Vô hạn{% else %}{{ current_user.balance|vn_currency }}đ{% endif %}</span>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h6 class="mb-1" style="font-weight: 600; color: var(--c-white);">
+                                <i class="bi bi-shield-lock-fill" style="color: var(--c-fg);"></i>
+                                Token API
+                            </h6>
+                            <p class="text-muted mb-0" style="font-size: 0.8125rem;">
+                                Bạn có thể tạo tối đa 3 token để truy cập hệ thống
+                                <span class="badge bg-secondary ms-1">{{ api_keys|length }} / 3</span>
+                            </p>
+                        </div>
+                        {% if api_keys|length < 3 %}
+                        <form method="POST" action="{{ url_for('account.create_api_key') }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-primary">
+                                <i class="bi bi-plus-circle"></i>
+                                Tạo token
+                            </button>
+                        </form>
+                        {% else %}
+                        <button class="btn btn-sm btn-secondary" disabled title="Đã đạt giới hạn 3 token">
+                            <i class="bi bi-lock"></i>
+                            Đã đủ 3 token
+                        </button>
+                        {% endif %}
+                    </div>
+
+                    {% if newly_created_key %}
+                    <div class="alert alert-success border mb-3" role="alert">
+                        <div class="fw-semibold mb-1">
+                            <i class="bi bi-check-circle-fill"></i>
+                            Token "{{ newly_created_key.name }}" đã được tạo — hãy sao chép ngay, token sẽ không hiển thị lại:
+                        </div>
+                        <div class="d-flex align-items-center gap-2 mt-2">
+                            <code class="flex-grow-1 p-2 rounded bg-dark text-warning user-select-all" id="newlyCreatedTokenCode">{{ newly_created_key.raw_key }}</code>
+                            <button type="button" class="btn btn-sm btn-outline-light js-copy-new-token" data-token="{{ newly_created_key.raw_key }}" title="Sao chép token mới">
+                                <i class="bi bi-clipboard"></i> Sao chép
+                            </button>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if api_keys %}
+                        {% for key in api_keys %}
+                        <div class="api-key-item">
+                            <div class="api-key-topbar">
+                                <div class="api-key-name">
+                                    <i class="bi bi-key"></i>
+                                    {{ key.name }}
+                                </div>
+                                <span class="badge api-key-status">Hoạt động</span>
+                            </div>
+
+                            <div class="api-key-token-row">
+                                <div class="api-key-code flex-grow-1" id="token-{{ key.id }}">
+                                    <span class="token-masked">{{ key.key_prefix }}••••••••••••••••</span>
+                                </div>
+                            </div>
+
+                            <div class="api-key-meta mb-2">
+                                <span>
+                                    <i class="bi bi-clock"></i>
+                                    {% if key.last_used_at %}
+                                        Dùng cuối: {{ key.last_used_at|vn_datetime_min }}
+                                    {% else %}
+                                        Chưa sử dụng
+                                    {% endif %}
+                                </span>
+                                <span>
+                                    <i class="bi bi-calendar-plus"></i>
+                                    Tạo: {{ key.created_at|vn_date }}
+                                </span>
+                            </div>
+
+                            <div class="api-key-actions d-flex gap-2">
+                                <form method="POST" action="{{ url_for('account.revoke_api_key', key_id=key.id) }}" class="d-inline js-confirm-form" data-confirm="Thu hồi token này?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">
+                                        <i class="bi bi-slash-circle"></i>
+                                        Thu hồi
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('account.delete_api_key', key_id=key.id) }}" class="d-inline js-confirm-form" data-confirm="Xóa token này? Hành động này không thể hoàn tác.">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-delete-key">
+                                        <i class="bi bi-trash"></i>
+                                        Xóa
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="empty-state" style="padding: 2rem 1rem;">
+                        <i class="bi bi-shield-lock" style="font-size: 2.5rem;"></i>
+                        <p style="font-size: 0.875rem; margin-top: 0.75rem;">Bạn chưa có token nào.</p>
+                        <p style="font-size: 0.8125rem; color: #6c757d;">Nhấn nút "Tạo token" ở trên để bắt đầu.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="login-history-card">
+        <div class="login-history-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5>
+                    <i class="bi bi-shield-lock"></i>
+                    Lịch sử đăng nhập
+                </h5>
+                <span class="badge bg-light text-dark">5 lần gần nhất</span>
+            </div>
+            <p class="mb-0 mt-2" style="font-size: 0.875rem; opacity: 0.9;">
+                Theo dõi các phiên đăng nhập gần đây của tài khoản
+            </p>
+        </div>
+        <div class="login-history-body">
+            {% if login_histories %}
+
+            <table class="modern-table table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Địa chỉ IP</th>
+                        <th>Trình duyệt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for login in login_histories %}
+                    <tr>
+                        <td>
+                            <div class="login-time">{{ login.login_at|vn_date }}</div>
+                            <div style="font-size: 0.75rem; color: #6c757d;">{{ (login.login_at|vn_datetime)[-9:] }}</div>
+                        </td>
+                        <td><span class="login-ip">{{ login.ip_address or 'N/A' }}</span></td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-browser-chrome" style="color: #667eea; font-size: 1.1rem;"></i>
+                                <span class="login-browser" title="{{ login.user_agent or 'Không xác định' }}">
+                                    {{ login.parsed_browser or 'Unknown Browser' }}
+                                </span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% for login in login_histories %}
+            <div class="login-mobile-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <div style="font-weight: 600; color: var(--c-border-2); margin-bottom: 4px;">
+                            {{ login.login_at|vn_datetime_min }}
+                        </div>
+                        <div style="font-size: 0.75rem; color: #6c757d;">
+                            <i class="bi bi-clock"></i> {{ (login.login_at|vn_datetime)[-9:] }}
+                        </div>
+                    </div>
+                    <span class="badge bg-primary">Phiên {{ loop.index }}</span>
+                </div>
+                <div class="login-mobile-row">
+                    <span class="login-mobile-label"><i class="bi bi-geo-alt"></i> IP</span>
+                    <span class="login-mobile-value"><code style="font-size: 0.8rem;">{{ login.ip_address or 'N/A' }}</code></span>
+                </div>
+                <div class="login-mobile-row">
+                    <span class="login-mobile-label"><i class="bi bi-browser-chrome"></i> Trình duyệt</span>
+                    <span class="login-mobile-value" style="max-width: 180px; overflow: hidden; text-overflow: ellipsis;">
+                        {{ login.parsed_browser or 'Unknown Browser' }}
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-shield-lock"></i>
+                <p>Chưa có lịch sử đăng nhập nào được ghi nhận.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.js-copy-new-token');
+    if (!btn) return;
+    const tokenValue = btn.getAttribute('data-token') || '';
+    if (!tokenValue) return;
+    navigator.clipboard.writeText(tokenValue).then(function () {
+        btn.innerHTML = '<i class="bi bi-check-lg"></i> Đã sao chép';
+        setTimeout(function () {
+            btn.innerHTML = '<i class="bi bi-clipboard"></i> Sao chép';
+        }, 2000);
+    }).catch(function () {
+        alert('Không thể sao chép token. Vui lòng thử lại.');
+    });
+});
+document.addEventListener('submit', function (e) {
+    const form = e.target.closest('form.js-confirm-form');
+    if (!form) return;
+    const msg = form.getAttribute('data-confirm') || 'Xác nhận thao tác?';
+    if (!window.confirm(msg)) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

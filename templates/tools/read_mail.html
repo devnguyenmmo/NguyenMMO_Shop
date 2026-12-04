@@ -1,0 +1,1648 @@
+{% extends "base.html" %}
+
+{% block title %}Đọc Email (OAuth2 / Graph API) - Tools{% endblock %}
+
+{% block content %}
+<div class="tool-detail-page readmail-page">
+    <div class="tool-shell">
+        <div class="tool-detail-card">
+            <a href="/tools/" class="tool-back-link">
+                <i class="bi bi-arrow-left"></i> Quay lại Tools
+            </a>
+
+            <div class="tool-detail-header">
+                <div class="tool-title-wrap">
+                    <div class="tool-title-icon">
+                        <i class="bi bi-envelope-open"></i>
+                    </div>
+                    <div>
+                        <h1 class="tool-detail-title">Đọc Email (OAuth2 / Graph API)</h1>
+                        <p class="tool-detail-desc">Đọc hòm thư và lấy nhanh mã OTP từ Hotmail / Outlook / Live qua OAuth2 (mặc định) hoặc Graph API.</p>
+                    </div>
+                </div>
+                <span class="tool-status-badge">
+                    <i class="bi bi-envelope-check"></i>
+                    Email
+                </span>
+            </div>
+
+            <div class="readmail-controls-bar">
+                <div class="readmail-mode-group" role="radiogroup" aria-label="Phương thức đọc mail">
+                    <span class="readmail-control-label">Phương thức:</span>
+                    <div class="readmail-radio-pills">
+                        <label class="rm-radio-pill" for="mode_oauth2">
+                            <input type="radio" id="mode_oauth2" name="typecheck" value="oauth2" checked>
+                            <span class="rm-check-box" aria-hidden="true">
+                                <svg width="12" height="10" viewBox="0 0 12 10">
+                                    <polyline points="1.5 6 4.5 9 10.5 1"></polyline>
+                                </svg>
+                            </span>
+                            <span class="rm-pill-text">OAuth2</span>
+                            <span class="rm-pill-tag">Mặc định</span>
+                        </label>
+
+                        <label class="rm-radio-pill" for="mode_graph">
+                            <input type="radio" id="mode_graph" name="typecheck" value="graph">
+                            <span class="rm-check-box" aria-hidden="true">
+                                <svg width="12" height="10" viewBox="0 0 12 10">
+                                    <polyline points="1.5 6 4.5 9 10.5 1"></polyline>
+                                </svg>
+                            </span>
+                            <span class="rm-pill-text">Graph API</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="readmail-otp-group">
+                    <label for="otpServiceSelect" class="readmail-control-label">Dịch vụ OTP:</label>
+                    <select id="otpServiceSelect" class="readmail-select" aria-label="Chọn dịch vụ lấy mã OTP">
+                        <option value="all">Tất cả dịch vụ (all)</option>
+                        <option value="facebook">Facebook</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="tiktok">TikTok</option>
+                        <option value="google">Google</option>
+                        <option value="twitter">Twitter / X</option>
+                        <option value="apple">Apple</option>
+                        <option value="telegram">Telegram</option>
+                        <option value="shopee">Shopee</option>
+                        <option value="lazada">Lazada</option>
+                        <option value="amazon">Amazon</option>
+                        <option value="kakaotalk">KakaoTalk</option>
+                        <option value="wechat">WeChat</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="readmail-form-section">
+                <div class="readmail-label-row">
+                    <label for="list_email" class="form-label mb-0">Danh sách tài khoản Email</label>
+                    <span class="readmail-count-badge" id="lineCountBadge">0 email</span>
+                </div>
+                <textarea
+                    class="form-control readmail-textarea"
+                    id="list_email"
+                    rows="7"
+                    spellcheck="false"
+                    placeholder="email|password|refresh_token|client_id&#10;Hoặc định dạng 3 cột:&#10;email|refresh_token|client_id"></textarea>
+                <div class="form-text">
+                    Mỗi tài khoản trên 1 dòng theo định dạng <code>email|password|refresh_token|client_id</code>. Chạm vào địa chỉ email ở bảng kết quả để sao chép nhanh.
+                </div>
+
+                <div class="tool-actions readmail-actions">
+                    <button type="button" class="btn-primary-action" id="btnReadInbox" onclick="startReadMail('inbox')">
+                        <i class="bi bi-envelope-paper-fill"></i> Đọc hòm thư
+                    </button>
+                    <button type="button" class="btn-otp-action" id="btnQuickOtp" onclick="startReadMail('otp')">
+                        <i class="bi bi-shield-lock-fill"></i> Lấy mã OTP nhanh
+                    </button>
+                    <button type="button" class="btn-secondary-action" onclick="dedupeMailLines()">
+                        <i class="bi bi-funnel"></i> Lọc trùng
+                    </button>
+                    <button type="button" class="btn-secondary-action" onclick="clearMailTool()">
+                        <i class="bi bi-trash3"></i> Xóa
+                    </button>
+                </div>
+            </div>
+
+            <div class="readmail-progress-wrap" id="progressSection" style="display: none;">
+                <div class="readmail-progress-meta">
+                    <span id="progressLabel"><i class="bi bi-arrow-repeat rm-spin"></i> Đang xử lý...</span>
+                    <span id="progressNumbers">0 / 0</span>
+                </div>
+                <div class="readmail-progress-track">
+                    <div class="readmail-progress-bar" id="progressBar" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <div class="readmail-result-section" id="resultSection" style="display: none;">
+                <div class="readmail-result-header">
+                    <div class="readmail-kpi-list">
+                        <span class="rm-kpi-pill">
+                            Tổng: <strong id="kpiTotal">0</strong>
+                        </span>
+                        <span class="rm-kpi-pill rm-kpi-ok">
+                            Có thư / Mã: <strong id="kpiHasMail">0</strong>
+                        </span>
+                        <span class="rm-kpi-pill rm-kpi-empty">
+                            Trống: <strong id="kpiEmpty">0</strong>
+                        </span>
+                        <span class="rm-kpi-pill rm-kpi-err">
+                            Lỗi: <strong id="kpiError">0</strong>
+                        </span>
+                    </div>
+                    <div class="readmail-result-tools">
+                        <button type="button" class="rm-mini-btn" id="btnCopyAllCodes" onclick="copyAllCodes()" style="display: none;">
+                            <i class="bi bi-clipboard-check"></i> Copy tất cả Email|Code
+                        </button>
+                    </div>
+                </div>
+
+                <div class="readmail-table-wrapper">
+                    <table class="table-readmail" aria-label="Bảng kết quả đọc Email">
+                        <thead>
+                            <tr>
+                                <th class="col-stt">STT</th>
+                                <th class="col-mail">Mail</th>
+                                <th class="col-from">From</th>
+                                <th class="col-time">Time</th>
+                                <th class="col-content">Content</th>
+                                <th class="col-code">Code</th>
+                                <th class="col-reload">Đọc lại</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mailTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xem chi tiết nội dung HTML của Email -->
+<div class="rm-modal-backdrop" id="mailDetailModal" hidden aria-hidden="true">
+    <div class="rm-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalMailSubject">
+        <div class="rm-modal-header">
+            <div class="rm-modal-title-group">
+                <h3 class="rm-modal-title" id="modalMailSubject">Chi tiết thư</h3>
+                <div class="rm-modal-meta">
+                    <span id="modalMailAccount"></span>
+                    <span class="rm-meta-dot">•</span>
+                    <span id="modalMailFrom"></span>
+                    <span class="rm-meta-dot">•</span>
+                    <span id="modalMailTime"></span>
+                </div>
+            </div>
+            <div class="rm-modal-header-actions">
+                <button type="button" class="rm-code-badge-btn" id="modalMailCodeBtn" style="display: none;" onclick="copyModalCode()">
+                    <i class="bi bi-key-fill"></i> <span id="modalMailCodeText"></span>
+                </button>
+                <button type="button" class="rm-modal-close" onclick="closeMailModal()" aria-label="Đóng">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+        <div class="rm-modal-body">
+            <iframe
+                id="modalMailIframe"
+                class="rm-mail-iframe"
+                sandbox=""
+                referrerpolicy="no-referrer"
+                title="Nội dung email chi tiết"></iframe>
+        </div>
+    </div>
+</div>
+
+<div class="rm-toast-stack" id="rmToastStack" aria-live="polite"></div>
+
+<style>
+.readmail-page {
+    padding: 24px 0 48px;
+}
+
+.readmail-page .tool-shell {
+    max-width: 1180px;
+    width: calc(100% - 32px);
+    margin: 0 auto;
+}
+
+.readmail-page .tool-detail-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    padding: 24px;
+    color: var(--c-fg-2);
+    box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.06));
+}
+
+.readmail-page .tool-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--c-fg-muted);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    margin-bottom: 18px;
+    transition: color 0.16s ease;
+}
+
+.readmail-page .tool-back-link:hover {
+    color: var(--c-white);
+}
+
+.readmail-page .tool-detail-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.readmail-page .tool-title-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.readmail-page .tool-title-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 11px;
+    background: rgba(var(--c-fg-rgb), 0.08);
+    border: 1px solid var(--c-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--c-white);
+    font-size: 21px;
+    flex-shrink: 0;
+}
+
+.readmail-page .tool-detail-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--c-white);
+    margin: 0 0 4px;
+    line-height: 1.3;
+}
+
+.readmail-page .tool-detail-desc {
+    font-size: 13.5px;
+    color: var(--c-fg-muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+.readmail-page .tool-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(var(--c-fg-rgb), 0.07);
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Controls bar: Radio pills + OTP service select */
+.readmail-controls-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    border-radius: 11px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+}
+
+.readmail-mode-group,
+.readmail-otp-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.readmail-control-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--c-fg-muted);
+    margin: 0;
+}
+
+.readmail-radio-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.rm-radio-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px;
+    border-radius: 9px;
+    border: 1px solid var(--c-border);
+    background: var(--c-card);
+    color: var(--c-fg-2);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    margin: 0;
+}
+
+.rm-radio-pill input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.rm-check-box {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid var(--c-fg-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.rm-check-box svg {
+    fill: none;
+    stroke: var(--c-card);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 16px;
+    stroke-dashoffset: 16px;
+    transition: stroke-dashoffset 0.22s ease;
+}
+
+.rm-radio-pill:hover {
+    border-color: rgba(var(--c-fg-rgb), 0.35);
+}
+
+.rm-radio-pill:has(input:checked) {
+    border-color: var(--c-white);
+    background: rgba(var(--c-fg-rgb), 0.06);
+    color: var(--c-white);
+}
+
+.rm-radio-pill input:checked + .rm-check-box {
+    background: var(--c-white);
+    border-color: var(--c-white);
+    animation: rmWave 0.32s ease;
+}
+
+.rm-radio-pill input:checked + .rm-check-box svg {
+    stroke-dashoffset: 0;
+}
+
+.rm-pill-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+@keyframes rmWave {
+    50% { transform: scale(0.88); }
+}
+
+.readmail-select {
+    height: 36px;
+    padding: 0 30px 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--c-border);
+    background-color: var(--c-card);
+    color: var(--c-white);
+    font-size: 13px;
+    font-weight: 500;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.16s ease;
+}
+
+.readmail-select:focus {
+    border-color: var(--c-white);
+}
+
+/* Textarea & buttons */
+.readmail-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.readmail-label-row .form-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--c-white);
+}
+
+.readmail-count-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-muted);
+}
+
+.readmail-textarea {
+    width: 100%;
+    background: var(--c-surface) !important;
+    border: 1px solid var(--c-border) !important;
+    border-radius: 10px !important;
+    color: var(--c-white) !important;
+    font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    font-size: 12.8px;
+    line-height: 1.55;
+    padding: 12px 14px;
+    resize: vertical;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.readmail-textarea::placeholder {
+    color: var(--c-fg-muted-2, #71717a);
+}
+
+.readmail-textarea:focus {
+    border-color: rgba(var(--c-fg-rgb), 0.5) !important;
+    box-shadow: 0 0 0 3px rgba(var(--c-fg-rgb), 0.08) !important;
+    outline: none;
+}
+
+.readmail-form-section .form-text {
+    font-size: 12.5px;
+    color: var(--c-fg-muted);
+    margin-top: 7px;
+}
+
+.readmail-form-section .form-text code {
+    color: var(--c-fg-2);
+    background: rgba(var(--c-fg-rgb), 0.07);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 12px;
+}
+
+.readmail-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.readmail-page .btn-primary-action,
+.readmail-page .btn-otp-action,
+.readmail-page .btn-secondary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.readmail-page .btn-primary-action {
+    background: var(--c-white);
+    color: var(--c-bg);
+    border: 1px solid var(--c-white);
+}
+
+.readmail-page .btn-primary-action:hover:not(:disabled) {
+    filter: brightness(0.93);
+}
+
+.readmail-page .btn-otp-action {
+    background: rgba(16, 185, 129, 0.13);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.readmail-page .btn-otp-action:hover:not(:disabled) {
+    background: rgba(16, 185, 129, 0.2);
+}
+
+.readmail-page .btn-secondary-action {
+    background: var(--c-surface);
+    color: var(--c-fg-2);
+    border: 1px solid var(--c-border);
+}
+
+.readmail-page .btn-secondary-action:hover:not(:disabled) {
+    border-color: rgba(var(--c-fg-rgb), 0.35);
+    color: var(--c-white);
+}
+
+.readmail-page button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Progress bar */
+.readmail-progress-wrap {
+    margin-top: 18px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+}
+
+.readmail-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--c-fg-2);
+    margin-bottom: 8px;
+}
+
+.readmail-progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(var(--c-fg-rgb), 0.1);
+    overflow: hidden;
+}
+
+.readmail-progress-bar {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #10b981, #3b82f6);
+    transition: width 0.22s ease;
+}
+
+.rm-spin {
+    display: inline-block;
+    animation: rmSpin 0.9s linear infinite;
+}
+
+@keyframes rmSpin {
+    to { transform: rotate(360deg); }
+}
+
+/* Results & Table */
+.readmail-result-section {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--c-border);
+}
+
+.readmail-result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.readmail-kpi-list {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rm-kpi-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+}
+
+.rm-kpi-ok {
+    border-color: rgba(16, 185, 129, 0.32);
+    color: #10b981;
+}
+
+.rm-kpi-empty {
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #f59e0b;
+}
+
+.rm-kpi-err {
+    border-color: rgba(239, 68, 68, 0.32);
+    color: #ef4444;
+}
+
+.rm-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    color: #10b981;
+    cursor: pointer;
+}
+
+.rm-mini-btn:hover {
+    background: rgba(16, 185, 129, 0.2);
+}
+
+.readmail-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 11px;
+    border: 1px solid var(--c-border);
+    background: var(--c-surface);
+}
+
+.table-readmail {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 780px;
+}
+
+.table-readmail thead th {
+    background: rgba(var(--c-fg-rgb), 0.04);
+    color: var(--c-fg-muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 11px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--c-border);
+    white-space: nowrap;
+}
+
+.table-readmail tbody td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--c-border);
+    color: var(--c-fg-2);
+    vertical-align: top;
+}
+
+.table-readmail tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.table-readmail tbody tr:hover td {
+    background: rgba(var(--c-fg-rgb), 0.025);
+}
+
+.table-readmail tbody tr.rm-sub-row td {
+    background: rgba(var(--c-fg-rgb), 0.02);
+    border-top: 1px dashed var(--c-border);
+}
+
+.table-readmail .col-mail,
+.table-readmail tbody td:first-child {
+    width: auto;
+    white-space: nowrap;
+}
+.table-readmail .col-reload { width: 64px; white-space: nowrap; }
+.table-readmail .col-stt { width: 52px; text-align: center; white-space: nowrap; }
+.table-readmail .col-from { width: 17%; }
+.table-readmail .col-time { width: 13%; white-space: nowrap; }
+.table-readmail .col-content { width: 32%; }
+.table-readmail .col-code { width: 11%; white-space: nowrap; }
+
+.table-readmail td.cell-stt {
+    text-align: center;
+    font-weight: 600;
+    color: var(--c-fg-muted);
+}
+
+.rm-mail-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: none;
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 12.3px;
+    color: var(--c-white);
+    background: transparent;
+    border: none;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+}
+
+.rm-mail-copy span {
+    white-space: nowrap;
+}
+
+.rm-mail-copy:hover {
+    color: #3b82f6;
+}
+
+.rm-mail-copy i {
+    font-size: 12px;
+    color: var(--c-fg-muted);
+    flex-shrink: 0;
+}
+
+.rm-sender {
+    font-size: 12.5px;
+    color: var(--c-fg-2);
+    word-break: break-word;
+}
+
+.rm-time {
+    font-size: 12px;
+    color: var(--c-fg-muted);
+}
+
+.rm-subject {
+    font-weight: 700;
+    color: var(--c-white);
+    margin-bottom: 3px;
+    line-height: 1.4;
+}
+
+.rm-snippet {
+    font-size: 12.3px;
+    color: var(--c-fg-muted);
+    line-height: 1.45;
+    word-break: break-word;
+}
+
+.rm-inline-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.rm-link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #3b82f6;
+    cursor: pointer;
+}
+
+.rm-link-btn:hover {
+    text-decoration: underline;
+}
+
+.rm-link-btn.rm-expand-btn {
+    color: #10b981;
+}
+
+.rm-status-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #3b82f6;
+    font-weight: 500;
+}
+
+.rm-status-empty {
+    color: #f59e0b;
+    font-weight: 600;
+}
+
+.rm-status-error {
+    color: #ef4444;
+    font-weight: 600;
+}
+
+.rm-code-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #10b981;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.rm-code-chip:hover {
+    background: rgba(16, 185, 129, 0.24);
+    transform: translateY(-1px);
+}
+
+/* Detail Modal */
+.rm-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2050;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.rm-modal-backdrop[hidden] {
+    display: none !important;
+}
+
+.rm-modal-dialog {
+    width: 100%;
+    max-width: 860px;
+    max-height: 88vh;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.rm-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--c-border);
+    background: var(--c-surface);
+}
+
+.rm-modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--c-white);
+    margin: 0 0 4px;
+    line-height: 1.35;
+}
+
+.rm-modal-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--c-fg-muted);
+}
+
+.rm-modal-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.rm-code-badge-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #10b981;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.rm-modal-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--c-border);
+    background: var(--c-card);
+    color: var(--c-fg-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.rm-modal-close:hover {
+    color: var(--c-white);
+    border-color: rgba(var(--c-fg-rgb), 0.4);
+}
+
+.rm-modal-body {
+    flex: 1 1 auto;
+    min-height: 380px;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.rm-mail-iframe {
+    width: 100%;
+    height: 62vh;
+    min-height: 380px;
+    border: none;
+    display: block;
+    background: #ffffff;
+}
+
+/* Mini Toast */
+.rm-toast-stack {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 2100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.rm-toast-item {
+    padding: 9px 14px;
+    border-radius: 9px;
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    color: var(--c-white);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    animation: rmToastIn 0.2s ease;
+}
+
+@keyframes rmToastIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Mobile responsive */
+@media (max-width: 767.98px) {
+    .readmail-page {
+        padding: 16px 0 36px;
+    }
+
+    .readmail-page .tool-shell {
+        width: calc(100% - 24px);
+    }
+
+    .readmail-page .tool-detail-card {
+        padding: 16px;
+    }
+
+    .readmail-page .tool-detail-header {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .readmail-controls-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .readmail-otp-group {
+        justify-content: space-between;
+    }
+
+    .readmail-select {
+        flex: 1 1 auto;
+    }
+
+    .readmail-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .readmail-actions .btn-primary-action,
+    .readmail-actions .btn-otp-action {
+        grid-column: span 2;
+    }
+
+    .rm-modal-body,
+    .rm-mail-iframe {
+        min-height: 300px;
+        height: 58vh;
+    }
+}
+</style>
+
+<script>
+(function () {
+    const mailStore = new Map();
+    let isRunning = false;
+    let activeRunId = 0;
+
+    const textareaEl = document.getElementById('list_email');
+    const lineCountEl = document.getElementById('lineCountBadge');
+
+    function getRawLines() {
+        if (!textareaEl) return [];
+        return textareaEl.value
+            .split(/\r?\n/)
+            .map(l => l.trim())
+            .filter(Boolean);
+    }
+
+    function updateLineCounter() {
+        const count = getRawLines().length;
+        if (lineCountEl) {
+            lineCountEl.textContent = count + ' email';
+        }
+    }
+
+    if (textareaEl) {
+        textareaEl.addEventListener('input', updateLineCounter);
+    }
+
+    function showToast(msg, iconClass) {
+        const stack = document.getElementById('rmToastStack');
+        if (!stack) return;
+        const item = document.createElement('div');
+        item.className = 'rm-toast-item';
+        const icon = document.createElement('i');
+        icon.className = 'bi ' + (iconClass || 'bi-check-circle-fill');
+        icon.style.color = '#10b981';
+        const span = document.createElement('span');
+        span.textContent = msg;
+        item.appendChild(icon);
+        item.appendChild(span);
+        stack.appendChild(item);
+        setTimeout(() => {
+            item.remove();
+        }, 2200);
+    }
+
+    window.copyTextSafe = async function (value, label) {
+        if (!value) return;
+        try {
+            await navigator.clipboard.writeText(value);
+        } catch (err) {
+            const tmp = document.createElement('textarea');
+            tmp.value = value;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            tmp.remove();
+        }
+        showToast('Đã sao chép ' + (label || value));
+    };
+
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatMailDate(rawDate) {
+        if (!rawDate) return '—';
+        const parsed = new Date(rawDate);
+        if (isNaN(parsed.getTime())) return rawDate;
+        const pad = n => String(n).padStart(2, '0');
+        return (
+            pad(parsed.getDate()) + '/' +
+            pad(parsed.getMonth() + 1) + '/' +
+            parsed.getFullYear() + ' ' +
+            pad(parsed.getHours()) + ':' +
+            pad(parsed.getMinutes()) + ':' +
+            pad(parsed.getSeconds())
+        );
+    }
+
+    function maskNonOtpTokens(text) {
+        return String(text || '')
+            .replace(/\b(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)[,\s]+\d{5}(?:-\d{4})?\b/g, ' ')
+            .replace(/https?:\/\/\S+|www\.\S+/gi, ' ')
+            .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, ' ')
+            .replace(/#[0-9a-f]{3,8}\b/gi, ' ')
+            .replace(/\b(?:zip|postal|area|error|status|promo|coupon|discount|country|currency|reference|tracking|qr|source|bar)\s*code\b/gi, ' ')
+            .replace(/(?:\b(?:p\.?\s*o\.?\s*box|ending\s+in|order|invoice|ticket|port|ref|reference|tracking)|(?:^|\s)đuôi)\s*[:#-]?\s*\d{4,8}\b/gi, ' ')
+            .replace(/\b\d{1,4}[/-]\d{1,2}[/-]\d{1,4}\b/g, ' ')
+            .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+            .replace(/(?:©|\bcopyright\b)\s*(?:19|20)\d{2}(?:\s*[-–]\s*(?:19|20)\d{2})?/gi, ' ')
+            .replace(/\+\d[\d\s()-]{5,}/g, ' ')
+            .replace(/\d+(?:[.,]\d+)+\b/g, ' ')
+            .replace(/\b\d{4,8}\s*(?:px|pt|em|rem|dpi|ms|kb|mb|gb|vnd|usd)\b/gi, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function guessOtpFromText(subject, snippet) {
+        const combined = maskNonOtpTokens(((subject || '') + ' ' + (snippet || '')).trim());
+        if (!combined) return '';
+        const kw = '(?:(?:security|verification|confirmation|confirm|login|sign[\\s-]*in|access|auth(?:entication)?|one[\\s-]*time|single[\\s-]*use|reset|recovery|2fa|mfa)\\s+(?:code|pin|passcode|token)|\\b(?:code|otp|passcode|pin)\\b|\\bmã(?:\\s+(?:xác\\s+nhận|xác\\s+minh|bảo\\s+mật|otp|đăng\\s+nhập|kích\\s+hoạt|truy\\s+cập|một\\s+lần|code))?(?![a-zA-ZÀ-ỹ]))';
+        const patterns = [
+            new RegExp(kw + '\\s*(?:(?:\\bis\\b|\\bare\\b|(?:^|\\s)là(?![a-zA-ZÀ-ỹ]))\\s+)?[:=\\-–#]?\\s*(?:FB-|G-)?(\\d{4,8})(?!\\w)', 'i'),
+            new RegExp(kw + '[^.!?,;]{0,80}?(?:\\bis\\b|\\bare\\b|(?:^|\\s)là(?![a-zA-ZÀ-ỹ])|:|=)\\s*(?:FB-|G-)?(\\d{4,8})(?!\\w)', 'i'),
+            new RegExp('(?:^|\\W)(?:FB-|G-)?(\\d{4,8})(?!\\w)[^.!?,;]{0,40}?(?:\\bis\\s+(?:your|the)\\b|(?:^|\\s)là(?![a-zA-ZÀ-ỹ]))[^.!?;]{0,40}?' + kw, 'i'),
+            /\b(?:enter|use|input|type|nhập|dùng)\s+(?:the\s+)?(?:FB-|G-)?(\d{4,8})\s+(?:to|for|để)\s+(?:verify|confirm|complete|sign[\s-]*in|log[\s-]*in|authenticate|xác\s+nhận|xác\s+minh)\b/i,
+        ];
+        for (const re of patterns) {
+            const m = combined.match(re);
+            if (m && m[1]) return m[1];
+        }
+        return '';
+    }
+
+    function extractEmailPreview(line) {
+        const normalized = line.replace(/[ \t]*\|[ \t]*/g, '|').replace(/[\t ]+/g, '|');
+        return (normalized.split('|')[0] || line).slice(0, 80);
+    }
+
+    function getSelectedMode() {
+        const checked = document.querySelector('input[name="typecheck"]:checked');
+        return checked ? checked.value : 'oauth2';
+    }
+
+    function getCsrfHeaders() {
+        const headers = { 'Content-Type': 'application/json' };
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta && meta.content) {
+            headers['X-CSRFToken'] = meta.content;
+        }
+        return headers;
+    }
+
+    function updateKpiSummary() {
+        let total = mailStore.size;
+        let hasMail = 0;
+        let empty = 0;
+        let errors = 0;
+        let hasAnyCode = false;
+
+        mailStore.forEach(entry => {
+            if (entry.state === 'ok') hasMail++;
+            else if (entry.state === 'empty') empty++;
+            else if (entry.state === 'error') errors++;
+            if (entry.primaryCode) hasAnyCode = true;
+        });
+
+        document.getElementById('kpiTotal').textContent = total;
+        document.getElementById('kpiHasMail').textContent = hasMail;
+        document.getElementById('kpiEmpty').textContent = empty;
+        document.getElementById('kpiError').textContent = errors;
+
+        const copyAllBtn = document.getElementById('btnCopyAllCodes');
+        if (copyAllBtn) {
+            copyAllBtn.style.display = hasAnyCode ? 'inline-flex' : 'none';
+        }
+    }
+
+    function buildMailCellHtml(email) {
+        const safeEmail = escapeHtml(email);
+        return (
+            '<button type="button" class="rm-mail-copy" title="Nhấn để sao chép email" data-copy-mail="' + safeEmail + '">' +
+            '<span>' + safeEmail + '</span>' +
+            '<i class="bi bi-copy"></i>' +
+            '</button>'
+        );
+    }
+
+    function buildCodeCellHtml(codeVal) {
+        if (!codeVal) return '<span class="rm-time">—</span>';
+        const safeCode = escapeHtml(codeVal);
+        const displayLabel = codeVal.length > 18 ? (escapeHtml(codeVal.slice(0, 14)) + '…') : safeCode;
+        return (
+            '<button type="button" class="rm-code-chip" title="Sao chép mã" data-copy-code="' + safeCode + '">' +
+            '<span>' + displayLabel + '</span>' +
+            '<i class="bi bi-clipboard"></i>' +
+            '</button>'
+        );
+    }
+
+    function renderRowGroup(rowId) {
+        const entry = mailStore.get(rowId);
+        const tbody = document.getElementById('mailTableBody');
+        if (!entry || !tbody) return;
+
+        const existingRows = tbody.querySelectorAll('tr[data-row-group="' + rowId + '"]');
+        let anchor = existingRows.length ? existingRows[0] : null;
+        for (let i = 1; i < existingRows.length; i++) {
+            existingRows[i].remove();
+        }
+
+        const createRow = (isSubRow) => {
+            const tr = document.createElement('tr');
+            tr.setAttribute('data-row-group', String(rowId));
+            if (isSubRow) tr.classList.add('rm-sub-row');
+            return tr;
+        };
+
+        const reloadCell = '<td><button type="button" class="btn btn-sm btn-outline-secondary" data-reload-mail="' +
+            rowId + '" title="Đọc lại hòm thư" aria-label="Đọc lại hòm thư ' + escapeHtml(entry.email) + '"' +
+            (entry.state === 'loading' ? ' disabled' : '') + '><i class="bi bi-arrow-clockwise"></i></button></td>';
+
+        const mainTr = anchor || createRow(false);
+        mainTr.className = '';
+        mainTr.setAttribute('data-row-group', String(rowId));
+
+        if (entry.state === 'loading') {
+            mainTr.innerHTML =
+                '<td class="cell-stt">' + rowId + '</td>' +
+                '<td>' + buildMailCellHtml(entry.email) + '</td>' +
+                '<td><span class="rm-time">—</span></td>' +
+                '<td><span class="rm-time">—</span></td>' +
+                '<td><span class="rm-status-loading"><i class="bi bi-arrow-repeat rm-spin"></i> Đang đọc hòm thư...</span></td>' +
+                '<td><span class="rm-time">—</span></td>' + reloadCell;
+            if (!anchor) tbody.appendChild(mainTr);
+            return;
+        }
+
+        if (entry.state === 'empty') {
+            mainTr.innerHTML =
+                '<td class="cell-stt">' + rowId + '</td>' +
+                '<td>' + buildMailCellHtml(entry.email) + '</td>' +
+                '<td><span class="rm-time">—</span></td>' +
+                '<td><span class="rm-time">—</span></td>' +
+                '<td><span class="rm-status-empty"><i class="bi bi-inbox"></i> Hòm thư trống!</span></td>' +
+                '<td><span class="rm-time">—</span></td>' + reloadCell;
+            if (!anchor) tbody.appendChild(mainTr);
+            return;
+        }
+
+        if (entry.state === 'error') {
+            mainTr.innerHTML =
+                '<td class="cell-stt">' + rowId + '</td>' +
+                '<td>' + buildMailCellHtml(entry.email) + '</td>' +
+                '<td><span class="rm-time">—</span></td>' +
+                '<td><span class="rm-time">—</span></td>' +
+                '<td><span class="rm-status-error"><i class="bi bi-exclamation-circle"></i> ' + escapeHtml(entry.errorMessage || 'Lỗi đọc mail') + '</span></td>' +
+                '<td><span class="rm-time">—</span></td>' + reloadCell;
+            if (!anchor) tbody.appendChild(mainTr);
+            return;
+        }
+
+        const msgs = entry.messages || [];
+        const visibleMsgs = entry.expanded ? msgs : msgs.slice(0, 1);
+
+        visibleMsgs.forEach((msg, idx) => {
+            const tr = idx === 0 ? mainTr : createRow(true);
+            const msgCode = msg.code || guessOtpFromText(msg.subject, msg.snippet);
+            const hasMore = msgs.length > 1 && idx === 0;
+            const hasHtml = Boolean(msg.message_html);
+
+            let actionsHtml = '<div class="rm-inline-actions">';
+            if (hasHtml) {
+                actionsHtml +=
+                    '<button type="button" class="rm-link-btn" data-open-detail="' + rowId + ':' + idx + '">' +
+                    'Chi tiết &gt;&gt;</button>';
+            }
+            if (hasMore) {
+                actionsHtml +=
+                    '<button type="button" class="rm-link-btn rm-expand-btn" data-toggle-expand="' + rowId + '">' +
+                    (entry.expanded ? 'Thu gọn &lt;&lt;' : ('Xem thêm (' + (msgs.length - 1) + ') &gt;&gt;')) +
+                    '</button>';
+            }
+            actionsHtml += '</div>';
+
+            tr.innerHTML =
+                '<td class="cell-stt">' + (idx === 0 ? rowId : '') + '</td>' +
+                '<td>' + (idx === 0 ? buildMailCellHtml(entry.email) : '') + '</td>' +
+                '<td><div class="rm-sender">' + escapeHtml(msg.from || '—') + '</div></td>' +
+                '<td><div class="rm-time">' + escapeHtml(formatMailDate(msg.date)) + '</div></td>' +
+                '<td>' +
+                    (msg.subject ? '<div class="rm-subject">' + escapeHtml(msg.subject) + '</div>' : '') +
+                    (msg.snippet ? '<div class="rm-snippet">' + escapeHtml(msg.snippet) + '</div>' : '') +
+                    actionsHtml +
+                '</td>' +
+                '<td>' + buildCodeCellHtml(msgCode) + '</td>' + reloadCell;
+
+            if (idx === 0) {
+                if (!anchor) tbody.appendChild(tr);
+            } else {
+                const currentGroupRows = tbody.querySelectorAll('tr[data-row-group="' + rowId + '"]');
+                const lastInGroup = currentGroupRows[currentGroupRows.length - 1];
+                lastInGroup.insertAdjacentElement('afterend', tr);
+            }
+        });
+    }
+
+    // Event delegation for table clicks (copy email, copy code, expand, detail modal)
+    const tableBodyEl = document.getElementById('mailTableBody');
+    if (tableBodyEl) {
+        tableBodyEl.addEventListener('click', function (ev) {
+            const reloadBtn = ev.target.closest('[data-reload-mail]');
+            if (reloadBtn) {
+                const rowId = Number(reloadBtn.dataset.reloadMail);
+                const entry = mailStore.get(rowId);
+                if (entry && entry.state !== 'loading') {
+                    Object.assign(entry, { state: 'loading', messages: [], primaryCode: '', topCode: '', errorMessage: '' });
+                    renderRowGroup(rowId);
+                    updateKpiSummary();
+                    processSingleLine(activeRunId, rowId);
+                }
+                return;
+            }
+            const copyMailBtn = ev.target.closest('[data-copy-mail]');
+            if (copyMailBtn) {
+                window.copyTextSafe(copyMailBtn.getAttribute('data-copy-mail'), 'email');
+                return;
+            }
+            const copyCodeBtn = ev.target.closest('[data-copy-code]');
+            if (copyCodeBtn) {
+                window.copyTextSafe(copyCodeBtn.getAttribute('data-copy-code'), 'mã OTP');
+                return;
+            }
+            const expandBtn = ev.target.closest('[data-toggle-expand]');
+            if (expandBtn) {
+                const rowId = Number(expandBtn.getAttribute('data-toggle-expand'));
+                const entry = mailStore.get(rowId);
+                if (entry) {
+                    entry.expanded = !entry.expanded;
+                    renderRowGroup(rowId);
+                }
+                return;
+            }
+            const detailBtn = ev.target.closest('[data-open-detail]');
+            if (detailBtn) {
+                const parts = detailBtn.getAttribute('data-open-detail').split(':');
+                openMailModal(Number(parts[0]), Number(parts[1]));
+            }
+        });
+    }
+
+    let currentModalCode = '';
+
+    function openMailModal(rowId, msgIdx) {
+        const entry = mailStore.get(rowId);
+        if (!entry || !entry.messages || !entry.messages[msgIdx]) return;
+        const msg = entry.messages[msgIdx];
+
+        document.getElementById('modalMailSubject').textContent = msg.subject || '(Không có tiêu đề)';
+        document.getElementById('modalMailAccount').textContent = entry.email;
+        document.getElementById('modalMailFrom').textContent = msg.from || '—';
+        document.getElementById('modalMailTime').textContent = formatMailDate(msg.date);
+
+        const codeVal = msg.code || guessOtpFromText(msg.subject, msg.snippet);
+        currentModalCode = codeVal || '';
+        const codeBtn = document.getElementById('modalMailCodeBtn');
+        if (currentModalCode) {
+            document.getElementById('modalMailCodeText').textContent = currentModalCode;
+            codeBtn.style.display = 'inline-flex';
+        } else {
+            codeBtn.style.display = 'none';
+        }
+
+        const iframe = document.getElementById('modalMailIframe');
+        const safeWrapper =
+            '<!doctype html><html><head><meta charset="utf-8">' +
+            '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+            '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:16px;color:#18181b;line-height:1.5;word-break:break-word;}img{max-width:100%;height:auto;}</style>' +
+            '</head><body>' + (msg.message_html || '') + '</body></html>';
+        iframe.srcdoc = safeWrapper;
+
+        const modal = document.getElementById('mailDetailModal');
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+    }
+
+    window.closeMailModal = function () {
+        const modal = document.getElementById('mailDetailModal');
+        if (!modal) return;
+        modal.hidden = true;
+        modal.setAttribute('aria-hidden', 'true');
+        const iframe = document.getElementById('modalMailIframe');
+        if (iframe) iframe.srcdoc = '';
+    };
+
+    window.copyModalCode = function () {
+        if (currentModalCode) {
+            window.copyTextSafe(currentModalCode, 'mã OTP');
+        }
+    };
+
+    document.getElementById('mailDetailModal').addEventListener('click', function (ev) {
+        if (ev.target.id === 'mailDetailModal') {
+            window.closeMailModal();
+        }
+    });
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') {
+            const modal = document.getElementById('mailDetailModal');
+            if (modal && !modal.hidden) window.closeMailModal();
+        }
+    });
+
+    function setButtonsDisabled(disabled) {
+        document.getElementById('btnReadInbox').disabled = disabled;
+        document.getElementById('btnQuickOtp').disabled = disabled;
+    }
+
+    async function processSingleLine(runId, rowId) {
+        if (runId !== activeRunId) return;
+        const entry = mailStore.get(rowId);
+        if (!entry) return;
+
+        const { rawLine, actionType, mode, serviceType } = entry;
+        const url = actionType === 'otp'
+            ? '/tools/api/read-mail/code'
+            : '/tools/api/read-mail/messages';
+
+        const payload = actionType === 'otp'
+            ? { line: rawLine, type: serviceType }
+            : { line: rawLine, mode: mode, list_mail: 'all' };
+
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: getCsrfHeaders(),
+                body: JSON.stringify(payload),
+            });
+            const data = await resp.json();
+            if (runId !== activeRunId) return;
+
+            if (data.email) {
+                entry.email = data.email;
+            }
+
+            if (actionType === 'otp') {
+                if (data.status && data.code) {
+                    entry.state = 'ok';
+                    entry.topCode = data.code;
+                    entry.primaryCode = data.code;
+                    entry.messages = [{
+                        stt: 1,
+                        from: serviceType.toUpperCase(),
+                        date: data.date || '',
+                        subject: 'Mã OTP (' + serviceType + ')',
+                        snippet: data.content || 'Đã lấy mã xác nhận thành công.',
+                        code: data.code,
+                        message_html: '',
+                    }];
+                } else if (data.status && !data.code) {
+                    entry.state = 'empty';
+                } else {
+                    entry.state = 'error';
+                    entry.errorMessage = data.message || data.content || 'Không tìm thấy mã xác nhận!';
+                }
+            } else {
+                if (!data.status) {
+                    entry.state = 'error';
+                    entry.errorMessage = data.message || data.content || 'Lỗi xác thực OAuth2!';
+                } else if (data.empty || !Array.isArray(data.messages) || data.messages.length === 0) {
+                    entry.state = 'empty';
+                } else {
+                    entry.state = 'ok';
+                    entry.topCode = data.code || '';
+                    entry.messages = data.messages;
+                    const firstMsg = data.messages[0];
+                    entry.primaryCode =
+                        firstMsg.code ||
+                        guessOtpFromText(firstMsg.subject, firstMsg.snippet) ||
+                        data.code;
+                }
+            }
+        } catch (err) {
+            if (runId !== activeRunId) return;
+            entry.state = 'error';
+            entry.errorMessage = 'Lỗi kết nối mạng tới máy chủ!';
+        }
+
+        renderRowGroup(rowId);
+        updateKpiSummary();
+    }
+
+    window.startReadMail = async function (actionType) {
+        if (isRunning) return;
+        const lines = getRawLines();
+        if (!lines.length) {
+            showToast('Vui lòng nhập ít nhất 1 dòng email!', 'bi-exclamation-triangle-fill');
+            textareaEl.focus();
+            return;
+        }
+        if (lines.length > 200) {
+            showToast('Tối đa 200 email mỗi lần chạy để đảm bảo tốc độ!', 'bi-exclamation-triangle-fill');
+            return;
+        }
+
+        isRunning = true;
+        activeRunId += 1;
+        const runId = activeRunId;
+        const mode = getSelectedMode();
+        const serviceType = document.getElementById('otpServiceSelect').value || 'all';
+
+        mailStore.clear();
+        const tbody = document.getElementById('mailTableBody');
+        tbody.innerHTML = '';
+
+        lines.forEach((line, idx) => {
+            const rowId = idx + 1;
+            mailStore.set(rowId, {
+                rowId: rowId,
+                rawLine: line,
+                actionType, mode, serviceType,
+                email: extractEmailPreview(line),
+                state: 'loading',
+                expanded: false,
+                topCode: '',
+                primaryCode: '',
+                messages: [],
+                errorMessage: '',
+            });
+            renderRowGroup(rowId);
+        });
+
+        document.getElementById('resultSection').style.display = 'block';
+        const progressSection = document.getElementById('progressSection');
+        const progressBar = document.getElementById('progressBar');
+        const progressNumbers = document.getElementById('progressNumbers');
+        const progressLabel = document.getElementById('progressLabel');
+
+        progressSection.style.display = 'block';
+        progressBar.style.width = '0%';
+        progressNumbers.textContent = '0 / ' + lines.length;
+        progressLabel.innerHTML = '<i class="bi bi-arrow-repeat rm-spin"></i> Đang đọc ' + lines.length + ' hòm thư...';
+        updateKpiSummary();
+        setButtonsDisabled(true);
+
+        let completed = 0;
+        let cursor = 0;
+        const concurrency = Math.min(6, lines.length);
+
+        async function worker() {
+            while (cursor < lines.length && runId === activeRunId) {
+                const currentIdx = cursor++;
+                const rowId = currentIdx + 1;
+                await processSingleLine(runId, rowId);
+                completed += 1;
+                const pct = Math.round((completed / lines.length) * 100);
+                progressBar.style.width = pct + '%';
+                progressNumbers.textContent = completed + ' / ' + lines.length;
+            }
+        }
+
+        const workers = [];
+        for (let w = 0; w < concurrency; w++) {
+            workers.push(worker());
+        }
+        await Promise.all(workers);
+
+        if (runId === activeRunId) {
+            isRunning = false;
+            setButtonsDisabled(false);
+            progressLabel.innerHTML = '<i class="bi bi-check-circle-fill" style="color:#10b981;"></i> Hoàn tất đọc ' + lines.length + ' email';
+        }
+    };
+
+    window.dedupeMailLines = function () {
+        const lines = getRawLines();
+        if (!lines.length) return;
+        const seen = new Set();
+        const unique = [];
+        lines.forEach(line => {
+            const key = extractEmailPreview(line).toLowerCase();
+            if (!seen.has(key)) {
+                seen.add(key);
+                unique.push(line);
+            }
+        });
+        const removed = lines.length - unique.length;
+        textareaEl.value = unique.join('\n');
+        updateLineCounter();
+        showToast(removed > 0 ? ('Đã lọc bỏ ' + removed + ' dòng trùng') : 'Không có dòng trùng lặp');
+    };
+
+    window.clearMailTool = function () {
+        activeRunId += 1;
+        isRunning = false;
+        setButtonsDisabled(false);
+        mailStore.clear();
+        textareaEl.value = '';
+        updateLineCounter();
+        document.getElementById('mailTableBody').innerHTML = '';
+        document.getElementById('resultSection').style.display = 'none';
+        document.getElementById('progressSection').style.display = 'none';
+    };
+
+    window.copyAllCodes = function () {
+        const pairs = [];
+        mailStore.forEach(entry => {
+            if (entry.email && entry.primaryCode) {
+                pairs.push(entry.email + '|' + entry.primaryCode);
+            }
+        });
+        if (!pairs.length) {
+            showToast('Chưa có mã OTP nào để sao chép', 'bi-exclamation-triangle-fill');
+            return;
+        }
+        window.copyTextSafe(pairs.join('\n'), pairs.length + ' dòng Email|Code');
+    };
+})();
+</script>
+{% endblock %}

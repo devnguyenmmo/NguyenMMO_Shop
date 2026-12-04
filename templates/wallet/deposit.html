@@ -1,0 +1,1007 @@
+{% extends 'base.html' %}
+
+{% block title %}Nạp tiền{% endblock %}
+
+{% block content %}
+<style>
+    .deposit-container {
+        width: 100%;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+        align-items: stretch;
+        padding: clamp(8px, 2vw, 20px);
+        background: var(--c-surface);
+        border: 1px solid var(--c-border);
+        border-radius: 20px;
+    }
+
+    body.binance-theme .deposit-page .deposit-container > .deposit-card {
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        padding: 0 !important;
+        background: var(--c-card) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16),
+                    0 0 0 1px rgba(var(--c-fg-rgb), 0.04) !important;
+        border: 1px solid var(--c-border-strong) !important;
+        border-top: 2px solid var(--c-fg) !important;
+        overflow: hidden;
+    }
+
+    body.binance-theme .deposit-page .deposit-header {
+        background: linear-gradient(135deg, rgba(var(--c-fg-rgb), 0.05), transparent) !important;
+        padding: 20px;
+        color: var(--c-fg);
+        border: 0 !important;
+        border-bottom: 1px solid var(--c-border) !important;
+        border-radius: 0 !important;
+    }
+
+    .deposit-header h5 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .deposit-header h5 > .bi-qr-code {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        background: var(--c-fg);
+        color: var(--c-card);
+        font-size: 1.15rem;
+    }
+
+    .deposit-header .subtitle {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--c-fg-muted);
+        font-weight: 400;
+    }
+
+    .bank-info-panel {
+        background: linear-gradient(135deg, #f0f7ff 0%, #e3f2fd 100%);
+        border: 2px solid #bbdefb;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 20px;
+        position: relative;
+    }
+
+    .bank-info-panel::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: linear-gradient(180deg, #4a90e2 0%, #357abd 100%);
+        border-radius: 12px 0 0 12px;
+    }
+
+    .bank-icon-wrapper {
+        width: 40px;
+        height: 40px;
+        background: var(--c-white);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(74, 144, 226, 0.15);
+        flex-shrink: 0;
+    }
+
+    .bank-icon-wrapper i {
+        font-size: 1.25rem;
+        color: #4a90e2;
+    }
+
+    .bank-details {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .bank-name {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1e3a5f;
+        margin-bottom: 0.5rem;
+    }
+
+    .bank-account-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .bank-label {
+        font-size: 0.875rem;
+        color: #546e7a;
+    }
+
+    .bank-value {
+        font-family: 'Courier New', monospace;
+        font-weight: 700;
+        color: #1e3a5f;
+        font-size: 0.95rem;
+    }
+
+    .copy-btn {
+        background: var(--c-white);
+        border: 1px solid #bbdefb;
+        color: #4a90e2;
+        padding: 0.25rem 0.5rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+    .copy-btn:hover {
+        background: #4a90e2;
+        color: var(--c-white);
+        border-color: #4a90e2;
+    }
+
+    .vietqr-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        background: var(--c-white);
+        color: #4a90e2;
+        padding: 0.375rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-top: 0.75rem;
+        box-shadow: 0 2px 4px rgba(74, 144, 226, 0.15);
+    }
+
+    .amount-section-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #1e3a5f;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .amount-input-wrapper {
+        position: relative;
+        margin-bottom: 0.5rem;
+    }
+
+    .amount-input-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #4a90e2;
+        font-size: 1.25rem;
+        z-index: 10;
+    }
+
+    .amount-input {
+        padding-left: 3rem !important;
+        height: 46px;
+        font-size: 1rem;
+        font-weight: 600;
+        border: 2px solid var(--c-fg-2);
+        border-radius: 12px;
+        transition: all 0.2s;
+    }
+
+    .amount-input:focus {
+        border-color: #4a90e2;
+        box-shadow: 0 0 0 4px rgba(74, 144, 226, 0.1);
+    }
+
+    .amount-input-wrapper .input-group {
+        gap: 0.5rem;
+        flex-wrap: nowrap;
+    }
+
+    .input-group-text {
+        background: var(--c-fg-3);
+        border: 2px solid var(--c-fg-2);
+        border-radius: 12px !important;
+        font-weight: 600;
+        color: #546e7a;
+        padding: 0 1.25rem;
+        margin-left: 0 !important;
+    }
+
+    .amount-input:focus + .input-group-text {
+        border-color: #4a90e2;
+        background: #f0f7ff;
+        color: #4a90e2;
+    }
+
+    .amount-hint {
+        font-size: 0.875rem;
+        color: #546e7a;
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        flex-wrap: wrap;
+    }
+
+    .quick-amount-label {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #1e3a5f;
+        margin-bottom: 0.75rem;
+    }
+
+    .quick-amounts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .quick-amount-btn {
+        min-width: 0;
+        background: var(--c-white);
+        border: 2px solid var(--c-fg-2);
+        color: #1e3a5f;
+        padding: 10px 6px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.8125rem;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+    .quick-amount-btn:hover {
+        border-color: #4a90e2;
+        background: #f0f7ff;
+        color: #4a90e2;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(74, 144, 226, 0.15);
+    }
+
+    .quick-amount-btn:active,
+    .quick-amount-btn.active {
+        background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+        border-color: #357abd;
+        color: var(--c-white);
+        transform: translateY(0);
+    }
+
+    .btn-create-qr {
+        background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+        border: none;
+        color: var(--c-white);
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 1.05rem;
+        width: 100%;
+        transition: all 0.3s;
+        box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+    }
+
+    .btn-create-qr:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(74, 144, 226, 0.4);
+        background: linear-gradient(135deg, #357abd 0%, #2868a8 100%);
+    }
+
+    .btn-create-qr:active {
+        transform: translateY(0);
+    }
+
+    /* Place all three panels in the same page grid. */
+    .deposit-info,
+    .info-split {
+        display: contents;
+    }
+
+    /* Các phần thông tin dùng chung nền, nhường điểm nhấn cho khối nạp tiền. */
+    .info-col {
+        min-width: 0;
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        overflow: hidden;
+    }
+
+    /* Header mỗi cột: icon-box + tiêu đề + mô tả + badge */
+    .info-col-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.7rem;
+        padding: 20px;
+        border-bottom: 1px solid var(--c-border);
+        background: transparent;
+    }
+
+    .info-icon-box {
+        flex-shrink: 0;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+    }
+
+    .info-icon-box.yellow,
+    .info-icon-box.dark {
+        background: rgba(var(--c-fg-rgb), 0.08);
+        color: var(--c-fg);
+        border: 1px solid rgba(var(--c-fg-rgb), 0.18);
+    }
+
+    .info-head-text {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .info-head-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--c-fg-2);
+        line-height: 1.35;
+    }
+
+    .info-head-desc {
+        font-size: 13px;
+        color: var(--c-fg-muted-2);
+        line-height: 1.45;
+        margin-top: 3px;
+    }
+
+    .info-head-badge,
+    .info-head-badge.neutral {
+        flex-shrink: 0;
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 5px 9px;
+        border-radius: 6px;
+        background: rgba(var(--c-fg-rgb), 0.08);
+        border: 1px solid rgba(var(--c-fg-rgb), 0.18);
+        color: var(--c-fg);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.3;
+        white-space: nowrap;
+    }
+
+    .info-head-badge.neutral {
+        background: rgba(132, 142, 156, 0.08);
+        border-color: var(--c-border);
+        color: var(--c-fg-muted);
+    }
+
+    /* Danh sách khuyến mãi - tier table kiểu sàn giao dịch */
+    .bonus-tier-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 0 20px 18px;
+    }
+
+    .bonus-tier-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        height: 38px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--c-fg-muted-2);
+        border-bottom: 1px solid var(--c-border);
+    }
+
+    .bonus-tier-head span:last-child {
+        min-width: 45px;
+        text-align: right;
+    }
+
+    /* Các mức ưu đãi dùng hàng gọn, không lồng thêm card. */
+    .bonus-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .info-split .bonus-list > li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 46px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid var(--c-border);
+        border-radius: 0;
+    }
+
+    .info-split .bonus-list > li:last-child {
+        border-bottom: 0;
+    }
+
+    .info-split .bonus-list > li::before,
+    .info-split .bonus-list > li::after {
+        display: none;
+    }
+
+    .info-split .bonus-list > li:hover {
+        background: transparent;
+    }
+
+    .bonus-amount-cell {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .bonus-top-tag {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.2rem;
+        margin-left: 0;
+        padding: 3px 6px;
+        border-radius: 4px;
+        background: rgba(var(--c-fg-rgb), 0.07);
+        border: 1px solid rgba(var(--c-fg-rgb), 0.15);
+        color: var(--c-fg);
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .bonus-amount {
+        display: inline-flex;
+        gap: 4px;
+        font-family: 'BinancePlex', 'IBM Plex Sans', 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+        font-weight: 500;
+        color: var(--c-fg-2);
+        font-size: 14px;
+        min-width: 0;
+        white-space: nowrap;
+    }
+
+    .bonus-prefix {
+        color: var(--c-fg-muted);
+        font-weight: 400;
+    }
+
+    .bonus-value {
+        color: var(--c-fg-2);
+        font-weight: 500;
+    }
+
+    /* Thông tin quan trọng nhất mỗi dòng: chỉ dùng text vàng, không badge */
+    .bonus-rate {
+        flex-shrink: 0;
+        display: inline-block;
+        min-width: 45px;
+        text-align: right;
+        background: none;
+        border: 0;
+        padding: 0;
+        color: var(--c-fg);
+        font-family: 'BinancePlex', 'IBM Plex Sans', 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+        font-weight: 650;
+        font-size: 16px;
+        white-space: nowrap;
+    }
+
+    /* Timeline hướng dẫn dọc */
+    .guide-body {
+        padding: 18px 20px 4px;
+    }
+
+    .step-timeline {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .step-item {
+        position: relative;
+        display: flex;
+        gap: 0.8rem;
+        min-height: 60px;
+        padding-bottom: 16px;
+    }
+
+    .step-item:last-child {
+        min-height: 0;
+        padding-bottom: 0;
+    }
+
+    /* Đường dọc nối các bước */
+    .step-item:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 34px;
+        bottom: 0;
+        width: 1px;
+        background: var(--c-border);
+    }
+
+    .step-marker {
+        flex-shrink: 0;
+        position: relative;
+        z-index: 1;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: rgba(var(--c-fg-rgb), 0.07);
+        border: 1px solid rgba(var(--c-fg-rgb), 0.18);
+        color: var(--c-fg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'BinancePlex', 'IBM Plex Sans', 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        font-size: 12px;
+    }
+
+    .step-item.done .step-marker {
+        background: rgba(var(--c-green-rgb), 0.08);
+        border-color: rgba(var(--c-green-rgb), 0.25);
+        color: var(--c-green);
+    }
+
+    .step-content {
+        min-width: 0;
+        padding-top: 0.3rem;
+    }
+
+    .step-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--c-fg-2);
+        line-height: 1.35;
+        margin-bottom: 3px;
+    }
+
+    .step-desc {
+        font-size: 13px;
+        color: var(--c-fg-muted);
+        line-height: 1.5;
+        margin-top: 0;
+    }
+
+    /* Khối an toàn cuối card hướng dẫn - chỉ là note, không phải card nổi */
+    .safe-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        margin: 12px 20px 20px;
+        padding: 12px 14px;
+        border-radius: 8px;
+        color: var(--c-fg-2);
+        background: rgba(var(--c-green-rgb), 0.035);
+        border: 1px solid rgba(var(--c-green-rgb), 0.20);
+    }
+
+    .safe-note i {
+        flex-shrink: 0;
+        color: var(--c-green);
+        font-size: 18px;
+        line-height: 1.3;
+    }
+
+    .safe-note-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--c-fg-2);
+    }
+
+    .safe-note-desc {
+        font-size: 12.5px;
+        color: var(--c-fg-muted);
+        line-height: 1.45;
+        margin-top: 2px;
+    }
+
+    body.binance-theme .deposit-page .deposit-card > .card-body {
+        padding: 20px !important;
+    }
+
+    @media (min-width: 992px) {
+        .deposit-container {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .deposit-guide {
+            grid-column: 1 / -1;
+        }
+        .deposit-container.without-bonus .deposit-guide {
+            grid-column: auto;
+        }
+    }
+
+    @media (min-width: 1400px) {
+        .deposit-container:not(.without-bonus) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .deposit-guide {
+            grid-column: auto;
+        }
+    }
+
+    @media (min-width: 992px) and (max-width: 1399px) {
+        .deposit-container:not(.without-bonus) .step-timeline {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .deposit-container:not(.without-bonus) .step-item {
+            flex-direction: column;
+            gap: 8px;
+            padding-bottom: 0;
+        }
+        .deposit-container:not(.without-bonus) .step-item::before {
+            content: none;
+        }
+    }
+
+    @media (max-width: 420px) {
+        .info-col-header {
+            flex-wrap: wrap;
+        }
+
+        .info-head-badge {
+            order: 3;
+            align-self: flex-start;
+            margin-left: calc(36px + 0.7rem);
+        }
+
+        .info-head-desc {
+            display: none;
+        }
+
+        .bonus-tier-wrap {
+            padding: 0 14px 14px;
+        }
+
+        .bonus-amount {
+            font-size: 13px;
+        }
+
+        .bonus-rate {
+            font-size: 15px;
+            min-width: 42px;
+        }
+
+        .bonus-tier-head span:last-child {
+            min-width: 42px;
+        }
+
+        .info-split .bonus-list > li {
+            min-height: 46px;
+        }
+
+        /* Tag "Cao nhất" ẩn trên màn rất nhỏ để tiền không bị chật */
+        .bonus-top-tag {
+            display: none;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .quick-amounts {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+</style>
+
+<div class="container py-4 deposit-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('wallet.index') }}">Ví</a></li>
+            <li class="breadcrumb-item active">Nạp tiền</li>
+        </ol>
+    </nav>
+
+    <div class="deposit-container{% if not bonus_tiers %} without-bonus{% endif %}">
+        <!-- Main Deposit Card -->
+        <div class="deposit-card">
+            <div class="deposit-header">
+                <h5>
+                    <i class="bi bi-qr-code"></i>
+                    Nạp tiền qua VietQR
+                </h5>
+                <div class="subtitle">Chỉ nạp đủ dùng, không hoàn tiền với mọi lý do.</div>
+            </div>
+
+            <div class="card-body p-4">
+                <!-- Bank Info Panel -->
+                <div class="bank-info-panel">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="bank-icon-wrapper">
+                            <i class="bi bi-bank"></i>
+                        </div>
+                        <div class="bank-details">
+                            <div class="bank-name">MB Bank</div>
+                            <div class="bank-account-row">
+                                <span class="bank-label">Số tài khoản:</span>
+                                <span class="bank-value">0002092885414</span>
+                                <button type="button" class="copy-btn" onclick="copyToClipboard('0002092885414', this)" title="Sao chép">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </div>
+                            <div class="bank-account-row">
+                                <span class="bank-label">Chủ tài khoản:</span>
+                                <span class="bank-value">Nguyen Duy Anh</span>
+                            </div>
+                            <div class="vietqr-badge">
+                                <i class="bi bi-check-circle-fill"></i>
+                                VietQR hỗ trợ tự động
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Deposit Form -->
+                <form method="POST" action="{{ url_for('wallet.deposit') }}" id="depositCreateForm">
+                    {{ form.hidden_tag() }}
+
+                    <!-- Amount Input -->
+                    <div class="mb-4">
+                        <div class="amount-section-title">
+                            <i class="bi bi-wallet2"></i>
+                            Số tiền nạp (VND)
+                        </div>
+                        <div class="amount-input-wrapper">
+                            <i class="bi bi-cash-coin amount-input-icon"></i>
+                            <div class="input-group">
+                                {{ form.amount(class="form-control amount-input",
+                                   placeholder="Nhập số tiền muốn nạp",
+                                   inputmode="numeric",
+                                   oninput="formatAmount(this)") }}
+                                <span class="input-group-text">VND</span>
+                            </div>
+                        </div>
+                        {% if form.amount.errors %}
+                            <div class="text-danger small mt-2">
+                                <i class="bi bi-exclamation-circle"></i>
+                                {% for error in form.amount.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="amount-hint">
+                            <i class="bi bi-info-circle"></i>
+                            Số tiền hợp lệ: <strong>10,000 – 500,000,000 VND</strong>
+                        </div>
+                    </div>
+
+                    <!-- Quick Amount Selection -->
+                    <div class="mb-4">
+                        <div class="quick-amount-label">Chọn nhanh:</div>
+                        <div class="quick-amounts">
+                            <button type="button" class="quick-amount-btn" onclick="setAmount(50000, this)">50,000đ</button>
+                            <button type="button" class="quick-amount-btn" onclick="setAmount(100000, this)">100,000đ</button>
+                            <button type="button" class="quick-amount-btn" onclick="setAmount(200000, this)">200,000đ</button>
+                            <button type="button" class="quick-amount-btn" onclick="setAmount(500000, this)">500,000đ</button>
+                            <button type="button" class="quick-amount-btn" onclick="setAmount(1000000, this)">1,000,000đ</button>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn-create-qr" id="btnCreateQr">
+                        <i class="bi bi-qr-code-scan"></i>
+                        Tạo mã QR
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Info Card: Khuyến mãi + Hướng dẫn -->
+        <div class="deposit-info">
+            <div class="info-split">
+                {% if bonus_tiers %}
+                <div class="info-col deposit-bonus">
+                    <div class="info-col-header">
+                        <div class="info-icon-box yellow">
+                            <i class="bi bi-gift"></i>
+                        </div>
+                        <div class="info-head-text">
+                            <div class="info-head-title">Ưu đãi nạp tiền</div>
+                            <div class="info-head-desc">Nạp càng nhiều, mức thưởng càng cao</div>
+                        </div>
+                        <span class="info-head-badge">Tối đa +{{ bonus_tiers[0].bonus_pct }}%</span>
+                    </div>
+                    <div class="bonus-tier-wrap">
+                        <div class="bonus-tier-head">
+                            <span>Mức nạp</span>
+                            <span>Ưu đãi</span>
+                        </div>
+                        <ul class="bonus-list">
+                            {% for tier in bonus_tiers %}
+                            <li>
+                                <span class="bonus-amount-cell">
+                                    <span class="bonus-amount"><span class="bonus-prefix">Từ</span><span class="bonus-value">{{ tier.min|vn_currency }} ₫</span></span>
+                                    {% if loop.first %}
+                                    <span class="bonus-top-tag"><i class="bi bi-lightning-fill"></i>Cao nhất</span>
+                                    {% endif %}
+                                </span>
+                                <span class="bonus-rate">+{{ tier.bonus_pct }}%</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="info-col deposit-guide">
+                    <div class="info-col-header">
+                        <div class="info-icon-box dark">
+                            <i class="bi bi-qr-code-scan"></i>
+                        </div>
+                        <div class="info-head-text">
+                            <div class="info-head-title">Hướng dẫn nạp tiền</div>
+                            <div class="info-head-desc">Hoàn tất giao dịch chỉ trong vài bước</div>
+                        </div>
+                        <span class="info-head-badge neutral">Tự động</span>
+                    </div>
+                    <div class="guide-body">
+                        <ol class="step-timeline">
+                            <li class="step-item">
+                                <div class="step-marker">01</div>
+                                <div class="step-content">
+                                    <div class="step-title">Chọn số tiền</div>
+                                    <div class="step-desc">Nhập số tiền muốn nạp hoặc chọn nhanh từ các mức đề xuất.</div>
+                                </div>
+                            </li>
+                            <li class="step-item">
+                                <div class="step-marker">02</div>
+                                <div class="step-content">
+                                    <div class="step-title">Tạo mã VietQR</div>
+                                    <div class="step-desc">Bấm nút Tạo mã QR để hệ thống khởi tạo thông tin thanh toán.</div>
+                                </div>
+                            </li>
+                            <li class="step-item">
+                                <div class="step-marker">03</div>
+                                <div class="step-content">
+                                    <div class="step-title">Quét mã thanh toán</div>
+                                    <div class="step-desc">Mở ứng dụng ngân hàng và quét mã QR được hiển thị.</div>
+                                </div>
+                            </li>
+                            <li class="step-item">
+                                <div class="step-marker">04</div>
+                                <div class="step-content">
+                                    <div class="step-title">Kiểm tra giao dịch</div>
+                                    <div class="step-desc">Xác nhận đúng số tiền và giữ nguyên nội dung chuyển khoản.</div>
+                                </div>
+                            </li>
+                            <li class="step-item done">
+                                <div class="step-marker"><i class="bi bi-check-lg"></i></div>
+                                <div class="step-content">
+                                    <div class="step-title">Nhận số dư</div>
+                                    <div class="step-desc">Hệ thống tự động cập nhật ví sau khi ngân hàng xác nhận thanh toán.</div>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                    <div class="safe-note">
+                        <i class="bi bi-shield-check"></i>
+                        <div>
+                            <div class="safe-note-title">Xử lý hoàn toàn tự động</div>
+                            <div class="safe-note-desc">Ví được cập nhật sau khi ngân hàng xác nhận đúng số tiền và nội dung chuyển khoản.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function setAmount(amount, clickedBtn) {
+    const input = document.getElementById('amount');
+    if (input) input.value = amount;
+
+    document.querySelectorAll('.quick-amount-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    if (clickedBtn) clickedBtn.classList.add('active');
+}
+
+function formatAmount(input) {
+    let raw = String(input.value || '').trim();
+    // Nếu dán dạng thập phân như 50,000.00 -> cắt phần .00 thay vì nhân 100x.
+    if (/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(raw) || /^\d+\.\d{1,2}$/.test(raw)) {
+        raw = raw.split('.')[0];
+    }
+    input.value = raw.replace(/[^0-9]/g, '');
+    document.querySelectorAll('.quick-amount-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+}
+
+function copyToClipboard(text, btn) {
+    const targetBtn = btn || null;
+    const onCopied = () => {
+        if (!targetBtn || targetBtn.dataset.copying === '1') return;
+        targetBtn.dataset.copying = '1';
+        const originalHTML = targetBtn.innerHTML;
+        targetBtn.innerHTML = '<i class="bi bi-check"></i>';
+        targetBtn.style.background = '#4a90e2';
+        targetBtn.style.color = 'white';
+
+        setTimeout(() => {
+            targetBtn.innerHTML = originalHTML;
+            targetBtn.style.background = '';
+            targetBtn.style.color = '';
+            delete targetBtn.dataset.copying;
+        }, 1500);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onCopied).catch(() => {});
+    } else {
+        const tmp = document.createElement('textarea');
+        tmp.value = text;
+        tmp.style.position = 'fixed';
+        tmp.style.opacity = '0';
+        document.body.appendChild(tmp);
+        tmp.select();
+        try { document.execCommand('copy'); onCopied(); } catch (e) {}
+        tmp.remove();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('depositCreateForm');
+    const submitBtn = document.getElementById('btnCreateQr');
+    if (form && submitBtn) {
+        let submitting = false;
+        form.addEventListener('submit', function(e) {
+            if (submitting) {
+                e.preventDefault();
+                return;
+            }
+            submitting = true;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Đang tạo mã QR...';
+        });
+    }
+});
+</script>
+{% endblock %}

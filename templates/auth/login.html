@@ -1,0 +1,1548 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ _('Login') }}{% endblock %}
+
+{% block content %}
+<style>
+    main.min-vh-100 {
+        min-height: auto !important;
+    }
+
+    .form-section {
+        display: none;
+    }
+
+    .form-section.active {
+        display: block;
+        animation: fadeIn 0.4s ease-out, slideUp 0.4s ease-out;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideUp {
+        from {
+            transform: translateY(20px);
+        }
+        to {
+            transform: translateY(0);
+        }
+    }
+
+    .auth-premium-card {
+        background: var(--c-card);
+        border-radius: 20px;
+        box-shadow: none;
+        border: 1px solid var(--c-border);
+        overflow: hidden;
+        transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .auth-premium-card:hover {
+        background: var(--c-border);
+        border-color: rgba(var(--c-fg-rgb), 0.3);
+        box-shadow: none;
+    }
+
+    .auth-form-icon {
+        width: 64px;
+        height: 64px;
+        background: rgba(var(--c-fg-rgb), 0.1);
+        border: 1px solid rgba(var(--c-fg-rgb), 0.22);
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.25rem;
+        font-size: 1.7rem;
+        color: var(--c-fg);
+        box-shadow: none;
+        transition: none;
+    }
+
+    .auth-form-icon:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+    .auth-form-title {
+        font-size: 1.85rem;
+        font-weight: 700;
+        color: var(--c-white);
+        margin-bottom: 0.5rem;
+        text-align: center;
+    }
+
+    .auth-form-subtitle {
+        color: var(--c-fg-muted);
+        font-size: 0.95rem;
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .auth-form-label {
+        font-weight: 600;
+        color: var(--c-fg-2);
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .auth-form-input {
+        padding: 0.95rem 1.1rem;
+        border: 1px solid var(--c-border);
+        border-radius: 10px;
+        font-size: 0.95rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        background: var(--c-surface);
+        color: var(--c-white);
+    }
+
+    .password-input-wrap {
+        position: relative;
+    }
+
+    .password-input-wrap .auth-form-input {
+        padding-right: 3rem;
+    }
+
+    .password-toggle-btn {
+        position: absolute;
+        top: 50%;
+        right: 0.85rem;
+        transform: translateY(-50%);
+        background: transparent;
+        border: none;
+        color: var(--c-fg-muted);
+        padding: 0;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .password-toggle-btn:hover {
+        color: var(--c-fg);
+    }
+
+    .auth-form-input::placeholder {
+        color: var(--c-fg-muted-2);
+    }
+
+    .auth-form-input:focus {
+        outline: none;
+        border-color: var(--c-fg);
+        box-shadow: 0 0 0 2px rgba(var(--c-fg-rgb), 0.14);
+        transform: none;
+        background: var(--c-surface);
+        color: var(--c-white);
+    }
+
+    .auth-submit-btn {
+        background: var(--c-fg);
+        color: var(--c-surface);
+        border: 1px solid var(--c-fg);
+        padding: 1rem 2rem;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 1rem;
+        width: 100%;
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        box-shadow: none;
+        margin-top: 0.5rem;
+    }
+
+    .auth-submit-btn:hover {
+        transform: none;
+        box-shadow: none;
+        background: var(--c-fg-2);
+        border-color: var(--c-fg-2);
+    }
+
+    .auth-submit-btn:active {
+        transform: none;
+    }
+
+    .auth-link {
+        color: var(--c-fg);
+        cursor: pointer;
+        font-weight: 600;
+        text-decoration: none;
+        position: relative;
+        transition: color 0.2s ease;
+        display: inline-block;
+    }
+
+    .auth-link::after {
+        content: '';
+        position: absolute;
+        width: 0;
+        height: 1px;
+        bottom: -2px;
+        left: 0;
+        background: var(--c-fg);
+        transition: width 0.2s ease;
+    }
+
+    .auth-link:hover {
+        color: var(--c-fg-2);
+    }
+
+    .auth-link.disabled {
+        pointer-events: none;
+        opacity: 0.65;
+    }
+
+    .auth-link:hover::after {
+        width: 100%;
+    }
+
+    .password-hint {
+        font-size: 0.85rem;
+        color: var(--c-fg-muted-2);
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .auth-divider {
+        margin: 1.5rem 0;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--c-border);
+    }
+
+    .policy-consent-box {
+        margin-top: 1rem;
+        padding: 0.95rem 1rem;
+        background: var(--c-surface);
+        border: 1px solid var(--c-border);
+        border-radius: 10px;
+    }
+
+    .policy-consent-box .form-check {
+        margin: 0;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.7rem;
+    }
+
+    .policy-consent-box .form-check-input {
+        margin-top: 0.2rem;
+        width: 1.1rem;
+        height: 1.1rem;
+        border: 1px solid var(--c-border-strong);
+        background-color: var(--c-card);
+        box-shadow: none;
+    }
+
+    .policy-consent-box .form-check-input:checked {
+        background-color: var(--c-fg);
+        border-color: var(--c-fg);
+    }
+
+    .policy-consent-box .form-check-label {
+        color: var(--c-fg-2);
+        font-size: 0.9rem;
+        line-height: 1.55;
+    }
+
+    .policy-modal .modal-content {
+        background: var(--c-card);
+        border: 1px solid var(--c-border);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .policy-modal .modal-header {
+        border-bottom: 1px solid var(--c-border);
+        padding: 1rem 1.25rem;
+    }
+
+    .policy-modal .modal-title {
+        color: var(--c-white);
+        font-weight: 700;
+    }
+
+    .policy-modal .btn-close {
+        filter: invert(1) grayscale(100%);
+        opacity: 0.8;
+        box-shadow: none;
+    }
+
+    .policy-modal .modal-body {
+        padding: 1.25rem;
+        background: var(--c-bg);
+    }
+
+    .policy-modal .policy-page-card {
+        margin-bottom: 0 !important;
+        background: var(--c-card);
+        border: 1px solid var(--c-border);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .policy-modal .info-card-header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--c-border);
+        background: var(--c-card);
+    }
+
+    .policy-modal .info-card-header h5 {
+        margin: 0;
+        color: var(--c-white);
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .policy-modal .info-card-header i {
+        color: var(--c-fg);
+    }
+
+    .policy-modal .policy-page-body {
+        padding: 1.1rem 1.25rem 1.25rem;
+        background: var(--c-card);
+    }
+
+    .policy-modal .policy-section {
+        background: var(--c-surface);
+        border: 1px solid var(--c-border);
+        border-radius: 12px;
+        padding: 1rem;
+    }
+
+    .policy-modal .policy-section + .policy-section {
+        margin-top: 0.9rem;
+    }
+
+    .policy-modal .policy-section h6 {
+        color: var(--c-white);
+        font-weight: 700;
+        margin-bottom: 0.65rem;
+    }
+
+    .policy-modal .policy-section p,
+    .policy-modal .policy-section li {
+        color: var(--c-fg-soft);
+        line-height: 1.7;
+    }
+
+    .policy-modal .policy-section ul {
+        margin-bottom: 0;
+        padding-left: 1.2rem;
+    }
+
+    .policy-modal .policy-section a {
+        color: var(--c-fg);
+        text-decoration: none;
+    }
+
+    .policy-modal .policy-section a:hover {
+        color: var(--c-fg-2);
+    }
+
+    .otp-boxes-container {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .otp-box {
+        width: 56px;
+        height: 64px;
+        font-size: 1.75rem;
+        font-weight: 700;
+        text-align: center;
+        border: 1px solid var(--c-border);
+        border-radius: 10px;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        background: var(--c-surface);
+        color: var(--c-white);
+    }
+
+    .otp-box:focus {
+        outline: none;
+        border-color: var(--c-fg);
+        box-shadow: 0 0 0 2px rgba(var(--c-fg-rgb), 0.14);
+    }
+
+    .btn-send-code {
+        background: var(--c-fg);
+        color: var(--c-surface);
+        border: 1px solid var(--c-fg);
+        padding: 1rem 2rem;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 1rem;
+        width: 100%;
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        box-shadow: none;
+    }
+
+    .btn-send-code:hover:not(:disabled) {
+        transform: none;
+        box-shadow: none;
+        background: var(--c-fg-2);
+        border-color: var(--c-fg-2);
+    }
+
+    .btn-send-code:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        background: var(--c-border);
+        border-color: var(--c-border);
+        color: var(--c-fg-muted-2);
+    }
+
+    .toast-container-custom {
+        position: fixed;
+        top: 88px;
+        right: 1rem;
+        z-index: 1080;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.75rem;
+        pointer-events: none;
+    }
+
+    .toast-custom {
+        min-width: 280px;
+        max-width: 360px;
+        padding: 0.85rem 1rem;
+        border-radius: 12px;
+        border: 1px solid var(--c-border);
+        border-left: 4px solid var(--c-fg);
+        background: var(--c-card);
+        color: var(--c-fg-2);
+        font-weight: 600;
+        box-shadow: none;
+        opacity: 0;
+        transform: translateX(100%);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        pointer-events: auto;
+    }
+
+    .toast-custom.show {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    .toast-custom.info {
+        border-left-color: var(--c-fg);
+        color: var(--c-fg);
+    }
+
+    .toast-custom.success {
+        border-left-color: var(--c-green);
+        color: var(--c-green);
+    }
+
+    .toast-custom.warning {
+        border-left-color: var(--c-fg);
+        color: var(--c-fg);
+    }
+
+    .toast-custom.error {
+        border-left-color: var(--c-red);
+        color: var(--c-red);
+    }
+
+    .auth-hero-section {
+        position: relative;
+        overflow: hidden;
+        min-height: 295px;
+        display: flex;
+        align-items: center;
+        padding: 1.65rem 0 1.85rem;
+        background: transparent;
+        border-bottom: 1px solid var(--c-border);
+    }
+
+    .auth-hero-section::before {
+        content: '';
+        position: absolute;
+        inset: -30% -10%;
+        background:
+            radial-gradient(ellipse 42% 52% at 22% 28%, rgba(59, 130, 246, 0.14), transparent 70%),
+            radial-gradient(ellipse 40% 50% at 78% 32%, rgba(16, 185, 129, 0.13), transparent 70%),
+            radial-gradient(ellipse 50% 45% at 50% 85%, rgba(var(--c-fg-rgb), 0.06), transparent 72%);
+        filter: blur(18px);
+        animation: heroAuroraDrift 14s ease-in-out infinite alternate;
+        pointer-events: none;
+    }
+
+    .auth-hero-section::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        transform: translateX(-50%);
+        width: min(860px, 94%);
+        height: 1px;
+        background: linear-gradient(90deg, rgba(59, 130, 246, 0) 0%, rgba(59, 130, 246, 0.55) 22%, rgba(var(--c-fg-rgb), 0.9) 50%, rgba(16, 185, 129, 0.55) 78%, rgba(16, 185, 129, 0) 100%);
+        background-size: 200% 100%;
+        animation: heroScanBeam 6s linear infinite;
+        pointer-events: none;
+    }
+
+    @keyframes heroAuroraDrift {
+        0% { transform: translate3d(-2%, -3%, 0) scale(1); }
+        50% { transform: translate3d(2%, 2%, 0) scale(1.05); }
+        100% { transform: translate3d(-1%, 4%, 0) scale(0.98); }
+    }
+
+    @keyframes heroScanBeam {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    @keyframes heroFadeSlideUp {
+        0% {
+            opacity: 0;
+            transform: translate3d(0, 18px, 0) scale(0.98);
+        }
+        100% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+    }
+
+    @keyframes heroTitleShimmer {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    @keyframes heroLivePulse {
+        0%, 100% {
+            transform: scale(1);
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+        }
+        65% {
+            transform: scale(1.12);
+            box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+        }
+    }
+
+    @keyframes heroCardFloat {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-3px); }
+    }
+
+    @keyframes heroNumberBump {
+        0% { transform: scale(1); }
+        45% { transform: scale(1.07); color: #10b981; }
+        100% { transform: scale(1); }
+    }
+
+    @keyframes heroBorderSweep {
+        0% { transform: translateX(-120%) skewX(-18deg); }
+        100% { transform: translateX(220%) skewX(-18deg); }
+    }
+
+    #stars,
+    #stars2 {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+
+    #stars {
+        background-image:
+            radial-gradient(1.5px 1.5px at 12% 24%, rgba(var(--c-fg-rgb), 0.28), transparent 65%),
+            radial-gradient(1px 1px at 34% 68%, rgba(59, 130, 246, 0.35), transparent 65%),
+            radial-gradient(1.5px 1.5px at 56% 32%, rgba(var(--c-fg-rgb), 0.25), transparent 65%),
+            radial-gradient(1px 1px at 74% 58%, rgba(16, 185, 129, 0.35), transparent 65%),
+            radial-gradient(1.5px 1.5px at 88% 26%, rgba(var(--c-fg-rgb), 0.28), transparent 65%);
+        animation: heroCardFloat 8s ease-in-out infinite;
+    }
+
+    #stars2 {
+        opacity: 0.42;
+        background-image:
+            linear-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+        background-size: 40px 40px;
+        mask-image: radial-gradient(ellipse 80% 90% at 50% 35%, rgba(0, 0, 0, 0.95), transparent 90%);
+    }
+
+    .auth-hero-content {
+        position: relative;
+        z-index: 2;
+        max-width: 960px;
+        margin: 0 auto;
+        text-align: center;
+    }
+
+    .auth-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.32rem 0.85rem;
+        margin-bottom: 0.75rem;
+        border-radius: 999px;
+        background: rgba(var(--c-fg-rgb), 0.05);
+        border: 1px solid var(--c-border);
+        color: var(--c-fg-muted);
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        backdrop-filter: blur(8px);
+        animation: heroFadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .auth-hero-badge-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #10b981;
+        display: inline-block;
+        animation: heroLivePulse 2.2s ease-out infinite;
+    }
+
+    .auth-hero-title {
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        font-size: clamp(1.65rem, 2.6vw, 2.35rem);
+        line-height: 1.18;
+        margin-bottom: 0.45rem;
+        background: linear-gradient(
+            110deg,
+            var(--c-white) 0%,
+            var(--c-fg) 35%,
+            #60a5fa 50%,
+            #34d399 62%,
+            var(--c-white) 85%
+        );
+        background-size: 220% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow: none;
+        animation:
+            heroFadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both,
+            heroTitleShimmer 7s ease-in-out infinite;
+    }
+
+    html[data-theme="light"] .auth-hero-title {
+        background: linear-gradient(
+            110deg,
+            #09090b 0%,
+            #27272a 32%,
+            #2563eb 50%,
+            #059669 64%,
+            #09090b 88%
+        );
+        background-size: 220% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .auth-hero-subtitle {
+        color: var(--c-fg-muted);
+        font-size: 0.96rem;
+        margin: 0.35rem 0 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.38rem;
+        flex-wrap: wrap;
+        animation: heroFadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+    }
+
+    .auth-hero-subtitle #heroTrustedCount {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.1rem 0.54rem;
+        border-radius: 6px;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.28);
+        color: #10b981;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        font-size: 0.92rem;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    html[data-theme="light"] .auth-hero-subtitle #heroTrustedCount {
+        color: #059669;
+        background: rgba(5, 150, 105, 0.1);
+        border-color: rgba(5, 150, 105, 0.26);
+    }
+
+    .auth-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.95rem;
+    }
+
+    .auth-stat-item {
+        --spot-x: 50%;
+        --spot-y: 50%;
+        --stat-accent: #3b82f6;
+        --stat-accent-rgb: 59, 130, 246;
+        position: relative;
+        overflow: hidden;
+        background: var(--c-card);
+        border: 1px solid var(--c-border);
+        border-radius: 14px;
+        padding: 0.95rem 0.9rem 0.9rem;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        box-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.22);
+        transition:
+            transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+            border-color 0.28s ease,
+            box-shadow 0.28s ease,
+            background 0.28s ease;
+        animation: heroFadeSlideUp 0.68s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    .auth-stat-item:nth-child(1) {
+        --stat-accent: #3b82f6;
+        --stat-accent-rgb: 59, 130, 246;
+        animation-delay: 0.16s;
+    }
+    .auth-stat-item:nth-child(2) {
+        --stat-accent: #8b5cf6;
+        --stat-accent-rgb: 139, 92, 246;
+        animation-delay: 0.23s;
+    }
+    .auth-stat-item:nth-child(3) {
+        --stat-accent: #10b981;
+        --stat-accent-rgb: 16, 185, 129;
+        animation-delay: 0.30s;
+    }
+    .auth-stat-item:nth-child(4) {
+        --stat-accent: #f59e0b;
+        --stat-accent-rgb: 245, 158, 11;
+        animation-delay: 0.37s;
+    }
+
+    /* Spotlight radial glow following cursor */
+    .auth-stat-item::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+            180px circle at var(--spot-x) var(--spot-y),
+            rgba(var(--stat-accent-rgb), 0.16),
+            transparent 72%
+        );
+        opacity: 0;
+        transition: opacity 0.28s ease;
+        pointer-events: none;
+    }
+
+    /* Shimmer sweep across card */
+    .auth-stat-item::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 46%;
+        height: 100%;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(var(--c-fg-rgb), 0.06),
+            transparent
+        );
+        transform: translateX(-140%) skewX(-18deg);
+        pointer-events: none;
+    }
+
+    .auth-stat-item:hover {
+        transform: translateY(-4px);
+        border-color: rgba(var(--stat-accent-rgb), 0.45);
+        box-shadow:
+            0 12px 26px -10px rgba(0, 0, 0, 0.32),
+            0 0 0 1px rgba(var(--stat-accent-rgb), 0.18);
+    }
+
+    .auth-stat-item:hover::before {
+        opacity: 1;
+    }
+
+    .auth-stat-item:hover::after {
+        animation: heroBorderSweep 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .auth-stat-icon {
+        position: relative;
+        z-index: 1;
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.12rem;
+        color: var(--stat-accent);
+        background: rgba(var(--stat-accent-rgb), 0.12);
+        border: 1px solid rgba(var(--stat-accent-rgb), 0.24);
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), background 0.28s ease;
+    }
+
+    .auth-stat-item:hover .auth-stat-icon {
+        transform: scale(1.08) rotate(-4deg);
+        background: rgba(var(--stat-accent-rgb), 0.2);
+    }
+
+    .auth-stat-body {
+        position: relative;
+        z-index: 1;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .auth-stat-number-row {
+        display: flex;
+        align-items: baseline;
+        gap: 0.22rem;
+    }
+
+    .auth-stat-number {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 1.32rem;
+        font-weight: 800;
+        color: var(--c-white);
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+        text-shadow: none;
+        font-variant-numeric: tabular-nums;
+        display: inline-block;
+    }
+
+    .auth-stat-suffix {
+        font-size: 0.86rem;
+        font-weight: 800;
+        color: var(--stat-accent);
+        line-height: 1;
+    }
+
+    .auth-stat-number.is-updating,
+    #heroTrustedCount.is-updating {
+        animation: heroNumberBump 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .auth-stat-label {
+        margin-top: 0.24rem;
+        color: var(--c-fg-muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        text-transform: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .auth-stat-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, rgba(var(--stat-accent-rgb), 0.7), transparent);
+        opacity: 0.45;
+        transition: opacity 0.28s ease, height 0.28s ease;
+    }
+
+    .auth-stat-item:hover .auth-stat-bar {
+        opacity: 1;
+        height: 2.5px;
+    }
+
+    @media (max-width: 991.98px) {
+        .auth-stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 576px) {
+        .auth-hero-section {
+            min-height: 0;
+            padding: 1.15rem 0 1.25rem;
+        }
+        .auth-hero-badge {
+            font-size: 0.72rem;
+            padding: 0.26rem 0.7rem;
+            margin-bottom: 0.55rem;
+        }
+        .auth-hero-title {
+            font-size: 1.42rem;
+        }
+        .auth-hero-subtitle {
+            font-size: 0.84rem;
+            margin: 0.25rem 0 0.95rem;
+        }
+        .auth-stats-grid {
+            gap: 0.65rem;
+        }
+        .auth-stat-item {
+            padding: 0.68rem 0.68rem;
+            gap: 0.55rem;
+            border-radius: 11px;
+            align-items: center;
+        }
+        .auth-stat-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-size: 0.92rem;
+        }
+        .auth-stat-number {
+            font-size: 1.02rem;
+        }
+        .auth-stat-label {
+            font-size: 0.72rem;
+            line-height: 1.25;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+        }
+        .auth-premium-card .card-body {
+            padding: 1.45rem 1.2rem !important;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .auth-hero-section::before,
+        .auth-hero-section::after,
+        #stars,
+        .auth-hero-badge,
+        .auth-hero-badge-dot,
+        .auth-hero-title,
+        .auth-hero-subtitle,
+        .auth-stat-item {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
+
+    .auth-form-section {
+        position: relative;
+        margin-top: 0;
+        padding: 1.35rem 0 2rem;
+        background: var(--c-bg);
+    }
+
+    .auth-premium-card .card-body {
+        padding: 2.1rem !important;
+        background: transparent;
+    }
+
+    .footer-modern .footer-main {
+        padding-top: 44px !important;
+        padding-bottom: 28px !important;
+    }
+
+    .auth-form-section .container {
+        position: relative;
+        z-index: 3;
+    }
+
+    @media (max-width: 576px) {
+        .auth-form-section {
+            padding-bottom: 3rem;
+        }
+
+        .toast-container-custom {
+            left: 1rem;
+            right: 1rem;
+        }
+
+        .toast-custom {
+            max-width: none;
+            min-width: 0;
+        }
+    }
+
+</style>
+
+<div id="toastContainer" class="toast-container-custom"></div>
+
+<div class="auth-hero-section">
+    <div id="stars"></div>
+    <div id="stars2"></div>
+    <div class="container">
+        <div class="auth-hero-content">
+            <div class="auth-hero-badge">
+                <span class="auth-hero-badge-dot" aria-hidden="true"></span>
+                <span>Hệ thống giao hàng tự động 24/7</span>
+            </div>
+            <h1 class="auth-hero-title">Nền tảng bán hàng số uy tín</h1>
+            <p class="auth-hero-subtitle">Hơn <span id="heroTrustedCount" data-target="783">783</span> người dùng tin tưởng &amp; giao dịch mỗi ngày</p>
+            <div class="auth-stats-grid">
+                <div class="auth-stat-item">
+                    <div class="auth-stat-icon" aria-hidden="true">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <div class="auth-stat-body">
+                        <div class="auth-stat-number-row">
+                            <div class="auth-stat-number" data-target="783">783</div>
+                            <span class="auth-stat-suffix">+</span>
+                        </div>
+                        <div class="auth-stat-label">Người dùng</div>
+                    </div>
+                    <span class="auth-stat-bar" aria-hidden="true"></span>
+                </div>
+                <div class="auth-stat-item">
+                    <div class="auth-stat-icon" aria-hidden="true">
+                        <i class="bi bi-box-seam-fill"></i>
+                    </div>
+                    <div class="auth-stat-body">
+                        <div class="auth-stat-number-row">
+                            <div class="auth-stat-number" data-target="12528">12,528</div>
+                            <span class="auth-stat-suffix">+</span>
+                        </div>
+                        <div class="auth-stat-label">Sản phẩm đã bán</div>
+                    </div>
+                    <span class="auth-stat-bar" aria-hidden="true"></span>
+                </div>
+                <div class="auth-stat-item">
+                    <div class="auth-stat-icon" aria-hidden="true">
+                        <i class="bi bi-patch-check-fill"></i>
+                    </div>
+                    <div class="auth-stat-body">
+                        <div class="auth-stat-number-row">
+                            <div class="auth-stat-number" data-target="12528">12,528</div>
+                            <span class="auth-stat-suffix">+</span>
+                        </div>
+                        <div class="auth-stat-label">Đơn hàng thành công</div>
+                    </div>
+                    <span class="auth-stat-bar" aria-hidden="true"></span>
+                </div>
+                <div class="auth-stat-item">
+                    <div class="auth-stat-icon" aria-hidden="true">
+                        <i class="bi bi-lightning-charge-fill"></i>
+                    </div>
+                    <div class="auth-stat-body">
+                        <div class="auth-stat-number-row">
+                            <div class="auth-stat-number" data-target="641">641</div>
+                            <span class="auth-stat-suffix">+</span>
+                        </div>
+                        <div class="auth-stat-label">Khách hàng hoạt động</div>
+                    </div>
+                    <span class="auth-stat-bar" aria-hidden="true"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="auth-form-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="auth-premium-card">
+                    <div class="card-body p-5">
+                        <!-- Login Form -->
+                        <div id="loginForm" class="form-section{% if initial_form != 'register' %} active{% endif %}">
+                            <div class="auth-form-icon">
+                                <i class="bi bi-box-arrow-in-right"></i>
+                            </div>
+
+                            <h3 class="auth-form-title">{{ _('Login') }}</h3>
+                            <p class="auth-form-subtitle">{{ _('Welcome back') }}</p>
+
+                            <form method="POST" action="{{ url_for('auth.login') }}">
+                                {{ form.hidden_tag() }}
+
+                                <div class="mb-3">
+                                    <label class="auth-form-label">{{ form.username.label }}</label>
+                                    {{ form.username(class="form-control auth-form-input", placeholder=_('Enter username or email')) }}
+                                    {% if form.username.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.username.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="auth-form-label">{{ form.password.label }}</label>
+                                    <div class="password-input-wrap">
+                                        {{ form.password(class="form-control auth-form-input", placeholder=_('Enter password'), autocomplete="current-password") }}
+                                        <button type="button" class="password-toggle-btn" data-target="{{ form.password.id }}"
+                                                aria-controls="{{ form.password.id }}" aria-label="{{ _('Show password') }}" aria-pressed="false">
+                                            <i class="bi bi-eye" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                    {% if form.password.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.password.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <button type="submit" class="auth-submit-btn">
+                                    <i class="bi bi-box-arrow-in-right"></i> {{ _('Login') }}
+                                </button>
+                            </form>
+
+                            {% set _tg_bot = telegram_login_bot() if telegram_login_bot is defined else '' %}
+                            {% if _tg_bot %}
+                            <div class="text-center mt-3 telegram-login-wrap">
+                                <p class="text-muted small mb-2">{{ _('or') }}</p>
+                                <script async src="https://telegram.org/js/telegram-widget.js?22"
+                                        data-telegram-login="{{ _tg_bot }}" data-size="large" data-radius="10"
+                                        data-auth-url="{{ url_for('telegram.web_login', _external=True, _scheme='https') }}"
+                                        data-request-access="write"></script>
+                            </div>
+                            {% endif %}
+
+                            <div class="text-center auth-divider">
+                                <p class="text-muted mb-0">
+                                    {{ _('No account yet?') }} <a class="auth-link" onclick="showForm('register')">{{ _('Register now') }}</a>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Register Form -->
+                        <div id="registerForm" class="form-section{% if initial_form == 'register' %} active{% endif %}">
+                            <div class="auth-form-icon">
+                                <i class="bi bi-person-plus"></i>
+                            </div>
+
+                            <h3 class="auth-form-title">{{ _('Register') }}</h3>
+                            <p class="auth-form-subtitle">{{ _('Create a new account') }}</p>
+
+                            <form method="POST" action="{{ url_for('auth.register') }}" id="registerFormElement">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                <div class="mb-3">
+                                    <label for="register_username" class="auth-form-label">{{ _('Username') }}</label>
+                                    <input type="text" class="form-control auth-form-input" id="register_username" name="username"
+                                           placeholder="{{ _('Enter username') }}" required minlength="3">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="register_email" class="auth-form-label">{{ _('Email') }}</label>
+                                    <input type="email" class="form-control auth-form-input" id="register_email" name="email"
+                                           placeholder="your@email.com" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="register_password" class="auth-form-label">{{ _('Password') }}</label>
+                                    <div class="password-input-wrap">
+                                        <input type="password" class="form-control auth-form-input" id="register_password" name="password"
+                                               placeholder="{{ _('Enter password') }}" required minlength="8" maxlength="128">
+                                        <button type="button" class="password-toggle-btn" data-target="register_password" aria-label="{{ _('Show or hide password') }}">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="password-hint">
+                                        <i class="bi bi-info-circle"></i> {{ _('Password must be at least 8 characters') }}
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="register_confirm" class="auth-form-label">{{ _('Confirm password') }}</label>
+                                    <div class="password-input-wrap">
+                                        <input type="password" class="form-control auth-form-input" id="register_confirm" name="confirm_password"
+                                               placeholder="{{ _('Re-enter password') }}" required minlength="8" maxlength="128">
+                                        <button type="button" class="password-toggle-btn" data-target="register_confirm" aria-label="{{ _('Show or hide password confirmation') }}">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="policy-consent-box mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="agreePolicy" required>
+                                        <label class="form-check-label" for="agreePolicy">
+                                            {{ _('I agree with the') }} <a href="#" class="auth-link" data-bs-toggle="modal" data-bs-target="#policyModal">{{ _('policy') }}</a>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="auth-submit-btn">
+                                    <i class="bi bi-person-plus"></i> {{ _('Register') }}
+                                </button>
+                            </form>
+
+                            <div class="text-center auth-divider">
+                                <p class="text-muted mb-0">
+                                    {{ _('Already have an account?') }} <a class="auth-link" onclick="showForm('login')">{{ _('Login') }}</a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade policy-modal" id="policyModal" tabindex="-1" aria-labelledby="policyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="policyModalLabel">Chính sách</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="info-card policy-page-card mb-4">
+                    <div class="info-card-header">
+                        <h5>
+                            <i class="bi bi-shield-check"></i>
+                            Chính sách sử dụng dịch vụ
+                        </h5>
+                    </div>
+                    <div class="info-card-body policy-page-body">
+                        <div class="policy-section">
+                            <h6>1. Mục đích sử dụng website</h6>
+                            <p>Website NguyenMMO cung cấp các dịch vụ tài khoản số và dịch vụ trực tuyến. Chúng tôi cam kết cung cấp dịch vụ hợp pháp và hỗ trợ khách hàng sử dụng cho các mục đích chính đáng.</p>
+                        </div>
+
+                        <div class="policy-section">
+                            <h6>2. Nghiêm cấm sử dụng cho mục đích vi phạm pháp luật</h6>
+                            <p>Người dùng cam kết chỉ sử dụng dịch vụ cho mục đích hợp pháp. Các hành vi sau bị nghiêm cấm:</p>
+                            <ul>
+                                <li>Lừa đảo: Chiếm đoạt tài sản, giả mạo thông tin hoặc gian lận.</li>
+                                <li>Xâm phạm quyền sở hữu trí tuệ: Sao chép, phân phối nội dung trái phép.</li>
+                                <li>Vi phạm pháp luật: Sử dụng dịch vụ vào các hành vi trái quy định hiện hành.</li>
+                            </ul>
+                        </div>
+
+                        <div class="policy-section">
+                            <h6>3. Trách nhiệm của người dùng</h6>
+                            <p>Người dùng chịu hoàn toàn trách nhiệm về việc sử dụng tài khoản. Chúng tôi không chịu trách nhiệm cho các hành vi vi phạm pháp luật. NguyenMMO có quyền tạm ngừng hoặc xóa tài khoản mà không cần báo trước nếu phát hiện vi phạm.</p>
+                        </div>
+
+                        <div class="policy-section">
+                            <h6>4. Biện pháp xử lý vi phạm</h6>
+                            <ul>
+                                <li>Tạm ngừng dịch vụ đối với tài khoản vi phạm.</li>
+                                <li>Thông báo cơ quan chức năng khi có dấu hiệu vi phạm nghiêm trọng.</li>
+                                <li>Yêu cầu bồi thường nếu gây thiệt hại cho hệ thống hoặc bên thứ ba.</li>
+                            </ul>
+                        </div>
+
+                        <div class="policy-section">
+                            <h6>5. Hạn chế sử dụng sai mục đích</h6>
+                            <ul>
+                                <li>Không sử dụng tài khoản để lừa đảo hoặc gian lận.</li>
+                                <li>Không giả mạo danh tính gây nhầm lẫn.</li>
+                                <li>Không xâm phạm quyền và lợi ích hợp pháp của người khác.</li>
+                            </ul>
+                        </div>
+
+                        <div class="policy-section">
+                            <h6>6. Chính sách bảo mật</h6>
+                            <p>Chúng tôi cam kết bảo mật thông tin cá nhân và không chia sẻ cho bên thứ ba nếu không có sự đồng ý, trừ khi có yêu cầu từ cơ quan chức năng theo quy định pháp luật.</p>
+                        </div>
+
+                        <div class="policy-section">
+                            <h6>7. Thay đổi điều khoản</h6>
+                            <p>Chúng tôi có quyền cập nhật điều khoản bất cứ lúc nào. Việc tiếp tục sử dụng dịch vụ đồng nghĩa với việc bạn chấp nhận các thay đổi mới.</p>
+                        </div>
+
+                        <div class="policy-section">
+                            <h6>8. Liên hệ</h6>
+                            <p>Telegram hỗ trợ: <a href="https://t.me/devnguyen_mmo" target="_blank">@devnguyen_mmo</a></p>
+                        </div>
+
+                        <div class="policy-section">
+                            <h6>9. Chính sách bảo hành</h6>
+                            <ul>
+                                <li>Vui lòng kiểm tra và thay đổi toàn bộ thông tin tài khoản ngay sau khi nhận.</li>
+                                <li>Đơn hàng sẽ bị xóa sau 24 giờ.</li>
+                                <li>Thời gian hỗ trợ trong vòng 30 phút sau khi giao hàng.</li>
+                                <li>Nghiêm cấm sử dụng tài khoản cho mục đích spam hoặc vi phạm chính sách.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function animateCounter(element, targetValue = null) {
+    const target = targetValue ?? parseInt(element.getAttribute('data-target'), 10);
+    if (!Number.isFinite(target) || target < 0) return;
+
+    if (element._counterTimer) {
+        clearInterval(element._counterTimer);
+    }
+
+    const currentValue = parseInt(String(element.textContent).replace(/,/g, ''), 10) || 0;
+    const duration = 3000;
+    const totalFrames = Math.max(1, Math.floor(duration / 16));
+    const step = Math.max(1, Math.ceil(Math.abs(target - currentValue) / totalFrames));
+    let current = currentValue;
+
+    element._counterTimer = setInterval(() => {
+        if (current === target) {
+            clearInterval(element._counterTimer);
+            element._counterTimer = null;
+            return;
+        }
+
+        if (current < target) {
+            current = Math.min(target, current + step);
+        } else {
+            current = Math.max(target, current - step);
+        }
+
+        element.textContent = current.toLocaleString('en-US');
+
+        if (current === target) {
+            clearInterval(element._counterTimer);
+            element._counterTimer = null;
+        }
+    }, 16);
+}
+
+function formatAuthStatNumber(value) {
+    return Number(value || 0).toLocaleString('en-US');
+}
+
+function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+let authStatsState = null;
+
+function randomActiveCustomers(users) {
+    return randomInt(
+        Math.floor(users * 0.72),
+        Math.floor(users * 0.92)
+    );
+}
+
+function createInitialAuthStats() {
+    const users = randomInt(700, 900);
+    const multiplier = randomInt(10, 20);
+    const soldProducts = users * multiplier;
+
+    return {
+        users,
+        multiplier,
+        soldProducts,
+        successfulOrders: soldProducts,
+        activeCustomers: randomActiveCustomers(users),
+        trustedUsers: users
+    };
+}
+
+function advanceAuthStats() {
+    if (!authStatsState) {
+        authStatsState = createInitialAuthStats();
+        return authStatsState;
+    }
+
+    authStatsState.users += randomInt(1, 4);
+    authStatsState.trustedUsers = authStatsState.users;
+    authStatsState.soldProducts = authStatsState.users * authStatsState.multiplier;
+    authStatsState.successfulOrders = authStatsState.soldProducts;
+    authStatsState.activeCustomers = randomActiveCustomers(authStatsState.users);
+
+    return authStatsState;
+}
+
+function getAuthStatValueByLabel(label, stats) {
+    if (label === 'Người dùng') return stats.users;
+    if (label === 'Sản phẩm đã bán') return stats.soldProducts;
+    if (label === 'Đơn hàng thành công') return stats.successfulOrders;
+    if (label === 'Khách hàng hoạt động') return stats.activeCustomers;
+    return null;
+}
+
+function renderAuthStats(stats, shouldAnimate = true, isInitial = false) {
+    const updates = [];
+
+    document.querySelectorAll('.auth-stat-item').forEach(item => {
+        const label = item.querySelector('.auth-stat-label')?.textContent.trim();
+        const numberEl = item.querySelector('.auth-stat-number');
+        if (!numberEl || !label) return;
+
+        const value = getAuthStatValueByLabel(label, stats);
+        if (!Number.isFinite(value)) return;
+
+        numberEl.setAttribute('data-target', String(value));
+        updates.push({ element: numberEl, target: value });
+    });
+
+    const trustedCount = document.getElementById('heroTrustedCount');
+    if (trustedCount) {
+        trustedCount.setAttribute('data-target', String(stats.trustedUsers));
+        updates.push({ element: trustedCount, target: stats.trustedUsers });
+    }
+
+    if (shouldAnimate) {
+        animateAuthStatsBatch(updates, isInitial);
+        return;
+    }
+
+    updates.forEach(({ element, target }) => {
+        if (element._counterTimer) {
+            clearInterval(element._counterTimer);
+            element._counterTimer = null;
+        }
+        element.textContent = formatAuthStatNumber(target);
+    });
+}
+
+function animateAuthStatsBatch(updates, isInitial = false) {
+    if (!updates.length) return;
+
+    const duration = isInitial ? 1250 : 900;
+    const startTime = performance.now();
+    const entries = updates.map(({ element, target }) => {
+        if (element._counterTimer) {
+            clearInterval(element._counterTimer);
+            element._counterTimer = null;
+        }
+        if (element._counterFrame) {
+            cancelAnimationFrame(element._counterFrame);
+            element._counterFrame = null;
+        }
+
+        const parsedStart = parseInt(String(element.textContent).replace(/,/g, ''), 10) || 0;
+        const start = isInitial ? 0 : parsedStart;
+        if (!isInitial && start !== target) {
+            element.classList.remove('is-updating');
+            void element.offsetWidth;
+            element.classList.add('is-updating');
+            clearTimeout(element._bumpTimer);
+            element._bumpTimer = setTimeout(() => element.classList.remove('is-updating'), 600);
+        }
+
+        return {
+            element,
+            start,
+            target
+        };
+    });
+
+    const easeOutExpo = progress => (progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress));
+
+    const tick = now => {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = easeOutExpo(progress);
+
+        entries.forEach(({ element, start, target }) => {
+            const value = Math.round(start + ((target - start) * eased));
+            element.textContent = formatAuthStatNumber(value);
+        });
+
+        if (progress < 1) {
+            const frame = requestAnimationFrame(tick);
+            entries.forEach(({ element }) => {
+                element._counterFrame = frame;
+            });
+            return;
+        }
+
+        entries.forEach(({ element, target }) => {
+            element.textContent = formatAuthStatNumber(target);
+            element._counterFrame = null;
+        });
+    };
+
+    const frame = requestAnimationFrame(tick);
+    entries.forEach(({ element }) => {
+        element._counterFrame = frame;
+    });
+}
+
+function updateHeroStats() {
+    renderAuthStats(advanceAuthStats(), true);
+}
+
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+
+    const toast = document.createElement('div');
+    toast.className = `toast-custom ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+
+    requestAnimationFrame(() => toast.classList.add('show'));
+
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 220);
+    }, 2600);
+}
+
+function showForm(formType) {
+    document.querySelectorAll('.form-section').forEach(section => {
+        section.classList.remove('active');
+    });
+
+    const formMap = {
+        login: 'loginForm',
+        register: 'registerForm'
+    };
+
+    const formId = formMap[formType];
+    if (formId) {
+        document.getElementById(formId).classList.add('active');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    authStatsState = createInitialAuthStats();
+    renderAuthStats(authStatsState, true, true);
+
+    setInterval(function () { if (!document.hidden) updateHeroStats(); }, 10000);
+
+    document.querySelectorAll('.auth-stat-item').forEach(card => {
+        card.addEventListener('pointermove', e => {
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty('--spot-x', `${(e.clientX - rect.left).toFixed(1)}px`);
+            card.style.setProperty('--spot-y', `${(e.clientY - rect.top).toFixed(1)}px`);
+        }, { passive: true });
+    });
+
+    document.querySelectorAll('.password-toggle-btn').forEach(button => {
+        button.addEventListener('click', () => {
+            const input = document.getElementById(button.dataset.target);
+            const icon = button.querySelector('i');
+            if (!input || !icon) return;
+
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+            button.setAttribute('aria-pressed', String(isHidden));
+            button.setAttribute('aria-label', isHidden ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+        });
+    });
+
+    const agreePolicy = document.getElementById('agreePolicy');
+    const policyModalElement = document.getElementById('policyModal');
+    if (agreePolicy && policyModalElement && window.bootstrap?.Modal) {
+        const policyModal = bootstrap.Modal.getOrCreateInstance(policyModalElement);
+        agreePolicy.addEventListener('change', () => {
+            if (agreePolicy.checked) {
+                policyModal.show();
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}Xác thực OTP{% endblock %}
+
+{% block content %}
+<style>
+    .verify-container {
+        max-width: 480px;
+        margin: 4rem auto;
+        padding: 0 1rem;
+    }
+
+    .verify-card {
+        background: var(--c-white);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        padding: 3rem 2.5rem;
+        text-align: center;
+    }
+
+    .verify-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        font-size: 2.5rem;
+        color: var(--c-white);
+    }
+
+    .verify-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #1e3a5f;
+        margin-bottom: 0.75rem;
+    }
+
+    .verify-subtitle {
+        color: #6b7280;
+        font-size: 0.95rem;
+        margin-bottom: 2rem;
+        line-height: 1.6;
+    }
+
+    .verify-email {
+        color: #667eea;
+        font-weight: 600;
+    }
+
+    .otp-input-wrapper {
+        display: flex;
+        gap: 0.75rem;
+        margin-bottom: 2rem;
+    }
+
+    .otp-input-container {
+        flex: 1;
+        position: relative;
+    }
+
+    .otp-input {
+        width: 100%;
+        height: 56px;
+        padding: 0 1rem;
+        font-size: 1rem;
+        font-weight: 500;
+        border: 2px solid var(--c-fg-2);
+        border-radius: 12px;
+        transition: all 0.2s;
+        letter-spacing: 0.5em;
+        text-align: center;
+    }
+
+    .otp-input::placeholder {
+        letter-spacing: normal;
+        text-align: left;
+        font-weight: 400;
+        color: #9ca3af;
+    }
+
+    .otp-input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    }
+
+    .btn-send-code {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: var(--c-white);
+        border: none;
+        padding: 0 2rem;
+        height: 56px;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 1rem;
+        white-space: nowrap;
+        transition: all 0.3s;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        min-width: 120px;
+    }
+
+    .btn-send-code:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-send-code:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .resend-section {
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--c-fg-2);
+    }
+
+    .resend-text {
+        color: #6b7280;
+        font-size: 0.9rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .btn-resend {
+        background: transparent;
+        color: #667eea;
+        border: 2px solid #667eea;
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    }
+
+    .btn-resend:hover {
+        background: #667eea;
+        color: var(--c-white);
+    }
+
+    @media (max-width: 576px) {
+        .verify-card {
+            padding: 2rem 1.5rem;
+        }
+
+        .otp-input {
+            width: 48px;
+            height: 56px;
+            font-size: 1.5rem;
+        }
+    }
+</style>
+
+<div class="verify-container">
+    <div class="verify-card">
+        <div class="verify-icon">
+            <i class="bi bi-shield-check"></i>
+        </div>
+
+        <h2 class="verify-title">Xác thực OTP</h2>
+        <p class="verify-subtitle">
+            Mã xác thực đã được gửi đến<br>
+            <span class="verify-email">{{ email }}</span>
+        </p>
+
+        <form method="POST" id="otpForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="otp-input-wrapper">
+                <div class="otp-input-container">
+                    <input type="text" class="otp-input" id="otpInput" name="otp_code"
+                           maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                           placeholder="Nhập mã gồm 6 chữ số" autocomplete="off" required>
+                </div>
+                <button type="submit" class="btn-send-code" id="btnSendCode">
+                    Gửi mã
+                </button>
+            </div>
+        </form>
+
+        <div class="resend-section">
+            <p class="resend-text">Không nhận được mã?</p>
+            <form method="POST" action="{{ url_for('auth.resend_otp', purpose=purpose) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-resend">
+                    <i class="bi bi-arrow-clockwise"></i> Gửi lại mã
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const otpInput = document.getElementById('otpInput');
+    const btnSendCode = document.getElementById('btnSendCode');
+    const form = document.getElementById('otpForm');
+
+    // Only allow numbers
+    otpInput.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/[^0-9]/g, '');
+
+        // Enable/disable button based on input length
+        if (e.target.value.length === 6) {
+            btnSendCode.disabled = false;
+        } else {
+            btnSendCode.disabled = true;
+        }
+    });
+
+    // Auto-focus input
+    otpInput.focus();
+
+    // Disable button initially
+    btnSendCode.disabled = true;
+</script>
+{% endblock %}

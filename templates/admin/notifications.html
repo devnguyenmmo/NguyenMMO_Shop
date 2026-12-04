@@ -1,0 +1,391 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản lý thông báo - Admin{% endblock %}
+
+{% block content %}
+<div class="admin-check-cmt-page">
+    <div class="admin-check-cmt-shell">
+        <div class="admin-page-header">
+            <div class="d-flex align-items-center gap-3">
+                <div class="header-icon-wrapper"><i class="bi bi-megaphone"></i></div>
+                <div>
+                    <h2>Quản lý thông báo</h2>
+                    <p>Chỉnh header, nội dung, link và thời gian ẩn popup toàn site.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-card">
+            <form method="post" action="{% if editing %}{{ url_for('admin.edit_notification', notification_id=editing.id) }}{% else %}{{ url_for('admin.notifications') }}{% endif %}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="title">Tiêu đề</label>
+                        <input type="text" id="title" name="title" class="form-control" value="{{ (editing.title if editing else '') }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="link_url">URL</label>
+                        <input type="text" id="link_url" name="link_url" class="form-control" value="{{ (editing.link_url if editing else '') }}" placeholder="https://... hoặc /duong-dan">
+                    </div>
+                    <div class="col-md-12">
+                        <label for="body">Nội dung</label>
+                        <textarea id="body" name="body" class="form-control" rows="5" required>{{ (editing.body if editing else '') }}</textarea>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="link_label">Nhãn nút link</label>
+                        <input type="text" id="link_label" name="link_label" class="form-control" value="{{ (editing.link_label if editing else '') }}" placeholder="Mở liên kết">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="dismiss_label">Nhãn nút ẩn</label>
+                        <input type="text" id="dismiss_label" name="dismiss_label" class="form-control" value="{{ (editing.dismiss_label if editing else 'Không hiện lại trong 3 tiếng.') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="snooze_hours">Số giờ ẩn lại</label>
+                        <input type="number" min="1" id="snooze_hours" name="snooze_hours" class="form-control" value="{{ (editing.snooze_hours if editing else 3) }}">
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" {% if editing and editing.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="is_active">Bật thông báo này</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="show_on_every_load" name="show_on_every_load" {% if not editing or editing.show_on_every_load %}checked{% endif %}>
+                            <label class="form-check-label" for="show_on_every_load">Hiển thị khi load/F5</label>
+                        </div>
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                        <button type="submit" class="btn-apply">{% if editing %}Lưu thay đổi{% else %}Tạo thông báo{% endif %}</button>
+                        {% if editing %}
+                        <a href="{{ url_for('admin.notifications') }}" class="btn-reset">Hủy sửa</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="history-table-card notification-table-card">
+            <div class="table-responsive">
+                <table class="table history-table notification-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Tiêu đề</th>
+                            <th>Nút ẩn</th>
+                            <th>Giờ ẩn</th>
+                            <th>Trạng thái</th>
+                            <th>Cập nhật</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if notifications %}
+                            {% for item in notifications %}
+                            <tr>
+                                <td class="notification-id">#{{ item.id }}</td>
+                                <td>
+                                    <div class="notification-title-cell">
+                                        <div class="notification-title">{{ item.title }}</div>
+                                        <div class="notification-url">{{ item.link_url or 'Không có URL' }}</div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="notification-hide-text">{{ item.dismiss_label }}</span>
+                                </td>
+                                <td>
+                                    <span class="notification-hour-chip">{{ item.snooze_hours }} giờ</span>
+                                </td>
+                                <td>
+                                    {% if item.is_active %}
+                                        <span class="status-pill status-enabled">Đang bật</span>
+                                    {% else %}
+                                        <span class="status-pill status-disabled">Đang tắt</span>
+                                    {% endif %}
+                                </td>
+                                <td class="notification-updated">{{ item.updated_at.strftime('%d/%m/%Y %H:%M') if item.updated_at else '-' }}</td>
+                                <td class="text-end">
+                                    <div class="notification-actions">
+                                        <a href="{{ url_for('admin.edit_notification', notification_id=item.id) }}" class="btn-binance-secondary">
+                                            <i class="bi bi-pencil-square"></i>
+                                            <span>Sửa</span>
+                                        </a>
+                                        <form method="post" action="{{ url_for('admin.toggle_notification', notification_id=item.id) }}" class="m-0">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            {% if item.is_active %}
+                                            <button type="submit" class="btn-binance-danger">
+                                                <i class="bi bi-power"></i>
+                                                <span>Tắt</span>
+                                            </button>
+                                            {% else %}
+                                            <button type="submit" class="btn-binance-primary">
+                                                <i class="bi bi-power"></i>
+                                                <span>Bật</span>
+                                            </button>
+                                            {% endif %}
+                                        </form>
+                                        <form method="post" action="{{ url_for('admin.delete_notification', notification_id=item.id) }}" class="m-0 js-confirm-form"
+                                              data-confirm="Xóa thông báo &quot;{{ item.title }}&quot;? Hành động này không thể hoàn tác.">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn-binance-danger">
+                                                <i class="bi bi-trash"></i>
+                                                <span>Xóa</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="7" class="notification-empty">Chưa có thông báo nào.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.admin-check-cmt-page {
+    min-height: calc(100vh - 80px);
+    background: var(--c-bg);
+    color: var(--c-fg-2);
+    padding: 28px 0 56px;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.admin-check-cmt-shell { width:min(1360px, calc(100% - 48px)); margin:0 auto; display:flex; flex-direction:column; gap:20px; }
+.admin-page-header,.filter-card,.history-table-card { background:var(--c-card); border:1px solid var(--c-border); border-radius:16px; box-shadow:0 16px 40px rgba(0,0,0,.22); }
+.admin-page-header { display:flex; justify-content:space-between; gap:16px; padding:20px 22px; }
+.header-icon-wrapper { width:56px; height:56px; border-radius:14px; display:inline-flex; align-items:center; justify-content:center; font-size:24px; background:rgba(var(--c-fg-rgb),.12); border:1px solid rgba(var(--c-fg-rgb),.28); color:var(--c-fg); }
+.admin-page-header h2 { font-size:22px; font-weight:800; margin:0 0 4px; color:var(--c-white); }
+.admin-page-header p { margin:0; color:var(--c-fg-muted); font-size:13px; font-weight:500; }
+.filter-card { padding:16px 18px; }
+.filter-card .form-control { background:var(--c-bg); color:var(--c-white); border:1px solid var(--c-border); border-radius:10px; min-height:40px; font-size:13px; font-weight:600; }
+.filter-card textarea.form-control { min-height:auto; }
+.filter-card label { color:var(--c-fg-muted); font-size:12px; font-weight:700; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:.03em; }
+.filter-card .form-check-label { color:var(--c-fg-2); text-transform:none; letter-spacing:0; font-size:14px; font-weight:500; }
+.filter-card .form-check-input { background-color:var(--c-bg); border-color:var(--c-border); }
+.btn-apply { background:var(--c-fg); color:var(--c-surface); border:1px solid var(--c-fg); border-radius:10px; padding:.6rem 1.2rem; font-weight:800; font-size:13px; }
+.btn-reset { display:inline-flex; align-items:center; justify-content:center; background:transparent; color:var(--c-fg-2); border:1px solid var(--c-border); border-radius:10px; padding:.6rem 1rem; font-weight:700; font-size:13px; text-decoration:none; }
+
+.notification-table-card {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 0;
+}
+
+.notification-table {
+    color: var(--c-fg-2);
+    margin: 0;
+}
+
+.notification-table thead th {
+    background: var(--c-surface);
+    color: var(--c-fg-muted);
+    border-bottom: 1px solid var(--c-border);
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.notification-table tbody td {
+    border-bottom: 1px solid var(--c-border);
+    padding: 14px 16px;
+    color: var(--c-fg-2);
+    font-size: 13px;
+    vertical-align: middle;
+    background: transparent;
+}
+
+.notification-table tbody tr:hover {
+    background: var(--c-border);
+}
+
+.notification-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.notification-id {
+    color: var(--c-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.notification-title-cell {
+    min-width: 220px;
+}
+
+.notification-title {
+    color: var(--c-fg-2);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.35;
+}
+
+.notification-url {
+    margin-top: 4px;
+    max-width: 360px;
+    color: var(--c-fg-muted-2);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.notification-hide-text {
+    color: var(--c-fg-soft);
+    line-height: 1.45;
+}
+
+.notification-hour-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: rgba(var(--c-fg-rgb), .08);
+    border: 1px solid rgba(var(--c-fg-rgb), .2);
+    color: var(--c-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.status-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: currentColor;
+}
+
+.status-enabled {
+    background: rgba(var(--c-green-rgb), .1);
+    border: 1px solid rgba(var(--c-green-rgb), .22);
+    color: var(--c-green);
+}
+
+.status-disabled {
+    background: rgba(var(--c-red-rgb), .1);
+    border: 1px solid rgba(var(--c-red-rgb), .22);
+    color: var(--c-red);
+}
+
+.notification-updated {
+    color: var(--c-fg-soft);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.notification-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.btn-binance-secondary,
+.btn-binance-primary,
+.btn-binance-danger {
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.btn-binance-secondary {
+    background: var(--c-border);
+    border: 1px solid var(--c-border-strong);
+    color: var(--c-fg-2);
+}
+
+.btn-binance-secondary:hover {
+    background: var(--c-fg);
+    border-color: var(--c-fg);
+    color: var(--c-surface);
+}
+
+.btn-binance-primary {
+    background: rgba(var(--c-fg-rgb), .1);
+    border: 1px solid rgba(var(--c-fg-rgb), .35);
+    color: var(--c-fg);
+}
+
+.btn-binance-primary:hover {
+    background: var(--c-fg);
+    border-color: var(--c-fg);
+    color: var(--c-surface);
+}
+
+.btn-binance-danger {
+    background: rgba(var(--c-red-rgb), .1);
+    border: 1px solid rgba(var(--c-red-rgb), .3);
+    color: var(--c-red);
+}
+
+.btn-binance-danger:hover {
+    background: var(--c-red);
+    border-color: var(--c-red);
+    color: var(--c-white);
+}
+
+.notification-empty {
+    padding: 28px 16px !important;
+    text-align: center;
+    color: var(--c-fg-muted-2) !important;
+}
+
+@media (max-width: 768px) {
+    .notification-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .btn-binance-secondary,
+    .btn-binance-primary,
+    .btn-binance-danger {
+        width: 100%;
+    }
+}
+</style>
+<script>
+document.addEventListener('submit', function (e) {
+    const form = e.target.closest('form.js-confirm-form');
+    if (!form) return;
+    const msg = form.getAttribute('data-confirm') || 'Xác nhận thao tác?';
+    if (!window.confirm(msg)) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,2344 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản lý Đơn hàng - Admin{% endblock %}
+
+{% block content %}
+<style>
+.orders-header {
+    background: var(--c-card);
+    color: var(--c-fg-3);
+    padding: 1.75rem;
+    border-radius: 16px;
+    margin-bottom: 2rem;
+    border: 1px solid var(--c-border);
+}
+
+.orders-header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.orders-header h1 i {
+    width: 46px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    color: var(--c-fg-2);
+}
+
+.orders-header p {
+    margin: 0;
+    color: var(--c-fg-muted);
+    font-size: 0.95rem;
+}
+
+.stat-card-orders {
+    background: var(--c-card);
+    border-radius: 14px;
+    padding: 1.4rem;
+    border: 1px solid var(--c-border);
+    height: 100%;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.stat-card-orders:hover {
+    transform: translateY(-2px);
+    border-color: rgba(var(--c-fg2-rgb), 0.25);
+}
+
+.stat-card-orders .stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.2);
+    color: var(--c-fg-2);
+}
+
+.stat-card-orders.primary .stat-icon,
+.stat-card-orders.success .stat-icon,
+.stat-card-orders.warning .stat-icon {
+    background: rgba(var(--c-fg2-rgb), 0.12);
+    color: var(--c-fg-2);
+}
+
+.stat-card-orders .stat-label {
+    font-size: 0.875rem;
+    color: var(--c-fg-muted);
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.stat-card-orders .stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--c-fg-3);
+}
+
+.orders-card {
+    background: var(--c-card);
+    border-radius: 16px;
+    border: 1px solid var(--c-border);
+    overflow: hidden;
+}
+
+.orders-card .card-header {
+    background: var(--c-card);
+    padding: 1.2rem 1.4rem;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.orders-card .card-header h5 {
+    margin: 0;
+    font-weight: 700;
+    color: var(--c-fg-3);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.orders-card .card-header h5 i {
+    color: var(--c-fg-2);
+}
+
+/* Binance-style tabs */
+.orders-card .card-header-tabs.nav-tabs {
+    margin: 0;
+    border-bottom: none;
+    gap: 0.35rem;
+}
+
+.orders-card .card-header-tabs .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border: none;
+    border-radius: 8px;
+    padding: 0.55rem 1.1rem;
+    color: var(--c-fg-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    background: transparent;
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.orders-card .card-header-tabs .nav-link i {
+    font-size: 1rem;
+}
+
+.orders-card .card-header-tabs .nav-link:hover {
+    color: var(--c-fg-2);
+    background: var(--c-border);
+}
+
+.orders-card .card-header-tabs .nav-link.active {
+    color: var(--c-surface);
+    background: var(--c-fg-2);
+    border: none;
+}
+
+.orders-card .card-header-tabs .nav-link.active i {
+    color: var(--c-surface);
+}
+
+.orders-card .card-header-tabs .nav-link .badge {
+    font-weight: 700;
+    font-size: 0.72rem;
+    background: var(--c-border) !important;
+    color: var(--c-fg-2);
+    border-radius: 999px;
+    padding: 0.2rem 0.5rem;
+}
+
+.orders-card .card-header-tabs .nav-link.active .badge {
+    background: var(--c-surface) !important;
+    color: var(--c-fg-2);
+}
+
+.chart-card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.chart-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.chart-range-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.chart-range-control label {
+    color: var(--c-fg-soft);
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.chart-range-select {
+    min-width: 140px;
+    border-radius: 10px;
+    border: 1px solid var(--c-border-strong);
+    background: var(--c-surface);
+    color: var(--c-fg-3);
+    padding: 0.45rem 0.8rem;
+}
+
+.chart-range-select:focus {
+    border-color: rgba(var(--c-fg2-rgb), 0.45);
+    box-shadow: 0 0 0 0.2rem rgba(var(--c-fg2-rgb), 0.12);
+    outline: none;
+}
+
+.chart-filter-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.08);
+    color: #dbeafe;
+    font-size: 13px;
+    width: fit-content;
+}
+
+.chart-filter-badge strong {
+    color: var(--c-white);
+}
+
+/* Wrapper kiểm soát chiều cao chart; canvas fill 100% chiều rộng card, không set width/height cố định trong HTML. */
+.revenue-chart-wrapper {
+    position: relative;
+    width: 100%;
+    height: 340px;
+}
+
+.revenue-chart-wrapper > canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+@media (max-width: 991px) {
+    .revenue-chart-wrapper { height: 290px; }
+    .chart-header-row { align-items: flex-start; }
+    .chart-header-row h5 { flex: 1 1 100%; }
+    .chart-range-control { width: 100%; }
+    .chart-range-select { flex: 1 1 auto; min-width: 0; }
+}
+
+@media (max-width: 575px) {
+    .revenue-chart-wrapper { height: 260px; }
+}
+
+.chart-filter-badge.d-none {
+    display: none !important;
+}
+
+.clear-chart-filter-btn {
+    border: 0;
+    outline: none;
+    border-radius: 999px;
+    padding: 4px 8px;
+    background: rgba(var(--c-red-rgb), 0.16);
+    color: #fecaca;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.clear-chart-filter-btn:hover {
+    background: rgba(var(--c-red-rgb), 0.28);
+}
+
+.table-orders {
+    margin: 0;
+    color: var(--c-fg-2);
+}
+
+.table-orders thead th {
+    background: var(--c-border);
+    border-bottom: 1px solid var(--c-border);
+    color: var(--c-fg-muted);
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 1rem;
+}
+
+.table-orders tbody tr {
+    transition: background-color 0.2s ease;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.table-orders tbody tr:hover {
+    background-color: var(--c-border-2);
+}
+
+.table-orders tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    background: transparent;
+    color: var(--c-fg-2);
+}
+
+#checklive-tab-pane .table-orders .text-end {
+    font-variant-numeric: tabular-nums;
+}
+
+.table-orders tfoot td {
+    padding: 1rem;
+    background: var(--c-border);
+    border-top: 1px solid var(--c-border-strong);
+    color: var(--c-fg-2);
+    font-weight: 700;
+}
+
+.table-orders tfoot .text-danger {
+    color: var(--c-red) !important;
+}
+
+.table-orders .text-danger {
+    color: var(--c-red) !important;
+}
+
+/* Check live tab warning banner */
+.checklive-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin: 1rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid rgba(var(--c-fg2-rgb), 0.35);
+    border-radius: 8px;
+    background: rgba(var(--c-fg2-rgb), 0.08);
+    color: var(--c-fg-2);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.checklive-note i {
+    color: var(--c-fg-2);
+    font-size: 1rem;
+    margin-top: 1px;
+}
+
+.checklive-note strong {
+    color: var(--c-fg-2);
+}
+
+.admin-order-account-panel {
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+}
+
+.admin-order-account-panel .account-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--c-border);
+    background: var(--c-card);
+}
+
+.admin-order-account-panel .account-header-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--c-fg-2);
+    font-weight: 800;
+}
+
+.admin-order-account-panel .account-header-title i {
+    color: var(--c-red);
+}
+
+.admin-order-account-panel .account-count-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgba(var(--c-red-rgb), 0.12);
+    color: var(--c-red);
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.admin-order-account-panel .copy-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 9px;
+    border: 1px solid rgba(var(--c-fg-rgb), 0.28);
+    background: rgba(var(--c-fg-rgb), 0.1);
+    color: var(--c-fg);
+    font-weight: 800;
+}
+
+.admin-order-account-panel .copy-all-btn:hover {
+    background: var(--c-fg);
+    color: var(--c-surface);
+}
+
+.admin-order-account-panel .account-table {
+    color: var(--c-fg-2);
+}
+
+.admin-order-account-panel .account-table thead th {
+    background: var(--c-border);
+    border-bottom: 1px solid var(--c-border-strong);
+    color: var(--c-fg-muted);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.95rem 1rem;
+}
+
+.admin-order-account-panel .account-table td {
+    vertical-align: middle;
+    padding: 12px;
+    background: transparent;
+    border-color: var(--c-border);
+    color: var(--c-fg-2);
+}
+
+.admin-order-account-panel .account-index {
+    width: 48px;
+    color: var(--c-fg-muted);
+    font-weight: 800;
+    text-align: center;
+}
+
+.admin-order-account-panel .account-table code {
+    display: block;
+    color: var(--c-fg-2);
+    background: transparent;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+
+.admin-order-account-panel .account-copy-col {
+    width: 56px;
+    text-align: right;
+}
+
+.admin-order-account-panel .copy-btn {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+}
+
+.admin-order-account-panel .copy-btn.copied,
+.admin-order-account-panel .copy-all-btn.copied {
+    border-color: rgba(var(--c-green-rgb), 0.3) !important;
+    background: rgba(var(--c-green-rgb), 0.12) !important;
+    color: var(--c-green) !important;
+}
+
+.empty-accounts {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--c-fg-muted);
+}
+
+.empty-accounts i {
+    display: block;
+    font-size: 2.5rem;
+    margin-bottom: 0.75rem;
+    color: var(--c-border-strong);
+}
+
+.order-code {
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 0.875rem;
+    background: var(--c-border);
+    color: var(--c-fg-2);
+    padding: 0.42rem 0.8rem;
+    border-radius: 8px;
+    font-weight: 700;
+    border: 1px solid var(--c-border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    word-break: keep-all;
+    overflow-wrap: normal;
+    line-height: 1;
+    min-width: 78px;
+    max-width: max-content;
+}
+
+.order-code-cell {
+    white-space: nowrap;
+    width: 96px;
+    min-width: 96px;
+}
+
+.order-action-cell {
+    white-space: nowrap;
+    text-align: center;
+    width: 96px;
+    min-width: 96px;
+}
+
+.order-detail-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    word-break: keep-all;
+    min-width: 78px;
+    height: 36px;
+    padding: 0 10px;
+    line-height: 1;
+}
+
+.order-detail-btn i {
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.order-detail-btn span {
+    white-space: nowrap;
+}
+
+/* ============================================================
+   SCOPED: chỉ áp dụng cho trang admin/orders
+   Mục đích: mở rộng vùng chứa, bỏ scroll ngang desktop,
+   phân bổ lại độ rộng cột bằng % và table-layout: fixed
+   ============================================================ */
+.admin-orders-page.container,
+.admin-orders-page .container {
+    max-width: none;
+    width: 100%;
+}
+
+.admin-orders-page .orders-card {
+    width: 100%;
+    max-width: none;
+}
+
+.admin-orders-page .table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.admin-orders-page .table-orders {
+    width: 100%;
+    min-width: 1180px;
+    table-layout: auto;
+    margin: 0;
+}
+
+.admin-orders-page .table-orders th,
+.admin-orders-page .table-orders td {
+    vertical-align: middle;
+}
+
+.admin-orders-page .table-orders thead th {
+    white-space: nowrap;
+}
+
+/* Chiều rộng cột dùng min-width (không dùng % + table-layout: fixed) để
+   robust cho cả bảng 9 cột (Danh sách đơn / Check live) lẫn bảng 10 cột
+   (Đặt trước). table-layout: auto tự phân bổ, min-width giữ cột không bị bóp. */
+.admin-orders-page .table-orders th:nth-child(1),
+.admin-orders-page .table-orders td:nth-child(1) {
+    min-width: 80px;
+    white-space: nowrap;
+}
+
+.admin-orders-page .table-orders th:nth-child(2),
+.admin-orders-page .table-orders td:nth-child(2) {
+    min-width: 160px;
+}
+
+/* Cột Sản phẩm: cho xuống dòng hợp lý, không bóp vỡ bố cục */
+.admin-orders-page .table-orders th:nth-child(3),
+.admin-orders-page .table-orders td:nth-child(3) {
+    min-width: 220px;
+    white-space: normal;
+    word-break: break-word;
+}
+
+.admin-orders-page .order-code-cell {
+    white-space: nowrap;
+}
+
+.admin-orders-page .order-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    word-break: keep-all;
+    overflow-wrap: normal;
+    min-width: 60px;
+    max-width: max-content;
+    line-height: 1;
+}
+
+.admin-orders-page .text-end,
+.admin-orders-page .table-orders .text-success,
+.admin-orders-page .table-orders .text-warning {
+    white-space: nowrap;
+}
+
+.admin-orders-page .table-orders .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    line-height: 1;
+}
+
+.admin-orders-page .order-date-cell {
+    white-space: nowrap;
+}
+
+.admin-orders-page .order-action-cell {
+    white-space: nowrap;
+    text-align: center;
+}
+
+.admin-orders-page .order-detail-btn,
+.admin-orders-page .table-orders .btn.btn-sm.btn-outline-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    word-break: keep-all;
+    min-width: 86px;
+    height: 36px;
+    padding: 0 10px;
+    line-height: 1;
+}
+
+.admin-orders-page .order-detail-btn i,
+.admin-orders-page .table-orders .btn.btn-sm.btn-outline-primary i {
+    flex: 0 0 auto;
+    line-height: 1;
+}
+
+.admin-orders-page .order-detail-btn span {
+    white-space: nowrap;
+}
+
+/* Cột Thao tác của bảng Đặt trước (10 cột): đủ rộng cho cả nút xem +
+   nút "Hoàn thành", không bị bóp / cắt chữ / tràn. */
+.admin-orders-page .preorder-action-cell {
+    min-width: 168px;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.admin-orders-page .preorder-action-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+
+.admin-orders-page .preorder-action-wrap form {
+    margin: 0;
+}
+
+.admin-orders-page .preorder-action-wrap .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    word-break: keep-all;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    line-height: 1;
+}
+
+/* ============================================================
+   Bảng "Đặt trước": vừa khít khung, KHÔNG trượt ngang.
+   Ghi đè min-width 1180px của .table-orders (dùng cho tab khác)
+   và các min-width cột chung. Cột dài (sản phẩm, khách) cho xuống
+   dòng; cột số/tiền/ngày/trạng thái vẫn nowrap để dễ đọc.
+   ============================================================ */
+#preorder-tab-pane .table-responsive {
+    overflow-x: hidden;
+}
+
+#preorder-tab-pane .table-orders {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+}
+
+/* Bỏ min-width cột chung trong tab này để không ép bảng rộng ra */
+#preorder-tab-pane .table-orders th,
+#preorder-tab-pane .table-orders td {
+    min-width: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+/* Cột dài -> cho xuống dòng thay vì đẩy rộng bảng */
+#preorder-tab-pane .table-orders td:nth-child(2),
+#preorder-tab-pane .table-orders td:nth-child(3) {
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+#preorder-tab-pane .table-orders td:nth-child(2) small {
+    word-break: break-all;
+}
+
+/* Phân bổ độ rộng 10 cột theo % (tổng = 100%) để vừa khít khung */
+#preorder-tab-pane .table-orders th:nth-child(1),
+#preorder-tab-pane .table-orders td:nth-child(1) { width: 11%; white-space: nowrap; }
+#preorder-tab-pane .table-orders th:nth-child(2),
+#preorder-tab-pane .table-orders td:nth-child(2) { width: 14%; }
+#preorder-tab-pane .table-orders th:nth-child(3),
+#preorder-tab-pane .table-orders td:nth-child(3) { width: 17%; }
+#preorder-tab-pane .table-orders th:nth-child(4),
+#preorder-tab-pane .table-orders td:nth-child(4),
+#preorder-tab-pane .table-orders th:nth-child(5),
+#preorder-tab-pane .table-orders td:nth-child(5),
+#preorder-tab-pane .table-orders th:nth-child(6),
+#preorder-tab-pane .table-orders td:nth-child(6) { width: 6%; }
+#preorder-tab-pane .table-orders th:nth-child(7),
+#preorder-tab-pane .table-orders td:nth-child(7) { width: 9%; }
+#preorder-tab-pane .table-orders th:nth-child(8),
+#preorder-tab-pane .table-orders td:nth-child(8) { width: 9%; }
+#preorder-tab-pane .table-orders th:nth-child(9),
+#preorder-tab-pane .table-orders td:nth-child(9) { width: 8%; }
+#preorder-tab-pane .table-orders th:nth-child(10),
+#preorder-tab-pane .table-orders td:nth-child(10) { width: 14%; }
+
+/* Mã đơn không xuống dòng, không tràn đè cột Khách hàng */
+#preorder-tab-pane .table-orders td:nth-child(1) .order-code-badge {
+    white-space: nowrap;
+}
+/* Cột Khách hàng: chỉ tên, cho xuống dòng gọn, không đè cột khác */
+#preorder-tab-pane .preorder-user-cell {
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+/* Cột thao tác: cho 2 nút xuống dòng khi hẹp, thu gọn nút, không tràn ô */
+#preorder-tab-pane .preorder-action-cell {
+    min-width: 0;
+}
+
+#preorder-tab-pane .preorder-action-wrap {
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+#preorder-tab-pane .preorder-action-wrap .btn {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 0.78rem;
+}
+
+.admin-orders-page .customer-info {
+    min-width: 0;
+}
+
+.admin-orders-page .customer-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.admin-orders-page .customer-email {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    cursor: help;
+    display: block;
+}
+
+.admin-orders-page .product-list {
+    width: 100%;
+    max-width: 100%;
+}
+
+.admin-orders-page .product-item {
+    line-height: 1.45;
+    word-break: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Padding vừa phải cho bảng orders - không quá rộng làm chật */
+.admin-orders-page .table-orders th,
+.admin-orders-page .table-orders td {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+@media (max-width: 1199.98px) {
+    .admin-orders-page .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-orders-page .table-orders {
+        table-layout: auto;
+    }
+}
+
+.customer-info .customer-name {
+    font-weight: 600;
+    color: var(--c-fg-3);
+    margin-bottom: 0.25rem;
+}
+
+.customer-info .customer-email,
+.product-item {
+    font-size: 0.8125rem;
+    color: var(--c-fg-muted);
+}
+
+.product-list {
+    font-size: 0.875rem;
+}
+
+.empty-state-orders {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--c-fg-muted);
+}
+
+.empty-state-orders i {
+    font-size: 5rem;
+    margin-bottom: 1.5rem;
+    opacity: 0.3;
+    color: var(--c-fg-2);
+}
+
+.filter-toolbar {
+    background: var(--c-border);
+    border-bottom: 1px solid var(--c-border);
+    padding: 1.35rem;
+}
+
+.filter-toolbar .filter-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--c-fg-soft);
+    margin-bottom: 0.5rem;
+}
+
+.filter-toolbar .form-control,
+.filter-toolbar .form-select,
+.per-page-selector select {
+    border-radius: 10px;
+    border: 1px solid var(--c-border-strong);
+    padding: 0.7rem 0.9rem;
+    font-size: 0.9375rem;
+    background: var(--c-card);
+    color: var(--c-fg-2);
+}
+
+.filter-toolbar .form-control:focus,
+.filter-toolbar .form-select:focus,
+.per-page-selector select:focus {
+    border-color: rgba(var(--c-fg2-rgb), 0.45);
+    box-shadow: 0 0 0 0.2rem rgba(var(--c-fg2-rgb), 0.12);
+    background: var(--c-card);
+    color: var(--c-fg-2);
+}
+
+.pagination-wrapper {
+    background: var(--c-card);
+    border-top: 1px solid var(--c-border);
+    padding: 1.25rem 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.pagination-info {
+    color: var(--c-fg-soft);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+}
+
+.pagination-info strong {
+    color: var(--c-fg-3);
+}
+
+.pagination-center {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.pagination-custom {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    gap: 0.35rem;
+}
+
+.pagination-custom .page-item {
+    display: inline-block;
+}
+
+.pagination-custom .page-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--c-border-strong);
+    border-radius: 8px;
+    color: var(--c-fg-2);
+    text-decoration: none;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    background: var(--c-border);
+}
+
+.pagination-custom .page-link:hover {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+    color: var(--c-surface);
+}
+
+.pagination-custom .page-item.active .page-link {
+    background: var(--c-fg-2);
+    border-color: var(--c-fg-2);
+    color: var(--c-surface);
+    font-weight: 700;
+}
+
+.pagination-custom .page-item.disabled .page-link {
+    background: var(--c-border);
+    border-color: var(--c-border);
+    color: #5f6b7a;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.pagination-custom .page-item.disabled .page-link:hover {
+    background: var(--c-border);
+    border-color: var(--c-border);
+    color: #5f6b7a;
+}
+
+.per-page-selector {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.per-page-selector label {
+    font-size: 0.875rem;
+    color: var(--c-fg-soft);
+    margin: 0;
+    white-space: nowrap;
+}
+
+.per-page-selector select:hover {
+    border-color: rgba(var(--c-fg2-rgb), 0.3);
+}
+
+@media (max-width: 768px) {
+    .orders-header {
+        padding: 1.35rem;
+    }
+
+    .orders-header h1 {
+        font-size: 1.5rem;
+    }
+
+    .orders-header h1 i {
+        width: 40px;
+        height: 40px;
+    }
+
+    .pagination-wrapper {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pagination-info,
+    .pagination-center,
+    .per-page-selector {
+        justify-content: center;
+    }
+
+    .pagination-custom .page-link {
+        min-width: 36px;
+        height: 36px;
+        padding: 0.375rem 0.5rem;
+        font-size: 0.875rem;
+    }
+}
+</style>
+
+<div class="container py-4 admin-orders-page">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+            <li class="breadcrumb-item active">Đơn hàng</li>
+        </ol>
+    </nav>
+
+    <div class="orders-header d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <h1>
+                <i class="bi bi-receipt-cutoff"></i>
+                Quản lý Đơn hàng
+            </h1>
+            <p>Theo dõi, lọc và quản lý toàn bộ đơn hàng trong hệ thống</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+            <a href="{{ url_for('admin.export_orders_txt', date_from=date_from, date_to=date_to) }}" class="btn btn-outline-warning fw-semibold">
+                <i class="bi bi-download"></i> Tải toàn bộ .txt
+            </a>
+            <button type="button" class="btn btn-outline-danger fw-semibold" data-bs-toggle="modal" data-bs-target="#deleteOrdersModal">
+                <i class="bi bi-trash3"></i> Xóa lịch sử đơn
+            </button>
+            <button type="button" class="btn btn-warning fw-semibold" data-bs-toggle="modal" data-bs-target="#createOrderModal">
+                <i class="bi bi-plus-lg"></i> Tạo đơn tay
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal: Xóa lịch sử đơn hàng -->
+    <div class="modal fade" id="deleteOrdersModal" tabindex="-1" aria-labelledby="deleteOrdersModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background:var(--c-card); color:var(--c-fg-2); border:1px solid var(--c-border);">
+                <form method="POST" action="{{ url_for('admin.delete_orders_history') }}" class="js-confirm-delete-orders">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header" style="border-bottom:1px solid var(--c-border);">
+                        <h5 class="modal-title" id="deleteOrdersModalLabel">
+                            <i class="bi bi-exclamation-triangle text-danger"></i> Xóa lịch sử đơn hàng
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small mb-3" style="color:var(--c-fg-muted);">Chọn khoảng ngày (giờ VN) hoặc tích chọn xóa tất cả. Xóa đơn sẽ: xóa <code>Order</code> + <code>OrderItem</code>, giải phóng <code>PrivateAccountDelivery</code>, và tách <code>AccountItem.order_item_id</code> về rỗng (kho acc giữ nguyên).</p>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small">Từ ngày</label>
+                                <input type="date" name="date_from" class="form-control" value="{{ date_from }}" style="background:var(--c-surface); color:var(--c-fg-2); border-color:var(--c-border);">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small">Đến ngày</label>
+                                <input type="date" name="date_to" class="form-control" value="{{ date_to }}" style="background:var(--c-surface); color:var(--c-fg-2); border-color:var(--c-border);">
+                            </div>
+                        </div>
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" name="delete_all" value="1" id="ordersDeleteAll" onchange="document.getElementById('ordersConfirmRow').style.display=this.checked?'block':'none'">
+                            <label class="form-check-label small text-danger fw-semibold" for="ordersDeleteAll">Xóa TẤT CẢ lịch sử đơn hàng</label>
+                        </div>
+                        <div id="ordersConfirmRow" class="mt-2" style="display:none;">
+                            <label class="form-label small">Gõ <code>XOA TAT CA</code> để xác nhận:</label>
+                            <input type="text" name="confirm_text" class="form-control" placeholder="XOA TAT CA" style="background:var(--c-surface); color:var(--c-fg-2); border-color:var(--c-border);">
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="border-top:1px solid var(--c-border);">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-danger fw-semibold">
+                            <i class="bi bi-trash3"></i> Xóa
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Tạo đơn thủ công -->
+    <div class="modal fade" id="createOrderModal" tabindex="-1" aria-labelledby="createOrderModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background:var(--c-card); color:var(--c-fg-2); border:1px solid var(--c-border);">
+                <form method="POST" action="{{ url_for('admin.create_manual_order') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header" style="border-bottom:1px solid var(--c-border);">
+                        <h5 class="modal-title" id="createOrderModalLabel">
+                            <i class="bi bi-plus-circle text-warning"></i> Tạo đơn thủ công
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Sản phẩm</label>
+                            <select id="manualProductSelect" name="product_id" class="form-select" style="background:var(--c-border); color:var(--c-fg-2); border:1px solid var(--c-border-strong);" required>
+                                <option value="" selected disabled>-- Chọn sản phẩm --</option>
+                                {% for p in manual_order_products %}
+                                <option value="{{ p.id }}" data-price="{{ p.price|int }}">
+                                    {{ p.name }} — {{ p.price|vn_currency }}đ
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Số lượng</label>
+                            <input type="number" id="manualOrderQty" name="quantity" class="form-control" style="background:var(--c-border); color:var(--c-fg-2); border:1px solid var(--c-border-strong);" min="1" value="1" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold d-block">Cách nhập giá</label>
+                            <div class="btn-group w-100" role="group" aria-label="Cách nhập giá">
+                                <input type="radio" class="btn-check" name="price_mode" id="priceModeUnit" value="unit" checked>
+                                <label class="btn btn-outline-warning" for="priceModeUnit">Giá / 1 sản phẩm</label>
+                                <input type="radio" class="btn-check" name="price_mode" id="priceModeTotal" value="total">
+                                <label class="btn btn-outline-warning" for="priceModeTotal">Tổng giá đơn</label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3" id="priceModeUnitBox">
+                            <label class="form-label fw-semibold">Giá bán / 1 sản phẩm (VND)</label>
+                            <input type="text" id="manualUnitPrice" name="selling_price" class="form-control" style="background:var(--c-border); color:var(--c-fg-2); border:1px solid var(--c-border-strong);" inputmode="numeric" placeholder="Để trống = dùng giá niêm yết">
+                            <small class="text-muted">Giá bán thực tế cho đơn này. Để trống sẽ dùng giá niêm yết của sản phẩm. Doanh thu = giá bán × số lượng.</small>
+                        </div>
+
+                        <div class="mb-3 d-none" id="priceModeTotalBox">
+                            <label class="form-label fw-semibold">Tổng giá đơn (VND)</label>
+                            <input type="text" id="manualTotalPrice" name="total_price" class="form-control" style="background:var(--c-border); color:var(--c-fg-2); border:1px solid var(--c-border-strong);" inputmode="numeric" placeholder="Ví dụ: 18.000">
+                            <small class="text-muted">Nhập tổng doanh thu của cả đơn. Giá / 1 sản phẩm sẽ tự tính = tổng ÷ số lượng. <span id="manualUnitHint" class="text-warning"></span></small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Chi phí / 1 sản phẩm (VND)</label>
+                            <input type="text" id="manualUnitCost" name="cost_price" class="form-control" style="background:var(--c-border); color:var(--c-fg-2); border:1px solid var(--c-border-strong);" inputmode="numeric" placeholder="Ví dụ: 500" value="0">
+                            <small class="text-muted">Đơn tay chỉ ghi nhận doanh thu / chi phí / lợi nhuận để thống kê, KHÔNG giao tài khoản và KHÔNG trừ kho (bạn tự gửi hàng bên ngoài). Người đặt mặc định là bạn (admin).</small>
+                        </div>
+
+                        <div class="rounded-3 p-3" style="background:var(--c-surface); border:1px solid var(--c-border);">
+                            <div class="d-flex justify-content-between gap-3 mb-2">
+                                <span class="text-muted">Tổng doanh thu</span>
+                                <strong class="text-warning" id="manualRevenuePreview">0đ</strong>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3 mb-2">
+                                <span class="text-muted">Tổng chi phí</span>
+                                <strong class="text-danger" id="manualCostPreview">0đ</strong>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3">
+                                <span class="text-muted">Tổng lợi nhuận</span>
+                                <strong class="text-success" id="manualProfitPreview">0đ</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="border-top:1px solid var(--c-border);">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-warning fw-semibold">
+                            <i class="bi bi-check-lg"></i> Tạo đơn
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        var productEl = document.getElementById('manualProductSelect');
+        var modeUnit = document.getElementById('priceModeUnit');
+        var modeTotal = document.getElementById('priceModeTotal');
+        var unitBox = document.getElementById('priceModeUnitBox');
+        var totalBox = document.getElementById('priceModeTotalBox');
+        var qtyEl = document.getElementById('manualOrderQty');
+        var unitEl = document.getElementById('manualUnitPrice');
+        var totalEl = document.getElementById('manualTotalPrice');
+        var costEl = document.getElementById('manualUnitCost');
+        var hintEl = document.getElementById('manualUnitHint');
+        var revenuePreview = document.getElementById('manualRevenuePreview');
+        var costPreview = document.getElementById('manualCostPreview');
+        var profitPreview = document.getElementById('manualProfitPreview');
+        if (!modeUnit || !modeTotal) return;
+
+        function parseNum(v) {
+            return parseFloat(String(v || '').replace(/[.,\s]/g, '')) || 0;
+        }
+        function fmt(n) {
+            return Math.round(n).toLocaleString('vi-VN');
+        }
+        function updatePreview() {
+            var qty = parseInt(qtyEl.value, 10) || 0;
+            var selectedOption = productEl.options[productEl.selectedIndex];
+            var listPrice = parseNum(selectedOption ? selectedOption.getAttribute('data-price') : 0);
+            var unitPrice = parseNum(unitEl.value) || listPrice;
+            var total = parseNum(totalEl.value);
+            var unitCost = parseNum(costEl.value);
+            var revenue = modeTotal.checked ? total : unitPrice * qty;
+            var totalCost = unitCost * qty;
+            var profit = revenue - totalCost;
+
+            if (modeTotal.checked && qty > 0 && total > 0) {
+                hintEl.textContent = '≈ ' + fmt(total / qty) + 'đ / sản phẩm';
+            } else {
+                hintEl.textContent = '';
+            }
+
+            revenuePreview.textContent = fmt(revenue) + 'đ';
+            costPreview.textContent = fmt(totalCost) + 'đ';
+            profitPreview.textContent = fmt(profit) + 'đ';
+            profitPreview.classList.toggle('text-success', profit >= 0);
+            profitPreview.classList.toggle('text-danger', profit < 0);
+        }
+        function syncMode() {
+            var total = modeTotal.checked;
+            unitBox.classList.toggle('d-none', total);
+            totalBox.classList.toggle('d-none', !total);
+            updatePreview();
+        }
+        modeUnit.addEventListener('change', syncMode);
+        modeTotal.addEventListener('change', syncMode);
+        productEl.addEventListener('change', updatePreview);
+        [qtyEl, unitEl, totalEl, costEl].forEach(function (el) {
+            if (el) { el.addEventListener('input', updatePreview); }
+        });
+        syncMode();
+    })();
+    </script>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-orders primary">
+                <div class="stat-icon">
+                    <i class="bi bi-bag-check"></i>
+                </div>
+                <div class="stat-label">Tổng đơn hàng</div>
+                <div class="stat-value" id="summaryOrders">{{ total_orders }}</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card-orders success">
+                <div class="stat-icon">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+                <div class="stat-label">Đơn thành công</div>
+                <div class="stat-value">{{ completed_orders }}</div>
+            </div>
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <div class="stat-card-orders warning">
+                <div class="stat-icon">
+                    <i class="bi bi-cash-stack"></i>
+                </div>
+                <div class="stat-label">Tổng doanh thu</div>
+                <div class="stat-value" id="summaryRevenue">{{ total_revenue|vn_currency }}đ</div>
+            </div>
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <div class="stat-card-orders">
+                <div class="stat-icon" style="background: rgba(var(--c-fg2-rgb),0.12); border: 1px solid rgba(var(--c-fg2-rgb),0.2); color: var(--c-fg-2);">
+                    <i class="bi bi-wallet2"></i>
+                </div>
+                <div class="stat-label" title="Chỉ tính các đơn có snapshot chi phí tại thời điểm bán">Tổng chi phí</div>
+                <div class="stat-value" id="summaryCost">{{ total_cost|vn_currency }}đ</div>
+                <small class="text-muted" style="font-size: 0.7rem;">Theo chi phí khi bán</small>
+            </div>
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <div class="stat-card-orders">
+                <div class="stat-icon" style="background: rgba(var(--c-fg2-rgb),0.12); border: 1px solid rgba(var(--c-fg2-rgb),0.2); color: var(--c-fg-2);">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+                <div class="stat-label" title="Chỉ tính các đơn có snapshot chi phí tại thời điểm bán">Tổng lợi nhuận</div>
+                <div class="stat-value {% if total_profit < 0 %}text-danger{% endif %}" id="summaryProfit">{{ total_profit|vn_currency }}đ</div>
+                <small class="text-muted" style="font-size: 0.7rem;">Không tính đơn cũ thiếu chi phí</small>
+            </div>
+        </div>
+    </div>
+
+    {% if daily_revenue_stats %}
+    <div class="orders-card mb-4">
+        <div class="card-header chart-card-header">
+            <div class="chart-header-row">
+                <h5>
+                    <i class="bi bi-graph-up"></i>
+                    Biểu đồ doanh thu {{ chart_range_label }}
+                </h5>
+                <div class="chart-range-control">
+                    <label for="chartRangeSelect">Khoảng</label>
+                    <select id="chartRangeSelect" class="chart-range-select" aria-label="Chọn khoảng biểu đồ doanh thu">
+                        {% for option in chart_range_options %}
+                        <option value="{{ option.value }}" {% if option.value == chart_range %}selected{% endif %}>{{ option.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div id="chartFilterBadge" class="chart-filter-badge d-none">
+                <span>Đang lọc: <strong id="chartFilterDate"></strong></span>
+                <button type="button" id="clearChartFilterBtn" class="clear-chart-filter-btn">Xóa lọc</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="revenue-chart-wrapper">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="orders-card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <ul class="nav nav-tabs card-header-tabs mb-0" id="ordersTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="orders-tab-btn" data-bs-toggle="tab" data-bs-target="#orders-tab-pane" type="button" role="tab" aria-controls="orders-tab-pane" aria-selected="true">
+                        <i class="bi bi-list-ul"></i> Danh sách đơn hàng
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="checklive-tab-btn" data-bs-toggle="tab" data-bs-target="#checklive-tab-pane" type="button" role="tab" aria-controls="checklive-tab-pane" aria-selected="false" tabindex="-1">
+                        <i class="bi bi-shield-check"></i> Check live
+                        {% if dead_rows %}<span class="badge ms-1">{{ dead_rows|length }}</span>{% endif %}
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="preorder-tab-btn" data-bs-toggle="tab" data-bs-target="#preorder-tab-pane" type="button" role="tab" aria-controls="preorder-tab-pane" aria-selected="false" tabindex="-1">
+                        <i class="bi bi-clock-history"></i> Đặt trước
+                        {% if preorder_waiting_count %}<span class="badge ms-1">{{ preorder_waiting_count }}</span>{% endif %}
+                    </button>
+                </li>
+            </ul>
+            <button type="button" id="ordersReloadBtn" class="btn btn-sm btn-outline-warning d-inline-flex align-items-center gap-1" title="Làm mới dữ liệu">
+                <i class="bi bi-arrow-clockwise"></i> Làm mới
+            </button>
+        </div>
+
+        <div class="tab-content" id="ordersTabContent">
+        <div class="tab-pane fade show active" id="orders-tab-pane" role="tabpanel" tabindex="0">
+
+        <!-- Filter Toolbar -->
+        <div class="filter-toolbar">
+            <form method="GET" action="{{ url_for('admin.orders') }}" class="row g-3 align-items-end">
+                <div class="col-lg-2 col-md-6">
+                    <label class="filter-label">
+                        <i class="bi bi-upc-scan"></i> Mã đơn
+                    </label>
+                    <input type="text" name="order_code" class="form-control" value="{{ order_code_query }}" placeholder="Ví dụ: ORD-123 hoặc 123">
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <label class="filter-label">
+                        <i class="bi bi-person"></i> User
+                    </label>
+                    <input type="text" name="user" class="form-control" value="{{ user_query }}" placeholder="Username, email hoặc ID">
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <label class="filter-label">
+                        <i class="bi bi-calendar-range"></i> Từ ngày
+                    </label>
+                    <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <label class="filter-label">
+                        <i class="bi bi-calendar-check"></i> Đến ngày
+                    </label>
+                    <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+                </div>
+                <div class="col-lg-4 col-md-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-fill">
+                        <i class="bi bi-funnel-fill"></i> Lọc
+                    </button>
+                    <a href="{{ url_for('admin.orders') }}" class="btn btn-outline-secondary flex-fill">
+                        <i class="bi bi-arrow-clockwise"></i> Đặt lại
+                    </a>
+                </div>
+                <input type="hidden" name="per_page" value="{{ per_page }}">
+                <input type="hidden" name="chart_range" value="{{ chart_range }}">
+            </form>
+
+            {% if single_day_filter_active %}
+            <form method="POST" action="{{ url_for('admin.bulk_update_cost_by_day') }}" class="row g-3 align-items-end mt-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="date_from" value="{{ date_from }}">
+                <input type="hidden" name="date_to" value="{{ date_to }}">
+                <input type="hidden" name="order_code" value="{{ order_code_query }}">
+                <input type="hidden" name="user" value="{{ user_query }}">
+                <input type="hidden" name="per_page" value="{{ per_page }}">
+                <input type="hidden" name="chart_range" value="{{ chart_range }}">
+                <div class="col-lg-5 col-md-6">
+                    <label class="filter-label">
+                        <i class="bi bi-box-seam"></i> Loại tài khoản cần sửa cost
+                    </label>
+                    <select name="product_id" class="form-select" required>
+                        <option value="">Chọn loại tài khoản</option>
+                        {% for product in manual_order_products %}
+                        <option value="{{ product.id }}">{{ product.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="filter-label">
+                        <i class="bi bi-cash-stack"></i> Chi phí mới / 1 acc
+                    </label>
+                    <input type="number" name="cost_price" class="form-control" min="0" step="1" placeholder="Ví dụ: 500" required>
+                </div>
+                <div class="col-lg-4 col-md-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-warning flex-fill js-confirm-click" data-confirm="Áp dụng chi phí mới cho toàn bộ đơn bán và acc die của loại này trong đúng ngày đang lọc?">
+                        <i class="bi bi-pencil-square"></i> Sửa cost cả ngày
+                    </button>
+                </div>
+                <div class="col-12">
+                    <div class="small text-warning-emphasis" style="opacity: 0.9;">
+                        Áp dụng khi đang lọc đúng 1 ngày. Hệ thống sẽ ghi đè cost của đơn bán và acc die thuộc loại đã chọn trong ngày này.
+                    </div>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+
+        <!-- Backfill modal đã được gỡ bỏ: chi phí lịch sử phải được nhập thủ công qua "Sửa chi phí" trong từng đơn, không tự lấy Product.cost_price hiện tại để gán ngược cho đơn cũ -->
+
+        <div class="card-body p-0">
+            {% if orders.items %}
+            <div class="table-responsive">
+                <table class="table table-orders table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Sản phẩm</th>
+                            <th class="text-end">Tổng tiền</th>
+                            <th class="text-end">Chi phí</th>
+                            <th class="text-end">Lợi nhuận</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày đặt</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in order_rows %}
+                        <tr>
+                            <td class="order-code-cell"><span class="order-code" title="{{ row.order.order_code }}" data-full-code="{{ row.order.order_code }}">{{ row.order.order_code.replace('ORD-', '') }}</span></td>
+                            <td>
+                                <div class="customer-info">
+                                    <div class="customer-name">{{ row.order.user.username }}</div>
+                                    <div class="customer-email" title="{{ row.order.user.email or '' }}" data-full-email="{{ row.order.user.email or '' }}">{{ (row.order.user.email or '').split('@')[0] }}</div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="product-list">
+                                    {% for item in row.order.items[:2] %}
+                                    <div class="product-item">{{ item.product_name }} x{{ item.quantity }}</div>
+                                    {% endfor %}
+                                    {% if row.order.items|length > 2 %}
+                                    <div class="product-item text-muted">+{{ row.order.items|length - 2 }} sản phẩm khác</div>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="text-end fw-bold text-success">{{ row.revenue|vn_currency }}đ</td>
+                            <td class="text-end {% if row.has_cost_snapshot %}text-warning{% endif %}">
+                                {% if row.has_cost_snapshot and row.cost is not none %}
+                                    {{ row.cost|vn_currency }}đ
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end {% if row.profit is not none %}{% if row.profit < 0 %}text-danger{% else %}text-success{% endif %}{% endif %}">
+                                {% if row.has_cost_snapshot and row.profit is not none %}
+                                    {{ row.profit|vn_currency }}đ
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row.is_success %}
+                                <span class="badge bg-success">Thành công</span>
+                                {% elif row.order.status == 'cancelled' %}
+                                <span class="badge bg-danger">Đã hủy</span>
+                                {% elif row.order.status == 'confirmed' %}
+                                <span class="badge bg-info">Đã xác nhận</span>
+                                {% elif row.order.status == 'shipped' %}
+                                <span class="badge bg-primary">Đang giao</span>
+                                {% elif row.order.status == 'delivered' %}
+                                <span class="badge bg-success">Đã giao</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Đang xử lý</span>
+                                {% endif %}
+                                {% if row.needs_backfill %}
+                                <div style="margin-top: 0.35rem;">
+                                    <a href="{{ url_for('admin.order_detail', order_id=row.order.id) }}"
+                                       class="badge bg-warning text-dark text-decoration-none"
+                                       title="Đơn có {{ row.items_missing_cost }} sản phẩm chưa có chi phí. Click để backfill.">
+                                        <i class="bi bi-exclamation-triangle-fill"></i> Cần backfill ({{ row.items_missing_cost }})
+                                    </a>
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td class="order-date-cell">{{ row.order.created_at|vn_datetime_min }}</td>
+                            <td class="order-action-cell">
+                                <a href="{{ url_for('admin.order_detail', order_id=row.order.id) }}"
+                                   class="btn btn-sm btn-outline-primary order-detail-btn">
+                                    <i class="bi bi-eye"></i>
+                                    <span>Chi tiết</span>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if orders.pages > 1 %}
+            <div class="pagination-wrapper">
+                <div class="pagination-info">
+                    <i class="bi bi-list-ul"></i>
+                    <span>
+                        Tổng <strong>{{ orders.total }}</strong> đơn hàng
+                    </span>
+                </div>
+
+                <div class="pagination-actions">
+                    <div class="page-size-control">
+                        <button type="button" class="page-size-toggle" aria-expanded="false">
+                            <i class="bi bi-sliders"></i>
+                            <span>{{ per_page }}</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                        <div class="page-size-menu" hidden>
+                            <a href="{{ url_for('admin.orders', page=1, per_page=25, order_code=order_code_query, user=user_query, date_from=date_from, date_to=date_to, chart_range=chart_range) }}" class="page-size-option{% if per_page == 25 %} active{% endif %}">25 / trang</a>
+                            <a href="{{ url_for('admin.orders', page=1, per_page=50, order_code=order_code_query, user=user_query, date_from=date_from, date_to=date_to, chart_range=chart_range) }}" class="page-size-option{% if per_page == 50 %} active{% endif %}">50 / trang</a>
+                            <a href="{{ url_for('admin.orders', page=1, per_page=100, order_code=order_code_query, user=user_query, date_from=date_from, date_to=date_to, chart_range=chart_range) }}" class="page-size-option{% if per_page == 100 %} active{% endif %}">100 / trang</a>
+                            <a href="{{ url_for('admin.orders', page=1, per_page=200, order_code=order_code_query, user=user_query, date_from=date_from, date_to=date_to, chart_range=chart_range) }}" class="page-size-option{% if per_page == 200 %} active{% endif %}">200 / trang</a>
+                        </div>
+                    </div>
+
+                    <ul class="pagination-custom">
+                        <li class="page-item{% if not orders.has_prev %} disabled{% endif %}">
+                            {% if orders.has_prev %}
+                            <a class="page-link" href="{{ url_for('admin.orders', page=orders.prev_num, per_page=per_page, order_code=order_code_query, user=user_query, date_from=date_from, date_to=date_to, chart_range=chart_range) }}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                            {% else %}
+                            <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                            {% endif %}
+                        </li>
+                        {% set start_page = [1, orders.page - 2]|max %}
+                        {% set end_page = [orders.pages, orders.page + 2]|min %}
+                        {% if start_page > 1 %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.orders', page=1, per_page=per_page, order_code=order_code_query, user=user_query, date_from=date_from, date_to=date_to, chart_range=chart_range) }}">1</a>
+                        </li>
+                        {% if start_page > 2 %}
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                        {% endif %}
+                        {% endif %}
+                        {% for p in range(start_page, end_page + 1) %}
+                        <li class="page-item{% if orders.page == p %} active{% endif %}">
+                            <a class="page-link" href="{{ url_for('admin.orders', page=p, per_page=per_page, order_code=order_code_query, user=user_query, date_from=date_from, date_to=date_to, chart_range=chart_range) }}">{{ p }}</a>
+                        </li>
+                        {% endfor %}
+                        {% if end_page < orders.pages %}
+                        {% if end_page < orders.pages - 1 %}
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                        {% endif %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.orders', page=orders.pages, per_page=per_page, order_code=order_code_query, user=user_query, date_from=date_from, date_to=date_to, chart_range=chart_range) }}">{{ orders.pages }}</a>
+                        </li>
+                        {% endif %}
+                        <li class="page-item{% if not orders.has_next %} disabled{% endif %}">
+                            {% if orders.has_next %}
+                            <a class="page-link" href="{{ url_for('admin.orders', page=orders.next_num, per_page=per_page, order_code=order_code_query, user=user_query, date_from=date_from, date_to=date_to, chart_range=chart_range) }}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                            {% else %}
+                            <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                            {% endif %}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="empty-state-orders">
+                <i class="bi bi-inbox"></i>
+                <p class="h5">Chưa có đơn hàng nào</p>
+                <p class="text-muted">Các đơn hàng sẽ xuất hiện ở đây khi khách hàng đặt mua</p>
+            </div>
+            {% endif %}
+        </div>
+        </div><!-- /orders-tab-pane -->
+
+        <div class="tab-pane fade" id="checklive-tab-pane" role="tabpanel" tabindex="0">
+            <div class="card-body p-0">
+                {% if dead_rows %}
+                <div class="checklive-note">
+                    <i class="bi bi-info-circle"></i>
+                    <span>Danh sách tài khoản <strong>die</strong> đã được đưa vào thùng rác khi check live (auto khi bán hoặc khi bấm check). Doanh thu = 0, lợi nhuận = 0, chi phí được cộng vào tổng.</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-orders table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Ngày</th>
+                                <th>Sản phẩm</th>
+                                <th class="text-end">Số lượng die</th>
+                                <th class="text-end">Chi phí</th>
+                                <th class="text-end">Doanh thu</th>
+                                <th class="text-end">Lợi nhuận</th>
+                                <th class="text-center">Chi tiết</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in dead_rows %}
+                            <tr>
+                                <td>{{ d.vn_date }}</td>
+                                <td>{{ d.product_name or '—' }}</td>
+                                <td class="text-end">{{ d.qty }}</td>
+                                <td class="text-end text-danger">{{ '{:,.0f}'.format(d.cost).replace(',', '.') }}đ</td>
+                                <td class="text-end text-muted">0đ</td>
+                                <td class="text-end text-muted">0đ</td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary order-detail-btn" data-bs-toggle="modal" data-bs-target="#deadAccountsModal{{ loop.index }}">
+                                        <i class="bi bi-eye"></i>
+                                        <span>Chi tiết</span>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <td colspan="3" class="text-end">Tổng chi phí die</td>
+                                <td class="text-end text-danger">{{ '{:,.0f}'.format(total_dead_cost).replace(',', '.') }}đ</td>
+                                <td class="text-end text-muted">0đ</td>
+                                <td class="text-end text-muted">0đ</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                {% for d in dead_rows %}
+                <div class="modal fade" id="deadAccountsModal{{ loop.index }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                        <div class="modal-content" style="background:var(--c-card); color:var(--c-fg-2); border:1px solid var(--c-border);">
+                            <div class="modal-header" style="border-bottom:1px solid var(--c-border);">
+                                <div>
+                                    <h5 class="modal-title fw-bold">
+                                        <i class="bi bi-shield-x text-danger"></i>
+                                        Tài khoản die - {{ d.vn_date }}
+                                    </h5>
+                                    <div class="text-muted small mt-1">{{ d.product_name or '—' }} • {{ d.qty }} tài khoản • Chi phí {{ '{:,.0f}'.format(d.cost).replace(',', '.') }}đ</div>
+                                </div>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body p-0">
+                                <div class="admin-order-account-panel m-3">
+                                    <div class="account-list-header">
+                                        <div class="account-header-title">
+                                            <i class="bi bi-list-ul"></i>
+                                            Danh sách tài khoản die
+                                            <span class="account-count-chip">{{ d.accounts|length }}</span>
+                                        </div>
+                                        <button type="button" class="btn btn-sm copy-all-btn" data-copy-target="deadAccountsText{{ loop.index }}">
+                                            <i class="bi bi-clipboard"></i> Copy tất cả
+                                        </button>
+                                    </div>
+                                    {% if d.accounts %}
+                                    <textarea id="deadAccountsText{{ loop.index }}" class="d-none">{% for acc in d.accounts %}{{ acc.account_data }}{% if not loop.last %}
+{% endif %}{% endfor %}</textarea>
+                                    <div class="table-responsive">
+                                        <table class="table account-table mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width:58px;" class="text-center">#</th>
+                                                    <th>Tài khoản</th>
+                                                    <th class="text-end" style="width:110px;">Chi phí</th>
+                                                    <th style="width:160px;">Thời gian die</th>
+                                                    <th style="width:160px;">Check live</th>
+                                                    <th style="width:58px;" class="text-end"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for acc in d.accounts %}
+                                                <tr>
+                                                    <td class="account-index">{{ loop.index }}</td>
+                                                    <td><code id="deadAccount{{ d.product_id }}_{{ acc.id }}">{{ acc.account_data }}</code></td>
+                                                    <td class="text-end text-danger">{{ '{:,.0f}'.format(acc.cost_price).replace(',', '.') }}đ</td>
+                                                    <td class="text-muted small">{{ acc.deleted_at }}</td>
+                                                    <td class="text-muted small">{{ acc.live_checked_at }}</td>
+                                                    <td class="account-copy-col">
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary copy-btn" data-copy-target="deadAccount{{ d.product_id }}_{{ acc.id }}" title="Copy">
+                                                            <i class="bi bi-clipboard"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    {% else %}
+                                    <div class="empty-accounts">
+                                        <i class="bi bi-inbox"></i>
+                                        Không có tài khoản die trong nhóm này
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state-orders">
+                    <i class="bi bi-shield-check"></i>
+                    <p class="h5">Chưa có tài khoản die</p>
+                    <p class="text-muted">Các tài khoản die khi check live sẽ xuất hiện ở đây</p>
+                </div>
+                {% endif %}
+            </div>
+        </div><!-- /checklive-tab-pane -->
+
+        <div class="tab-pane fade" id="preorder-tab-pane" role="tabpanel" tabindex="0">
+            <div class="row g-3 mb-3 px-3 pt-3">
+                <div class="col-6 col-xl-2">
+                    <div class="stat-card-orders primary">
+                        <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+                        <div class="stat-label">Tổng đơn đặt trước</div>
+                        <div class="stat-value">{{ preorder_count }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-2">
+                    <div class="stat-card-orders warning">
+                        <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                        <div class="stat-label">Đang chờ giao</div>
+                        <div class="stat-value">{{ preorder_waiting_count }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-2">
+                    <div class="stat-card-orders">
+                        <div class="stat-icon" style="background: rgba(var(--c-fg2-rgb),0.12); border: 1px solid rgba(var(--c-fg2-rgb),0.2); color: var(--c-fg-2);"><i class="bi bi-box-seam"></i></div>
+                        <div class="stat-label">Tổng acc đã đặt</div>
+                        <div class="stat-value">{{ preorder_total_qty }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-2">
+                    <div class="stat-card-orders success">
+                        <div class="stat-icon"><i class="bi bi-check2-all"></i></div>
+                        <div class="stat-label">Tổng acc đã giao</div>
+                        <div class="stat-value">{{ preorder_delivered_qty }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-2">
+                    <div class="stat-card-orders">
+                        <div class="stat-icon" style="background: rgba(13,202,240,0.12); border: 1px solid rgba(13,202,240,0.22); color: #0dcaf0;"><i class="bi bi-speedometer2"></i></div>
+                        <div class="stat-label">Trung bình / phút</div>
+                        <div class="stat-value">{{ '%.2f'|format(preorder_avg_per_minute) }}</div>
+                        <small class="text-muted">acc/phút</small>
+                    </div>
+                </div>
+                <div class="col-6 col-xl-2">
+                    <div class="stat-card-orders">
+                        <div class="stat-icon" style="background: rgba(111,66,193,0.14); border: 1px solid rgba(111,66,193,0.24); color: #b18cff;"><i class="bi bi-alarm"></i></div>
+                        <div class="stat-label">Dự kiến hoàn thành</div>
+                        <div class="stat-value" style="font-size: 1.15rem;">{{ preorder_eta_text }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive px-3 pb-3">
+                {% if preorder_rows %}
+                <table class="table table-orders align-middle">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Sản phẩm</th>
+                            <th class="text-center">Đã đặt</th>
+                            <th class="text-center">Đã giao</th>
+                            <th class="text-center">Còn thiếu</th>
+                            <th class="text-end">Số tiền</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th>Ngày đặt</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in preorder_rows %}
+                        <tr>
+                            <td><span class="order-code-badge">{{ row.order.order_code }}</span></td>
+                            <td class="preorder-user-cell">{{ row.order.user.username }}</td>
+                            <td>{{ row.product_name }}</td>
+                            <td class="text-center">{{ row.total_qty }}</td>
+                            <td class="text-center text-success fw-semibold">{{ row.delivered_qty }}</td>
+                            <td class="text-center {% if row.remaining_qty > 0 %}text-warning fw-semibold{% endif %}">{{ row.remaining_qty }}</td>
+                            <td class="text-end">{{ row.amount|vn_currency }}đ</td>
+                            <td class="text-center">
+                                {% if row.status == 'fulfilled' %}
+                                <span class="badge bg-success">Đã giao đủ</span>
+                                {% elif row.status == 'refunded' %}
+                                <span class="badge bg-secondary">Đã hoàn tiền</span>
+                                {% else %}
+                                <span class="badge" style="background:var(--c-fg-2); color:var(--c-card);">Đang chờ</span>
+                                {% endif %}
+                            </td>
+                            <td class="preorder-date-cell">
+                                <div>{{ row.order.created_at|vn_date }}</div>
+                                <small class="text-muted">{{ (row.order.created_at|vn_datetime_min).split(' ')[1] }}</small>
+                            </td>
+                            <td class="preorder-action-cell">
+                                <div class="preorder-action-wrap">
+                                    <a href="{{ url_for('admin.order_detail', order_id=row.order.id) }}" class="btn btn-sm btn-outline-primary" title="Xem chi tiết">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if row.status == 'waiting' %}
+                                    <form method="POST" action="{{ url_for('admin.preorder_complete', order_id=row.order.id) }}"
+                                          class="js-confirm-form"
+                                          data-confirm="Hoàn thành đơn {{ row.order.order_code }}? Sẽ giao nốt từ kho nếu còn hàng, phần thiếu sẽ hoàn tiền cho khách.">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check-lg"></i> Hoàn thành
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state-orders">
+                    <i class="bi bi-clock-history"></i>
+                    <p class="h5">Chưa có đơn đặt trước</p>
+                    <p class="text-muted">Các đơn khách đặt trước khi hết hàng sẽ xuất hiện ở đây</p>
+                </div>
+                {% endif %}
+            </div>
+        </div><!-- /preorder-tab-pane -->
+        </div><!-- /tab-content -->
+    </div>
+</div>
+
+<script>
+document.addEventListener('submit', function(event) {
+    const delForm = event.target.closest('form.js-confirm-delete-orders');
+    if (delForm) {
+        const delAll = delForm.querySelector('[name=delete_all]');
+        const msg = (delAll && delAll.checked)
+            ? 'XÁC NHẬN XÓA TOÀN BỘ LỊCH SỬ ĐƠN HÀNG? Hành động này sẽ tách đơn khỏi kho acc và không thể hoàn tác!'
+            : 'Xác nhận xóa lịch sử đơn trong khoảng ngày đã chọn? Các acc đã giao KHÔNG bị xóa, chỉ tách khỏi đơn.';
+        if (!window.confirm(msg)) {
+            event.preventDefault();
+        }
+        return;
+    }
+    const form = event.target.closest('form.js-confirm-form');
+    if (!form) return;
+    const msg = form.getAttribute('data-confirm') || 'Xác nhận thao tác?';
+    if (!window.confirm(msg)) {
+        event.preventDefault();
+    }
+});
+
+document.addEventListener('click', function(event) {
+    const confirmBtn = event.target.closest('.js-confirm-click');
+    if (confirmBtn) {
+        const msg = confirmBtn.getAttribute('data-confirm') || 'Xác nhận thao tác?';
+        if (!window.confirm(msg)) {
+            event.preventDefault();
+        }
+        return;
+    }
+    const btn = event.target.closest('[data-copy-target]');
+    if (!btn) return;
+
+    const target = document.getElementById(btn.dataset.copyTarget);
+    if (!target) return;
+
+    const text = target.value !== undefined ? target.value : target.textContent;
+    const markCopied = function() {
+        const oldHtml = btn.innerHTML;
+        btn.classList.add('copied');
+        btn.innerHTML = '<i class="bi bi-check-lg"></i>' + (btn.classList.contains('copy-all-btn') ? ' Đã copy' : '');
+        setTimeout(function() {
+            btn.classList.remove('copied');
+            btn.innerHTML = oldHtml;
+        }, 1200);
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(markCopied);
+        return;
+    }
+
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    textarea.remove();
+    markCopied();
+});
+
+const ordersReloadBtn = document.getElementById('ordersReloadBtn');
+if (ordersReloadBtn) {
+    ordersReloadBtn.addEventListener('click', function() {
+        const activeTab = document.querySelector('#ordersTab .nav-link.active');
+        const targetSel = activeTab ? activeTab.dataset.bsTarget : '#orders-tab-pane';
+        const targetPane = document.querySelector(targetSel);
+        if (!targetPane) { window.location.reload(); return; }
+
+        const icon = ordersReloadBtn.querySelector('i');
+        ordersReloadBtn.disabled = true;
+        if (icon) icon.classList.add('spin-refresh');
+
+        fetch(window.location.href, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        })
+        .then(function(resp) {
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            return resp.text();
+        })
+        .then(function(html) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const freshPane = doc.querySelector(targetSel);
+            if (freshPane) {
+                targetPane.innerHTML = freshPane.innerHTML;
+            } else {
+                window.location.reload();
+            }
+        })
+        .catch(function() {
+            window.location.reload();
+        })
+        .finally(function() {
+            ordersReloadBtn.disabled = false;
+            if (icon) icon.classList.remove('spin-refresh');
+        });
+    });
+}
+</script>
+<style>
+@keyframes spin-refresh-kf { to { transform: rotate(360deg); } }
+.spin-refresh { display: inline-block; animation: spin-refresh-kf 0.7s linear infinite; }
+</style>
+
+{% if daily_revenue_stats %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+    function formatVND(value) {
+        value = Number(value || 0);
+        return new Intl.NumberFormat('vi-VN').format(value) + 'đ';
+    }
+
+    function formatShortVND(value) {
+        value = Number(value || 0);
+        if (value >= 1000000) {
+            return (value / 1000000).toFixed(value % 1000000 === 0 ? 0 : 1).replace(/\.0$/, '') + 'Tr';
+        }
+        if (value >= 1000) {
+            return (value / 1000).toFixed(value % 1000 === 0 ? 0 : 1).replace(/\.0$/, '') + 'N';
+        }
+        return new Intl.NumberFormat('vi-VN').format(value);
+    }
+
+    const statList = [{% for stat in daily_revenue_stats %}{
+        date: '{{ stat.date }}',
+        label: '{{ stat.label }}',
+        filterDate: '{{ stat.filter_date }}',
+        orderCount: {{ stat.order_count or 0 }},
+        amount: {{ stat.total_amount or 0 }},
+        cost: {{ stat.total_cost or 0 }}
+    },{% endfor %}];
+    const chartRange = {{ chart_range|tojson }};
+    const isHourlyChart = chartRange === '24h';
+    const chartRangeSelect = document.getElementById('chartRangeSelect');
+
+    chartRangeSelect?.addEventListener('change', function() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('chart_range', this.value);
+        // Chọn khoảng thời gian -> bỏ filter theo ngày để dropdown có hiệu lực.
+        url.searchParams.delete('date_from');
+        url.searchParams.delete('date_to');
+        url.searchParams.delete('chart_date');
+        url.searchParams.set('page', '1');
+        window.location.href = url.toString();
+    });
+
+    const revenueLabels = statList.map(s => String(s.label || s.date));
+    const revenueData = statList.map(s => Number(s.amount || 0));
+    const costData = statList.map(s => Number(s.cost || 0));
+    const profitData = revenueData.map((revenue, index) => Number(revenue) - Number(costData[index] || 0));
+    const orderCountData = statList.map(s => Number(s.orderCount || 0));
+    const filterDateData = statList.map(s => String(s.filterDate || ''));
+    const fullChartData = {
+        labels: [...revenueLabels],
+        filterDates: [...filterDateData],
+        revenue: [...revenueData],
+        cost: [...costData],
+        profit: [...profitData],
+        orderCount: [...orderCountData]
+    };
+
+    let selectedChartDate = {{ (date_from if date_from and date_to and date_from == date_to else none)|tojson }};
+
+    const badge = document.getElementById('chartFilterBadge');
+    const badgeDate = document.getElementById('chartFilterDate');
+    const clearChartFilterBtn = document.getElementById('clearChartFilterBtn');
+
+    function updateFilterBadge(date) {
+        if (!badge || !badgeDate) return;
+
+        if (date) {
+            badgeDate.textContent = date;
+            badge.classList.remove('d-none');
+            return;
+        }
+
+        badgeDate.textContent = '';
+        badge.classList.add('d-none');
+    }
+
+    function applyDashboardDateFilter(date) {
+        const targetDate = String(date || '').trim();
+        if (!targetDate) return;
+
+        selectedChartDate = targetDate;
+        updateFilterBadge(targetDate);
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('date_from', targetDate);
+        url.searchParams.set('date_to', targetDate);
+        url.searchParams.set('chart_date', targetDate);
+        url.searchParams.set('page', '1');
+        window.location.href = url.toString();
+    }
+
+    function clearDashboardDateFilter() {
+        selectedChartDate = null;
+        updateFilterBadge(null);
+
+        const url = new URL(window.location.href);
+        url.searchParams.delete('date_from');
+        url.searchParams.delete('date_to');
+        url.searchParams.delete('chart_date');
+        url.searchParams.set('page', '1');
+        window.location.href = url.toString();
+    }
+
+    updateFilterBadge(selectedChartDate);
+    clearChartFilterBtn?.addEventListener('click', clearDashboardDateFilter);
+
+    const profitPercentPlugin = {
+        id: 'profitPercentPlugin',
+        afterDatasetsDraw(chart) {
+            const { ctx } = chart;
+            const profitDatasetIndex = chart.data.datasets.findIndex(ds => ds.label === 'Lợi nhuận');
+            if (profitDatasetIndex === -1) return;
+
+            const meta = chart.getDatasetMeta(profitDatasetIndex);
+            if (!meta || !meta.data) return;
+
+            const isNarrow = window.innerWidth < 576;
+            ctx.save();
+            ctx.font = (isNarrow ? '600 9px ' : '600 11px ') + 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            ctx.fillStyle = '#d1d5db';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+
+            // Ngăn % chồng nhau: chỉ vẽ nếu cách nhãn vẽ trước đó đủ xa (giãn hơn trên màn hẹp).
+            const minGap = isNarrow ? 48 : 34;
+            let lastDrawnX = -Infinity;
+
+            meta.data.forEach((bar, index) => {
+                const revenue = Number(fullChartData.revenue[index] || 0);
+                const profit = Number(fullChartData.profit[index] || 0);
+                if (revenue <= 0) return;
+                if (bar.x - lastDrawnX < minGap) return;
+
+                const percent = (profit / revenue) * 100;
+                ctx.fillText(percent.toFixed(1) + '%', bar.x, bar.y - 6);
+                lastDrawnX = bar.x;
+            });
+            ctx.restore();
+        }
+    };
+
+    const canvas = document.getElementById('revenueChart');
+    if (!canvas) return;
+
+    // Xác định index của "ô ngày" hoàn toàn dựa trên tọa độ X của con trỏ trong chart area.
+    // Không dùng element/bar của Chart.js -> ngày không có cột vẫn click được.
+    function getDateIndexFromChartArea(chart, event) {
+        const chartArea = chart.chartArea;
+        const xScale = chart.scales.x;
+        if (!chartArea || !xScale) return null;
+
+        // Tọa độ tương đối với canvas, chính xác cả khi CSS scale / devicePixelRatio cao.
+        const pos = (Chart.helpers && typeof Chart.helpers.getRelativePosition === 'function')
+            ? Chart.helpers.getRelativePosition(event.native || event, chart)
+            : { x: event.x, y: event.y };
+        const x = pos.x;
+        const y = pos.y;
+
+        // Chỉ xử lý khi nằm trong toàn bộ vùng vẽ.
+        if (x < chartArea.left || x > chartArea.right || y < chartArea.top || y > chartArea.bottom) {
+            return null;
+        }
+
+        const labels = chart.data.labels || [];
+        const count = labels.length;
+        if (count === 0) return null;
+
+        // Tâm pixel của từng ô ngày theo scale hiện tại (tự tính lại khi resize/đổi khoảng).
+        const centers = [];
+        for (let i = 0; i < count; i++) {
+            centers.push(xScale.getPixelForValue(i));
+        }
+
+        // Chia chart area thành các hình chữ nhật dọc bằng trung điểm giữa 2 tâm liền kề.
+        for (let i = 0; i < count; i++) {
+            const leftBoundary = (i === 0) ? chartArea.left : (centers[i - 1] + centers[i]) / 2;
+            const rightBoundary = (i === count - 1) ? chartArea.right : (centers[i] + centers[i + 1]) / 2;
+            if (x >= leftBoundary && x <= rightBoundary) {
+                return i;
+            }
+        }
+        return null;
+    }
+
+    if (window.revenueChartInstance) {
+        window.revenueChartInstance.destroy();
+        window.revenueChartInstance = null;
+    }
+
+    window.revenueChartInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: revenueLabels,
+            datasets: [
+                {
+                    label: 'Chi phí',
+                    data: costData,
+                    backgroundColor: selectedChartDate ? 'rgba(239, 68, 68, 0.9)' : 'rgba(239, 68, 68, 0.8)',
+                    borderColor: 'rgba(239, 68, 68, 1)',
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    stack: 'revenue-stack',
+                    barThickness: 'flex',
+                    maxBarThickness: 40
+                },
+                {
+                    label: 'Lợi nhuận',
+                    data: profitData,
+                    backgroundColor: selectedChartDate ? 'rgba(34, 197, 94, 0.9)' : 'rgba(34, 197, 94, 0.85)',
+                    borderColor: 'rgba(34, 197, 94, 1)',
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    stack: 'revenue-stack',
+                    barThickness: 'flex',
+                    maxBarThickness: 40
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
+            onHover(event, elements, chart) {
+                const target = event?.native?.target;
+                if (!target) return;
+                if (isHourlyChart) {
+                    target.style.cursor = 'default';
+                    return;
+                }
+                // Con trỏ pointer trên TOÀN bộ vùng vẽ, không chỉ khi trỏ vào cột.
+                const index = getDateIndexFromChartArea(chart, event);
+                target.style.cursor = (index !== null) ? 'pointer' : 'default';
+            },
+            onClick(event, elements, chart) {
+                if (isHourlyChart) {
+                    return;
+                }
+
+                const index = getDateIndexFromChartArea(chart, event);
+                if (index === null) {
+                    return;
+                }
+
+                const clickedDate = fullChartData.filterDates[index];
+                if (!clickedDate) {
+                    return;
+                }
+
+                if (selectedChartDate === clickedDate) {
+                    clearDashboardDateFilter();
+                    return;
+                }
+
+                applyDashboardDateFilter(clickedDate);
+            },
+            layout: {
+                padding: {
+                    top: 24
+                }
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        color: '#9ca3af',
+                        usePointStyle: true,
+                        boxWidth: 10,
+                        font: { size: 12 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        title(context) {
+                            return (isHourlyChart ? 'Giờ: ' : 'Ngày: ') + context[0].label;
+                        },
+                        label(context) {
+                            const index = context.dataIndex;
+                            const cost = Number(fullChartData.cost[index] || 0);
+                            const profit = Number(fullChartData.profit[index] || 0);
+
+                            if (context.dataset.label === 'Chi phí') {
+                                return 'Chi phí: ' + formatVND(cost);
+                            }
+                            if (context.dataset.label === 'Lợi nhuận') {
+                                return 'Lợi nhuận: ' + formatVND(profit);
+                            }
+                            return context.dataset.label + ': ' + formatVND(context.parsed.y);
+                        },
+                        afterBody(context) {
+                            const index = context[0].dataIndex;
+                            const revenue = Number(fullChartData.revenue[index] || 0);
+                            const profit = Number(fullChartData.profit[index] || 0);
+                            const orderCount = Number(fullChartData.orderCount[index] || 0);
+                            const percent = revenue > 0 ? ((profit / revenue) * 100).toFixed(1) : '0.0';
+
+                            return [
+                                'Doanh thu: ' + formatVND(revenue),
+                                'Tổng đơn: ' + new Intl.NumberFormat('vi-VN').format(orderCount),
+                                'Tỷ lệ lợi nhuận: ' + percent + '%'
+                            ];
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    stacked: true,
+                    title: {
+                        display: true,
+                        text: isHourlyChart ? 'Giờ' : 'Ngày',
+                        color: '#6b7280',
+                        font: { weight: 'bold' }
+                    },
+                    grid: {
+                        color: 'rgba(148, 163, 184, 0.08)'
+                    },
+                    ticks: {
+                        color: '#6b7280',
+                        autoSkip: true,
+                        autoSkipPadding: 12,
+                        maxRotation: 0,
+                        minRotation: 0,
+                        // Màn hình hẹp: giới hạn số nhãn để không chồng nhau (không xóa dữ liệu ngày).
+                        maxTicksLimit: (window.innerWidth < 576) ? 4 : (window.innerWidth < 992) ? 5 : undefined
+                    }
+                },
+                y: {
+                    stacked: true,
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Doanh thu / Chi phí / Lợi nhuận (VNĐ)',
+                        color: '#6b7280',
+                        font: { weight: 'bold' }
+                    },
+                    grid: {
+                        color: 'rgba(148, 163, 184, 0.08)'
+                    },
+                    ticks: {
+                        color: '#6b7280',
+                        callback(value) {
+                            return formatShortVND(value);
+                        }
+                    }
+                }
+            }
+        },
+        plugins: [profitPercentPlugin]
+    });
+
+    // Resize có debounce: cập nhật lại maxTicksLimit theo viewport, không reload, không nhân đôi listener.
+    let chartResizeTimer = null;
+    function handleChartResize() {
+        const chart = window.revenueChartInstance;
+        if (!chart) return;
+        const w = window.innerWidth;
+        const limit = (w < 576) ? 4 : (w < 992) ? 5 : undefined;
+        const xTicks = chart.options.scales.x.ticks;
+        if (xTicks.maxTicksLimit !== limit) {
+            xTicks.maxTicksLimit = limit;
+            chart.update('none');
+        }
+    }
+    if (window.__revenueChartResizeHandler) {
+        window.removeEventListener('resize', window.__revenueChartResizeHandler);
+    }
+    window.__revenueChartResizeHandler = function () {
+        clearTimeout(chartResizeTimer);
+        chartResizeTimer = setTimeout(handleChartResize, 150);
+    };
+    window.addEventListener('resize', window.__revenueChartResizeHandler);
+})();
+</script>
+{% endif %}
+{% endblock %}
