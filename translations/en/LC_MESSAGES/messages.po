@@ -1,0 +1,408 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: NguyenMMO Shop\n"
+"POT-Creation-Date: 2026-04-22 00:00+0000\n"
+"PO-Revision-Date: 2026-11-15 00:00+0000\n"
+"Last-Translator: Claude\n"
+"Language: en\n"
+"Language-Team: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Please log in to continue."
+msgstr "Please log in to continue."
+
+msgid "Username"
+msgstr "Username"
+
+msgid "Please enter a username"
+msgstr "Please enter a username"
+
+msgid "Username must be between 3 and 80 characters"
+msgstr "Username must be between 3 and 80 characters"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Please enter your email"
+msgstr "Please enter your email"
+
+msgid "Invalid email address"
+msgstr "Invalid email address"
+
+msgid "Password"
+msgstr "Password"
+
+msgid "Please enter your password"
+msgstr "Please enter your password"
+
+msgid "Password must be at least 6 characters"
+msgstr "Password must be at least 6 characters"
+
+msgid "Confirm password"
+msgstr "Confirm password"
+
+msgid "Please confirm your password"
+msgstr "Please confirm your password"
+
+msgid "Password confirmation does not match"
+msgstr "Password confirmation does not match"
+
+msgid "Username is already in use"
+msgstr "Username is already in use"
+
+msgid "Email is already in use"
+msgstr "Email is already in use"
+
+msgid "Username or email"
+msgstr "Username or email"
+
+msgid "Please enter your username or email"
+msgstr "Please enter your username or email"
+
+msgid "Current password"
+msgstr "Current password"
+
+msgid "Please enter your current password"
+msgstr "Please enter your current password"
+
+msgid "New password"
+msgstr "New password"
+
+msgid "Please enter a new password"
+msgstr "Please enter a new password"
+
+msgid "New password must be at least 6 characters"
+msgstr "New password must be at least 6 characters"
+
+msgid "Confirm new password"
+msgstr "Confirm new password"
+
+msgid "Please confirm the new password"
+msgstr "Please confirm the new password"
+
+msgid "API key name"
+msgstr "API key name"
+
+msgid "Please enter an API key name"
+msgstr "Please enter an API key name"
+
+msgid "API key name must be at most 100 characters"
+msgstr "API key name must be at most 100 characters"
+
+msgid "Quantity"
+msgstr "Quantity"
+
+msgid "Please enter a quantity"
+msgstr "Please enter a quantity"
+
+msgid "Quantity must be at least 1"
+msgstr "Quantity must be at least 1"
+
+msgid "Open navigation menu"
+msgstr "Open navigation menu"
+
+msgid "Home"
+msgstr "Home"
+
+msgid "History"
+msgstr "History"
+
+msgid "Purchase history"
+msgstr "Purchase history"
+
+msgid "Preorder history"
+msgstr "Preorder history"
+
+msgid "Deposit history"
+msgstr "Deposit history"
+
+msgid "Deposit"
+msgstr "Deposit"
+
+msgid "Tools"
+msgstr "Tools"
+
+msgid "Policy"
+msgstr "Policy"
+
+msgid "Unlimited"
+msgstr "Unlimited"
+
+msgid "Toggle light / dark theme"
+msgstr "Toggle light / dark theme"
+
+msgid "Change language"
+msgstr "Change language"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Dashboard"
+msgstr "Dashboard"
+
+msgid "User management"
+msgstr "User management"
+
+msgid "Catalog management"
+msgstr "Catalog management"
+
+msgid "Order management"
+msgstr "Order management"
+
+msgid "Deposit management"
+msgstr "Deposit management"
+
+msgid "Discount codes"
+msgstr "Discount codes"
+
+msgid "Tool management"
+msgstr "Tool management"
+
+msgid "Creation stats"
+msgstr "Creation stats"
+
+msgid "Notification management"
+msgstr "Notification management"
+
+msgid "Log management"
+msgstr "Log management"
+
+msgid "Logout"
+msgstr "Logout"
+
+msgid "Login"
+msgstr "Login"
+
+msgid "Register"
+msgstr "Register"
+
+msgid "Notice"
+msgstr "Notice"
+
+msgid "Close"
+msgstr "Close"
+
+msgid "Overview"
+msgstr "Overview"
+
+msgid "Products"
+msgstr "Products"
+
+msgid "Orders"
+msgstr "Orders"
+
+msgid "Users"
+msgstr "Users"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "Logs"
+msgstr "Logs"
+
+msgid "A platform for digital accounts, utility tools and fast, secure online services."
+msgstr "A platform for digital accounts, utility tools and fast, secure online services."
+
+msgid "Links"
+msgstr "Links"
+
+msgid "API docs"
+msgstr "API docs"
+
+msgid "Services"
+msgstr "Services"
+
+msgid "Telegram support"
+msgstr "Telegram support"
+
+msgid "Search products..."
+msgstr "Search products..."
+
+msgid "All categories"
+msgstr "All categories"
+
+msgid "Search"
+msgstr "Search"
+
+msgid "Instant delivery"
+msgstr "Instant delivery"
+
+msgid "Unit price"
+msgstr "Unit price"
+
+msgid "Price applies per item"
+msgstr "Price applies per item"
+
+msgid "Product info is updated from current stock."
+msgstr "Product info is updated from current stock."
+
+msgid "Payment details"
+msgstr "Payment details"
+
+msgid "My balance"
+msgstr "My balance"
+
+msgid "Not logged in"
+msgstr "Not logged in"
+
+msgid "Original price"
+msgstr "Original price"
+
+msgid "Total discount"
+msgstr "Total discount"
+
+msgid "Price after discount"
+msgstr "Price after discount"
+
+msgid "Other"
+msgstr "Other"
+
+msgid "Quality product"
+msgstr "Quality product"
+
+msgid "Duration"
+msgstr "Duration"
+
+msgid "days"
+msgstr "days"
+
+msgid "Stock"
+msgstr "Stock"
+
+msgid "Price"
+msgstr "Price"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Edit"
+msgstr "Edit"
+
+msgid "Buy now"
+msgstr "Buy now"
+
+msgid "Preorder"
+msgstr "Preorder"
+
+msgid "Out of stock"
+msgstr "Out of stock"
+
+msgid "No products found."
+msgstr "No products found."
+
+msgid "activate immediately"
+msgstr "activate immediately"
+
+msgid "In stock"
+msgstr "In stock"
+
+msgid "Product description"
+msgstr "Product description"
+
+msgid "No description."
+msgstr "No description."
+
+msgid "Weeks"
+msgstr "Weeks"
+
+msgid "Each unit = %(days)s VIP days. Tool access is enabled right after purchase."
+msgstr "Each unit = %(days)s VIP days. Tool access is enabled right after purchase."
+
+msgid "Contact admin to receive this order: after purchase, message"
+msgstr "Contact admin to receive this order: after purchase, message"
+
+msgid "This product is out of stock. You can preorder and pay now; we will deliver gradually when stock returns."
+msgstr "This product is out of stock. You can preorder and pay now; we will deliver gradually when stock returns."
+
+msgid "Preorder quantity"
+msgstr "Preorder quantity"
+
+msgid "Preorder and pay now; we deliver when stock arrives. Min %(min)s, max %(max)s items."
+msgstr "Preorder and pay now; we deliver when stock arrives. Min %(min)s, max %(max)s items."
+
+msgid "This product is currently out of stock."
+msgstr "This product is currently out of stock."
+
+msgid "Please"
+msgstr "Please"
+
+msgid "log in"
+msgstr "log in"
+
+msgid "to buy."
+msgstr "to buy."
+
+msgid "Posted"
+msgstr "Posted"
+
+msgid "Welcome back"
+msgstr "Welcome back"
+
+msgid "Enter username or email"
+msgstr "Enter username or email"
+
+msgid "Enter password"
+msgstr "Enter password"
+
+msgid "Show password"
+msgstr "Show password"
+
+msgid "or"
+msgstr "or"
+
+msgid "No account yet?"
+msgstr "No account yet?"
+
+msgid "Register now"
+msgstr "Register now"
+
+msgid "Create a new account"
+msgstr "Create a new account"
+
+msgid "Enter username"
+msgstr "Enter username"
+
+msgid "Show or hide password"
+msgstr "Show or hide password"
+
+msgid "Re-enter password"
+msgstr "Re-enter password"
+
+msgid "Show or hide password confirmation"
+msgstr "Show or hide password confirmation"
+
+msgid "I agree with the"
+msgstr "I agree with the"
+
+msgid "policy"
+msgstr "policy"
+
+msgid "Already have an account?"
+msgstr "Already have an account?"
+
+msgid "Service policy"
+msgstr "Service policy"
+
+msgid "Please read carefully before buying and using NguyenMMO services"
+msgstr "Please read carefully before buying and using NguyenMMO services"
+
+msgid "Not found"
+msgstr "Not found"
+
+msgid "Page not found"
+msgstr "Page not found"
+
+msgid "The page you are looking for does not exist or was removed."
+msgstr "The page you are looking for does not exist or was removed."
+
+msgid "Back to home"
+msgstr "Back to home"
+
+msgid "Server error"
+msgstr "Server error"
+
+msgid "A server error occurred. Please try again later."
+msgstr "A server error occurred. Please try again later."

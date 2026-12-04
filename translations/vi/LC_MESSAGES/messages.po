@@ -1,0 +1,408 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: NguyenMMO Shop\n"
+"POT-Creation-Date: 2026-04-22 00:00+0000\n"
+"PO-Revision-Date: 2026-11-15 00:00+0000\n"
+"Last-Translator: Claude\n"
+"Language: vi\n"
+"Language-Team: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Please log in to continue."
+msgstr "Vui lòng đăng nhập để tiếp tục."
+
+msgid "Username"
+msgstr "Tên đăng nhập"
+
+msgid "Please enter a username"
+msgstr "Vui lòng nhập tên đăng nhập"
+
+msgid "Username must be between 3 and 80 characters"
+msgstr "Tên đăng nhập phải từ 3 đến 80 ký tự"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Please enter your email"
+msgstr "Vui lòng nhập email"
+
+msgid "Invalid email address"
+msgstr "Email không hợp lệ"
+
+msgid "Password"
+msgstr "Mật khẩu"
+
+msgid "Please enter your password"
+msgstr "Vui lòng nhập mật khẩu"
+
+msgid "Password must be at least 6 characters"
+msgstr "Mật khẩu phải có ít nhất 6 ký tự"
+
+msgid "Confirm password"
+msgstr "Xác nhận mật khẩu"
+
+msgid "Please confirm your password"
+msgstr "Vui lòng xác nhận mật khẩu"
+
+msgid "Password confirmation does not match"
+msgstr "Mật khẩu xác nhận không khớp"
+
+msgid "Username is already in use"
+msgstr "Tên đăng nhập đã được sử dụng"
+
+msgid "Email is already in use"
+msgstr "Email đã được sử dụng"
+
+msgid "Username or email"
+msgstr "Tên đăng nhập hoặc email"
+
+msgid "Please enter your username or email"
+msgstr "Vui lòng nhập tên đăng nhập hoặc email"
+
+msgid "Current password"
+msgstr "Mật khẩu hiện tại"
+
+msgid "Please enter your current password"
+msgstr "Vui lòng nhập mật khẩu hiện tại"
+
+msgid "New password"
+msgstr "Mật khẩu mới"
+
+msgid "Please enter a new password"
+msgstr "Vui lòng nhập mật khẩu mới"
+
+msgid "New password must be at least 6 characters"
+msgstr "Mật khẩu mới phải ít nhất 6 ký tự"
+
+msgid "Confirm new password"
+msgstr "Xác nhận mật khẩu mới"
+
+msgid "Please confirm the new password"
+msgstr "Vui lòng xác nhận mật khẩu mới"
+
+msgid "API key name"
+msgstr "Tên API key"
+
+msgid "Please enter an API key name"
+msgstr "Vui lòng nhập tên API key"
+
+msgid "API key name must be at most 100 characters"
+msgstr "Tên API key không quá 100 ký tự"
+
+msgid "Quantity"
+msgstr "Số lượng"
+
+msgid "Please enter a quantity"
+msgstr "Vui lòng nhập số lượng"
+
+msgid "Quantity must be at least 1"
+msgstr "Số lượng phải ít nhất là 1"
+
+msgid "Open navigation menu"
+msgstr "Mở menu điều hướng"
+
+msgid "Home"
+msgstr "Trang chủ"
+
+msgid "History"
+msgstr "Lịch sử"
+
+msgid "Purchase history"
+msgstr "Lịch sử mua hàng"
+
+msgid "Preorder history"
+msgstr "Lịch sử đặt trước"
+
+msgid "Deposit history"
+msgstr "Lịch sử nạp tiền"
+
+msgid "Deposit"
+msgstr "Nạp tiền"
+
+msgid "Tools"
+msgstr "Tools"
+
+msgid "Policy"
+msgstr "Chính sách"
+
+msgid "Unlimited"
+msgstr "Vô hạn"
+
+msgid "Toggle light / dark theme"
+msgstr "Chuyển nền sáng / tối"
+
+msgid "Change language"
+msgstr "Đổi ngôn ngữ"
+
+msgid "Admin"
+msgstr "Quản trị"
+
+msgid "Dashboard"
+msgstr "Bảng điều khiển"
+
+msgid "User management"
+msgstr "Quản lý người dùng"
+
+msgid "Catalog management"
+msgstr "Quản lý danh mục"
+
+msgid "Order management"
+msgstr "Quản lý đơn hàng"
+
+msgid "Deposit management"
+msgstr "Quản lý nạp tiền"
+
+msgid "Discount codes"
+msgstr "Mã giảm giá"
+
+msgid "Tool management"
+msgstr "Quản lý tool"
+
+msgid "Creation stats"
+msgstr "Thống kê tạo"
+
+msgid "Notification management"
+msgstr "Quản lý thông báo"
+
+msgid "Log management"
+msgstr "Quản lý Log"
+
+msgid "Logout"
+msgstr "Đăng xuất"
+
+msgid "Login"
+msgstr "Đăng nhập"
+
+msgid "Register"
+msgstr "Đăng ký"
+
+msgid "Notice"
+msgstr "Thông báo"
+
+msgid "Close"
+msgstr "Đóng"
+
+msgid "Overview"
+msgstr "Tổng quan"
+
+msgid "Products"
+msgstr "Sản phẩm"
+
+msgid "Orders"
+msgstr "Đơn hàng"
+
+msgid "Users"
+msgstr "Người dùng"
+
+msgid "Notifications"
+msgstr "Thông báo"
+
+msgid "Logs"
+msgstr "Nhật ký"
+
+msgid "A platform for digital accounts, utility tools and fast, secure online services."
+msgstr "Nền tảng cung cấp tài khoản số, tool tiện ích và dịch vụ trực tuyến nhanh chóng, an toàn."
+
+msgid "Links"
+msgstr "Liên kết"
+
+msgid "API docs"
+msgstr "Tài liệu API"
+
+msgid "Services"
+msgstr "Dịch vụ"
+
+msgid "Telegram support"
+msgstr "Telegram hỗ trợ"
+
+msgid "Search products..."
+msgstr "Tìm kiếm sản phẩm..."
+
+msgid "All categories"
+msgstr "Tất cả danh mục"
+
+msgid "Search"
+msgstr "Tìm kiếm"
+
+msgid "Instant delivery"
+msgstr "Giao ngay"
+
+msgid "Unit price"
+msgstr "Đơn giá"
+
+msgid "Price applies per item"
+msgstr "Giá áp dụng cho mỗi sản phẩm"
+
+msgid "Product info is updated from current stock."
+msgstr "Thông tin sản phẩm được cập nhật theo kho hiện tại."
+
+msgid "Payment details"
+msgstr "Thông tin thanh toán"
+
+msgid "My balance"
+msgstr "Số dư của tôi"
+
+msgid "Not logged in"
+msgstr "Chưa đăng nhập"
+
+msgid "Original price"
+msgstr "Giá gốc"
+
+msgid "Total discount"
+msgstr "Tổng giảm"
+
+msgid "Price after discount"
+msgstr "Giá hiện tại sau giảm"
+
+msgid "Other"
+msgstr "Khác"
+
+msgid "Quality product"
+msgstr "Sản phẩm chất lượng"
+
+msgid "Duration"
+msgstr "Thời hạn"
+
+msgid "days"
+msgstr "ngày"
+
+msgid "Stock"
+msgstr "Kho hàng"
+
+msgid "Price"
+msgstr "Giá bán"
+
+msgid "Details"
+msgstr "Chi tiết"
+
+msgid "Edit"
+msgstr "Sửa"
+
+msgid "Buy now"
+msgstr "Mua ngay"
+
+msgid "Preorder"
+msgstr "Đặt trước"
+
+msgid "Out of stock"
+msgstr "Hết hàng"
+
+msgid "No products found."
+msgstr "Không tìm thấy sản phẩm nào."
+
+msgid "activate immediately"
+msgstr "kích hoạt ngay"
+
+msgid "In stock"
+msgstr "Còn hàng"
+
+msgid "Product description"
+msgstr "Mô tả sản phẩm"
+
+msgid "No description."
+msgstr "Không có mô tả."
+
+msgid "Weeks"
+msgstr "Số tuần"
+
+msgid "Each unit = %(days)s VIP days. Tool access is enabled right after purchase."
+msgstr "Mỗi đơn vị = %(days)s ngày VIP. Quyền dùng tool được bật ngay sau khi mua."
+
+msgid "Contact admin to receive this order: after purchase, message"
+msgstr "Liên hệ admin nhận đơn hàng: mua xong hãy nhắn"
+
+msgid "This product is out of stock. You can preorder and pay now; we will deliver gradually when stock returns."
+msgstr "Sản phẩm đang hết hàng. Bạn có thể đặt trước và thanh toán ngay, hệ thống sẽ tự giao dần khi có hàng về."
+
+msgid "Preorder quantity"
+msgstr "Số lượng đặt trước"
+
+msgid "Preorder and pay now; we deliver when stock arrives. Min %(min)s, max %(max)s items."
+msgstr "Đặt trước và thanh toán ngay, hệ thống tự giao khi có hàng. Tối thiểu %(min)s, tối đa %(max)s sản phẩm."
+
+msgid "This product is currently out of stock."
+msgstr "Sản phẩm này hiện đã hết hàng."
+
+msgid "Please"
+msgstr "Vui lòng"
+
+msgid "log in"
+msgstr "đăng nhập"
+
+msgid "to buy."
+msgstr "để mua hàng."
+
+msgid "Posted"
+msgstr "Ngày đăng"
+
+msgid "Welcome back"
+msgstr "Chào mừng bạn quay trở lại"
+
+msgid "Enter username or email"
+msgstr "Nhập tên đăng nhập hoặc email"
+
+msgid "Enter password"
+msgstr "Nhập mật khẩu"
+
+msgid "Show password"
+msgstr "Hiện mật khẩu"
+
+msgid "or"
+msgstr "hoặc"
+
+msgid "No account yet?"
+msgstr "Chưa có tài khoản?"
+
+msgid "Register now"
+msgstr "Đăng ký ngay"
+
+msgid "Create a new account"
+msgstr "Tạo tài khoản mới"
+
+msgid "Enter username"
+msgstr "Nhập tên đăng nhập"
+
+msgid "Show or hide password"
+msgstr "Hiện hoặc ẩn mật khẩu"
+
+msgid "Re-enter password"
+msgstr "Nhập lại mật khẩu"
+
+msgid "Show or hide password confirmation"
+msgstr "Hiện hoặc ẩn xác nhận mật khẩu"
+
+msgid "I agree with the"
+msgstr "Tôi đồng ý với"
+
+msgid "policy"
+msgstr "chính sách"
+
+msgid "Already have an account?"
+msgstr "Đã có tài khoản?"
+
+msgid "Service policy"
+msgstr "Chính sách sử dụng dịch vụ"
+
+msgid "Please read carefully before buying and using NguyenMMO services"
+msgstr "Vui lòng đọc kỹ trước khi mua hàng và sử dụng dịch vụ tại NguyenMMO"
+
+msgid "Not found"
+msgstr "Không tìm thấy"
+
+msgid "Page not found"
+msgstr "Không tìm thấy trang"
+
+msgid "The page you are looking for does not exist or was removed."
+msgstr "Trang bạn đang tìm kiếm không tồn tại hoặc đã bị xóa."
+
+msgid "Back to home"
+msgstr "Quay về trang chủ"
+
+msgid "Server error"
+msgstr "Lỗi Server"
+
+msgid "A server error occurred. Please try again later."
+msgstr "Đã xảy ra lỗi phía server. Vui lòng thử lại sau."
