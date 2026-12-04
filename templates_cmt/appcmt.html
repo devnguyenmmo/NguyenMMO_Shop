@@ -1,0 +1,2685 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NguyenMMO Comment Console</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --canvas-dark: #0b0e11;
+    --surface-card: #1e2329;
+    --surface-elevated: #2b3139;
+    --surface-soft: #181a20;
+    --primary: #FCD535;
+    --primary-active: #f0b90b;
+    --on-primary: #181a20;
+    --text-main: #eaecef;
+    --text-strong: #ffffff;
+    --text-muted: #707a8a;
+    --text-muted-strong: #929aa5;
+    --border-dark: #2b3139;
+    --border-light: #3a414b;
+    --trading-up: #0ecb81;
+    --trading-down: #f6465d;
+    --info: #3b82f6;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --radius-pill: 9999px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 32px;
+    --space-xxl: 48px;
+    --container: 1380px;
+  }
+
+  body {
+    background: var(--canvas-dark);
+    color: var(--text-main);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* ─── Top Navigation ─────────────────────────────────────── */
+  .top-nav {
+    background: var(--canvas-dark);
+    border-bottom: 1px solid var(--border-dark);
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+
+  .top-nav-inner {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 0 var(--space-lg);
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    background: var(--primary);
+    color: var(--on-primary);
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    flex-shrink: 0;
+  }
+
+  .brand-copy { display: flex; flex-direction: column; }
+
+  .brand-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-strong);
+    line-height: 1.2;
+    letter-spacing: -0.2px;
+  }
+
+  .brand-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .nav-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+
+  .nav-chip {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-dark);
+    cursor: default;
+    transition: border-color .18s, color .18s;
+  }
+
+  .nav-chip:hover {
+    border-color: var(--border-light);
+    color: var(--text-muted-strong);
+  }
+
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--trading-up);
+    background: rgba(14,203,129,.10);
+    border: 1px solid rgba(14,203,129,.25);
+    letter-spacing: .03em;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+
+  .header-badge.live { opacity: 1; }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    border: 1px solid var(--border-dark);
+    background: var(--surface-card);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color .18s, color .18s, background-color .18s, box-shadow .18s;
+    width: fit-content;
+  }
+
+  .back-link:hover {
+    border-color: var(--border-light);
+    color: var(--text-strong);
+    background: var(--surface-elevated);
+  }
+
+  .back-link:focus-visible {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(252, 213, 53, .12);
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--trading-up);
+    animation: livePulse 1.5s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .4; transform: scale(.8); }
+  }
+
+  /* ─── Dashboard Hero ──────────────────────────────────────── */
+  .dashboard-hero {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: var(--space-lg) var(--space-lg) var(--space-md);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-lg);
+  }
+
+  .hero-left { flex: 1; min-width: 0; }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 6px;
+  }
+
+  .dashboard-hero h1 {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-strong);
+    letter-spacing: -.5px;
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+
+  .hero-desc {
+    font-size: 13px;
+    color: var(--text-muted-strong);
+    line-height: 1.6;
+    max-width: 520px;
+  }
+
+  .hero-status-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-xl);
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-shrink: 0;
+    min-width: 160px;
+  }
+
+  .hero-status-card .status-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  .hero-status-card strong {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-strong);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .hero-status-card .status-muted {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* ─── Page Header ─────────────────────────────────────── */
+  .page-header {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 18px 20px 18px 22px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-dark);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .page-header::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 16px;
+    bottom: 16px;
+    width: 3px;
+    border-radius: 9999px;
+    background: var(--primary);
+  }
+
+  .page-title {
+    color: var(--text-strong);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .page-subtitle {
+    margin-top: 6px;
+    color: var(--text-muted-strong);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  /* ─── Dashboard Main ──────────────────────────────────────── */
+  .dashboard {
+    width: 100%;
+    padding: 0 0 var(--space-xxl);
+  }
+
+  .dashboard-shell {
+    width: min(100%, calc(100% - 0px));
+    max-width: var(--container);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+  }
+
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: var(--space-lg);
+    align-items: start;
+  }
+
+  .left-panel { display: flex; flex-direction: column; gap: var(--space-lg); }
+  .right-panel { display: flex; flex-direction: column; gap: var(--space-lg); }
+
+  /* ─── Card System ─────────────────────────────────────────── */
+  .card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    transition: border-color .18s;
+  }
+
+  .card:hover { border-color: var(--border-light); }
+
+  .card-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-dark);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-soft);
+  }
+
+  .card-header .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+    flex-shrink: 0;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-strong);
+    letter-spacing: -.1px;
+  }
+
+  .card-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-left: auto;
+    font-weight: 500;
+  }
+
+  .card-body { padding: 20px; }
+
+  /* ─── Form ───────────────────────────────────────────────── */
+  .form-group { margin-bottom: var(--space-md); }
+  .form-group:last-child { margin-bottom: 0; }
+
+  .field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted-strong);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-bottom: 6px;
+  }
+
+  .field-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  .field-hint.warn {
+    color: rgba(252,213,53,.6);
+  }
+
+  /* ─── POST_ID combined pill control ────────────────────────── */
+  .post-id-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .post-id-control {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    min-height: 48px;
+    padding: 8px 10px 8px 14px;
+
+    background: linear-gradient(
+      180deg,
+      rgba(30, 35, 41, 0.96),
+      rgba(24, 26, 32, 0.96)
+    );
+    border: 1px solid var(--border-dark);
+    border-radius: 14px;
+
+    white-space: nowrap;
+    overflow: hidden;
+
+    transition:
+      border-color .18s ease,
+      background-color .18s ease,
+      box-shadow .18s ease;
+  }
+
+  .post-id-control:hover {
+    border-color: var(--border-light);
+  }
+
+  .post-id-control:focus-within {
+    border-color: rgba(252, 213, 53, .72);
+    box-shadow: 0 0 0 2px rgba(252, 213, 53, .10);
+  }
+
+  .post-id-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .post-id-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    line-height: 1;
+
+    flex: 0 0 auto;
+    cursor: pointer;
+  }
+
+  .post-id-title-text {
+    color: var(--primary);
+  }
+
+  .post-id-divider {
+    width: 1px;
+    height: 18px;
+    background: var(--border-light);
+    flex: 0 0 auto;
+    opacity: .85;
+  }
+
+  .post-id-label {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+
+  .post-use-range {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    width: fit-content;
+    max-width: 100%;
+    min-height: 40px;
+
+    padding: 5px 7px 5px 12px;
+
+    background: var(--canvas-dark, #0b0e11);
+    border: 1px solid var(--border-dark, #2b3139);
+    border-radius: 9999px;
+
+    box-sizing: border-box;
+    white-space: nowrap;
+    overflow: hidden;
+
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .015);
+
+    transition:
+      border-color .18s ease,
+      background-color .18s ease,
+      box-shadow .18s ease;
+  }
+
+  .post-use-range:hover {
+    border-color: var(--border-light, #3a414b);
+  }
+
+  .post-use-range:focus-within {
+    border-color: rgba(252, 213, 53, .72);
+    box-shadow:
+      0 0 0 2px rgba(252, 213, 53, .10),
+      inset 0 0 0 1px rgba(255, 255, 255, .02);
+  }
+
+  .post-use-range .post-id-label {
+    color: var(--text-muted, #707a8a);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1;
+
+    flex: 0 0 auto;
+    margin-right: 2px;
+  }
+
+  .range-mini-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    height: 30px;
+    margin: 0;
+    padding: 0;
+
+    color: var(--text-muted, #707a8a);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+
+    flex: 0 0 auto;
+  }
+
+  .range-mini-label {
+    color: var(--text-muted, #707a8a);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .post-use-limit-input {
+    width: 54px !important;
+    min-width: 54px !important;
+    max-width: 54px !important;
+    height: 30px;
+
+    padding: 0 8px;
+
+    border: 1px solid var(--border-dark, #2b3139);
+    border-radius: 9999px;
+
+    background: var(--surface-card, #1e2329);
+    color: var(--text-strong, #ffffff);
+
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-family: "IBM Plex Sans", "JetBrains Mono", Consolas, monospace;
+
+    outline: none;
+    box-sizing: border-box;
+
+    flex: 0 0 auto !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+
+    margin: 0;
+
+    transition:
+      border-color .18s ease,
+      background-color .18s ease,
+      color .18s ease,
+      box-shadow .18s ease;
+  }
+
+  .post-use-limit-input:hover {
+    background: var(--surface-elevated, #2b3139);
+    border-color: var(--border-light, #3a414b);
+  }
+
+  .post-use-limit-input:focus {
+    border-color: var(--primary, #FCD535);
+    background: var(--canvas-dark, #0b0e11);
+    color: var(--primary, #FCD535);
+    box-shadow: 0 0 0 2px rgba(252, 213, 53, .14);
+  }
+
+  .post-use-range-separator {
+    color: var(--text-muted-strong, #929aa5);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1;
+
+    flex: 0 0 auto;
+    opacity: .85;
+
+    margin: 0 1px;
+  }
+
+  .post-use-limit-input::-webkit-outer-spin-button,
+  .post-use-limit-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .post-use-limit-input[type="number"] {
+    -moz-appearance: textfield;
+  }
+
+  .post-use-limit-input:hover {
+    border-color: var(--border-light);
+    background: var(--surface-elevated);
+  }
+
+  .post-use-limit-input:focus {
+    border-color: var(--primary);
+    background: var(--canvas-dark);
+    color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(252, 213, 53, .14);
+  }
+
+  .post-use-range-separator {
+    color: var(--text-muted-strong);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1;
+    flex: 0 0 auto;
+    opacity: .9;
+    user-select: none;
+  }
+
+  textarea, input[type="text"] {
+    width: 100%;
+    background: var(--canvas-dark);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-lg);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 11px 14px;
+    outline: none;
+    transition: border-color .18s, box-shadow .18s;
+    resize: vertical;
+    line-height: 1.5;
+    box-sizing: border-box;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  /* ─── Unified field title system ──────────────────────────── */
+  .field-head-modern {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .field-title-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    min-width: 0;
+
+    cursor: pointer;
+  }
+
+  .field-title-text,
+  .post-id-title-text {
+    color: var(--primary, #FCD535);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  .field-count-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 24px;
+    padding: 0 10px;
+
+    color: var(--text-muted-strong, #929aa5);
+    background: var(--canvas-dark, #0b0e11);
+    border: 1px solid var(--border-dark, #2b3139);
+    border-radius: 9999px;
+
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .field-count-chip.is-active {
+    color: var(--primary, #FCD535);
+    border-color: rgba(252, 213, 53, .32);
+    background: rgba(252, 213, 53, .08);
+  }
+
+  .field-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .token-concurrency-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+
+    width: fit-content;
+    max-width: 100%;
+    min-height: 40px;
+
+    padding: 5px 7px 5px 12px;
+
+    background: var(--canvas-dark, #0b0e11);
+    border: 1px solid var(--border-dark, #2b3139);
+    border-radius: 9999px;
+
+    box-sizing: border-box;
+    white-space: nowrap;
+
+    cursor: pointer;
+    transition:
+      border-color .18s ease,
+      background-color .18s ease,
+      box-shadow .18s ease;
+  }
+
+  .token-concurrency-control:hover {
+    border-color: var(--border-light, #3a414b);
+  }
+
+  .token-concurrency-control:focus-within {
+    border-color: var(--primary, #FCD535);
+    box-shadow: 0 0 0 2px rgba(252, 213, 53, .12);
+  }
+
+  .token-concurrency-label {
+    color: var(--text-muted, #707a8a);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1;
+    flex: 0 0 auto;
+  }
+
+  .token-concurrency-input {
+    width: 54px !important;
+    min-width: 54px !important;
+    max-width: 54px !important;
+    height: 30px;
+
+    padding: 0 8px;
+
+    border: 1px solid var(--border-dark, #2b3139);
+    border-radius: 9999px;
+
+    background: var(--surface-card, #1e2329);
+    color: var(--text-strong, #ffffff);
+
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-family: "IBM Plex Sans", "JetBrains Mono", Consolas, monospace;
+
+    outline: none;
+    box-sizing: border-box;
+
+    flex: 0 0 auto !important;
+    display: inline-block !important;
+    margin: 0;
+
+    transition:
+      border-color .18s ease,
+      background-color .18s ease,
+      color .18s ease,
+      box-shadow .18s ease;
+  }
+
+  .token-concurrency-input:hover {
+    background: var(--surface-elevated, #2b3139);
+    border-color: var(--border-light, #3a414b);
+  }
+
+  .token-concurrency-input:focus {
+    border-color: var(--primary, #FCD535);
+    background: var(--canvas-dark, #0b0e11);
+    color: var(--primary, #FCD535);
+    box-shadow: 0 0 0 2px rgba(252, 213, 53, .14);
+  }
+
+  .token-concurrency-input::placeholder {
+    color: var(--text-muted, #707a8a);
+  }
+
+  .token-concurrency-input::-webkit-outer-spin-button,
+  .token-concurrency-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .token-concurrency-input[type="number"] {
+    -moz-appearance: textfield;
+  }
+
+  .field-head-toggle {
+    flex: 0 0 auto;
+  }
+
+  /* ─── Mini range combo (Số lượng / token, Delay) ──────────── */
+  .config-range-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .config-range-row > .form-group {
+    margin-bottom: 0;
+  }
+
+  .mini-range-combo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+    align-items: stretch;
+
+    width: 100%;
+    min-height: 44px;
+
+    background: var(--canvas-dark, #0b0e11);
+    border: 1px solid var(--border-dark, #2b3139);
+    border-radius: 14px;
+
+    box-sizing: border-box;
+    overflow: hidden;
+
+    transition:
+      border-color .18s ease,
+      box-shadow .18s ease;
+  }
+
+  .mini-range-combo:hover {
+    border-color: var(--border-light, #3a414b);
+  }
+
+  .mini-range-combo:focus-within {
+    border-color: var(--primary, #FCD535);
+    box-shadow: 0 0 0 2px rgba(252, 213, 53, .12);
+  }
+
+  .range-combo-divider {
+    width: 1px;
+    height: 100%;
+    background: var(--border-dark, #2b3139);
+    align-self: stretch;
+  }
+
+  .range-input-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    min-width: 0;
+    min-height: 44px;
+    padding: 7px 10px 7px 12px;
+    margin: 0;
+
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+
+    box-sizing: border-box;
+
+    transition:
+      background-color .18s ease,
+      color .18s ease;
+  }
+
+  .range-input-card:first-of-type {
+    border-radius: 13px 0 0 13px;
+  }
+
+  .range-input-card:last-of-type {
+    border-radius: 0 13px 13px 0;
+  }
+
+  .range-input-card:hover {
+    background: rgba(255, 255, 255, .025);
+  }
+
+  .range-input-card:focus-within {
+    background: rgba(252, 213, 53, .045);
+  }
+
+  .range-input-label {
+    color: var(--text-muted, #707a8a);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .range-input-card input {
+    width: 100%;
+    min-width: 0;
+    height: 30px;
+
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-strong, #ffffff);
+
+    font-size: 14px;
+    font-weight: 800;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-family: "IBM Plex Sans", "JetBrains Mono", Consolas, monospace;
+
+    box-sizing: border-box;
+  }
+
+  .range-input-card input::placeholder {
+    color: var(--text-muted, #707a8a);
+    font-weight: 400;
+  }
+
+  .range-input-card input:focus {
+    color: var(--primary, #FCD535);
+  }
+
+  /* ─── Responsive ────────────────────────────────────────────── */
+  @media (max-width: 640px) {
+    .field-head-modern {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-head-toggle {
+      margin-left: 0;
+    }
+
+    .field-count-chip {
+      min-height: 22px;
+      padding: 0 8px;
+      font-size: 11px;
+    }
+
+    .field-title-text,
+    .post-id-title-text {
+      font-size: 11px;
+    }
+
+    .config-range-row {
+      grid-template-columns: 1fr;
+    }
+
+    .mini-range-combo {
+      min-height: 42px;
+      border-radius: 12px;
+    }
+
+    .range-input-card {
+      min-height: 42px;
+      padding: 6px 8px;
+      gap: 6px;
+    }
+
+    .range-input-label {
+      font-size: 10px;
+    }
+
+    .range-input-card input {
+      font-size: 13px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .post-id-control {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 10px;
+
+      padding: 12px;
+      border-radius: 14px;
+      white-space: normal;
+    }
+
+    .post-id-meta {
+      width: 100%;
+    }
+
+    .post-id-label {
+      white-space: nowrap;
+    }
+
+    .post-use-range {
+      width: 100%;
+      margin-left: 0;
+      justify-content: space-between;
+      box-sizing: border-box;
+      border-radius: 12px;
+    }
+
+    .range-mini-field {
+      flex: 1 1 0;
+      justify-content: space-between;
+      padding-left: 10px;
+    }
+
+    .post-use-limit-input {
+      width: 64px !important;
+      min-width: 64px !important;
+      max-width: 64px !important;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .post-id-meta {
+      gap: 8px;
+    }
+
+    .post-id-title {
+      font-size: 11px;
+      gap: 3px;
+    }
+
+    .post-id-divider {
+      height: 16px;
+    }
+
+    .post-id-label {
+      font-size: 11px;
+    }
+
+    .range-mini-label {
+      font-size: 10px;
+    }
+
+    .post-use-limit-input {
+      width: 56px !important;
+      min-width: 56px !important;
+      max-width: 56px !important;
+    }
+
+  }
+
+  textarea::placeholder, input::placeholder { color: var(--text-muted); }
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: var(--space-sm);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle-track {
+    width: 40px;
+    height: 22px;
+    border-radius: var(--radius-pill);
+    background: var(--border-dark);
+    position: relative;
+    transition: background .2s;
+    flex-shrink: 0;
+  }
+
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    top: 3px;
+    left: 3px;
+    transition: transform .2s, background .2s;
+  }
+
+  .toggle-input { display: none; }
+
+  .toggle-input:checked + .toggle-track {
+    background: rgba(252,213,53,.2);
+  }
+
+  .toggle-input:checked + .toggle-track::after {
+    transform: translateX(18px);
+    background: var(--primary);
+  }
+
+  .toggle-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  /* ─── Image Controls ─────────────────────────────────────── */
+  .image-controls { display: none; }
+
+  .image-controls.show { display: block; }
+
+  .image-box {
+    background: var(--canvas-dark);
+    border: 1px dashed var(--border-light);
+    border-radius: var(--radius-xl);
+    padding: 14px;
+    margin-top: var(--space-xs);
+  }
+
+  .image-box input[type="file"] {
+    width: 100%;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-md);
+    color: var(--text-muted-strong);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 12px;
+    outline: none;
+    cursor: pointer;
+    margin-bottom: var(--space-xs);
+  }
+
+  .image-box input[type="file"]::file-selector-button {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-sm);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    margin-right: 10px;
+    cursor: pointer;
+  }
+
+  .image-preview-box {
+    margin-top: var(--space-xs);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--border-dark);
+    background: var(--canvas-dark);
+    display: none;
+    max-width: 220px;
+  }
+
+  .image-preview-box.show { display: block; }
+
+  .image-preview-box img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: var(--radius-lg);
+  }
+
+  /* ─── Buttons ────────────────────────────────────────────── */
+  .btn-row {
+    display: flex;
+    gap: var(--space-sm);
+    margin-top: var(--space-lg);
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    flex: 1;
+    min-width: 0;
+    padding: 0 16px;
+    height: 42px;
+    border: none;
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background-color .18s, border-color .18s, color .18s, transform .12s, opacity .18s;
+    white-space: nowrap;
+    letter-spacing: .01em;
+  }
+
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  .btn-primary-yellow {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .btn-primary-yellow:hover:not(:disabled) { background: var(--primary-active); }
+
+  .btn-danger-dark {
+    background: rgba(246,70,93,.12);
+    color: var(--trading-down);
+    border: 1px solid rgba(246,70,93,.30);
+    display: none;
+  }
+
+  .btn-danger-dark:hover:not(:disabled) {
+    background: rgba(246,70,93,.18);
+    border-color: rgba(246,70,93,.50);
+  }
+
+  .btn-secondary-dark {
+    background: var(--surface-elevated);
+    color: var(--text-main);
+    border: 1px solid var(--border-light);
+  }
+
+  .btn-secondary-dark:hover:not(:disabled) {
+    border-color: var(--text-muted-strong);
+    color: var(--text-strong);
+  }
+
+  .btn-reset {
+    background: rgba(252,213,53,.08);
+    color: var(--primary);
+    border: 1px solid rgba(252,213,53,.20);
+  }
+
+  .btn-reset:hover:not(:disabled) {
+    background: rgba(252,213,53,.14);
+    border-color: rgba(252,213,53,.35);
+  }
+
+  /* ─── Spinner ────────────────────────────────────────────── */
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(24,26,32,.4);
+    border-top-color: var(--on-primary);
+    border-radius: 50%;
+    animation: spinAnim .7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spinAnim { to { transform: rotate(360deg); } }
+
+  /* ─── Stats Grid ─────────────────────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+  }
+
+  .stat-card {
+    position: relative;
+    min-height: 96px;
+    padding: 16px 18px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+
+    background: var(--surface-card);
+    border: 1px solid var(--border-dark);
+    border-radius: 14px;
+    box-sizing: border-box;
+    overflow: hidden;
+
+    transition:
+      border-color .18s ease,
+      box-shadow .18s ease,
+      transform .18s ease;
+  }
+
+  .stat-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    height: 2px;
+    border-radius: 14px 14px 0 0;
+    opacity: .95;
+  }
+
+  .stat-card::after {
+    content: "";
+    position: absolute;
+    right: -34px;
+    bottom: -38px;
+    width: 96px;
+    height: 96px;
+    border-radius: 9999px;
+    pointer-events: none;
+  }
+
+  .stat-card:hover {
+    border-color: var(--border-light);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .16);
+    transform: translateY(-1px);
+  }
+
+  .stat-label {
+    position: relative;
+    z-index: 1;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    max-width: calc(100% - 34px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stat-value {
+    position: relative;
+    z-index: 1;
+    font-size: 34px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-total .stat-value { color: var(--primary); }
+  .stat-success .stat-value { color: var(--trading-up); }
+  .stat-failed .stat-value { color: var(--trading-down); }
+  .stat-tokens .stat-value { color: var(--text-strong); }
+
+  .stat-total::before { background: var(--primary); }
+  .stat-success::before { background: var(--trading-up); }
+  .stat-failed::before { background: var(--trading-down); }
+  .stat-tokens::before { background: var(--primary); }
+
+  .stat-total::after { background: rgba(252, 213, 53, .06); }
+  .stat-success::after { background: rgba(14, 203, 129, .06); }
+  .stat-failed::after { background: rgba(246, 70, 93, .06); }
+  .stat-tokens::after { background: rgba(252, 213, 53, .045); }
+
+  .stat-icon {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+    opacity: .92;
+  }
+
+  .stat-total .stat-icon {
+    color: var(--primary);
+    background: rgba(252, 213, 53, .10);
+    border: 1px solid rgba(252, 213, 53, .22);
+  }
+
+  .stat-success .stat-icon {
+    color: var(--trading-up);
+    background: rgba(14, 203, 129, .10);
+    border: 1px solid rgba(14, 203, 129, .22);
+  }
+
+  .stat-failed .stat-icon {
+    color: var(--trading-down);
+    background: rgba(246, 70, 93, .10);
+    border: 1px solid rgba(246, 70, 93, .24);
+  }
+
+  .stat-tokens .stat-icon {
+    color: var(--primary);
+    background: rgba(252, 213, 53, .08);
+    border: 1px solid rgba(252, 213, 53, .18);
+  }
+
+  /* ─── Table ─────────────────────────────────────────────── */
+  .table-scroll-wrap {
+    overflow-x: auto;
+    max-height: 480px;
+    overflow-y: auto;
+  }
+
+  .table-scroll-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
+  .table-scroll-wrap::-webkit-scrollbar-track { background: transparent; }
+  .table-scroll-wrap::-webkit-scrollbar-thumb {
+    background: var(--border-dark);
+    border-radius: 3px;
+  }
+  .table-scroll-wrap::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+  .table-scroll-wrap::-webkit-scrollbar-corner { background: transparent; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead { background: var(--surface-soft); }
+
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border-dark);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border-dark);
+    vertical-align: middle;
+    color: var(--text-main);
+    font-size: 13px;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+
+  tbody tr:hover td { background: rgba(255,255,255,.025); }
+
+  .link-select-cell {
+    width: 40px;
+    text-align: center;
+  }
+
+  .link-select-checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+
+  .uid-cell {
+    font-family: "IBM Plex Sans", "JetBrains Mono", Consolas, monospace;
+    font-size: 12px;
+    color: var(--text-muted-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-cell {
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .url-link {
+    color: var(--primary);
+    text-decoration: none;
+    font-size: 12px;
+    font-family: "IBM Plex Sans", "JetBrains Mono", Consolas, monospace;
+    word-break: break-all;
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+
+  .url-link:hover { text-decoration: underline; color: var(--primary-active); }
+
+  /* ─── Badge System ───────────────────────────────────────── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    font-family: Inter, -apple-system, sans-serif;
+    letter-spacing: .01em;
+  }
+
+  .badge-run {
+    color: var(--primary);
+    background: rgba(252,213,53,.10);
+    border: 1px solid rgba(252,213,53,.22);
+  }
+
+  .badge-ok {
+    color: var(--trading-up);
+    background: rgba(14,203,129,.10);
+    border: 1px solid rgba(14,203,129,.22);
+  }
+
+  .badge-err {
+    color: var(--trading-down);
+    background: rgba(246,70,93,.10);
+    border: 1px solid rgba(246,70,93,.25);
+  }
+
+  .badge-done {
+    color: var(--primary);
+    background: rgba(252,213,53,.10);
+    border: 1px solid rgba(252,213,53,.22);
+  }
+
+  .badge-wait {
+    color: var(--text-muted-strong);
+    background: rgba(146,154,165,.08);
+    border: 1px solid rgba(146,154,165,.18);
+  }
+
+  /* ─── Toolbar ────────────────────────────────────────────── */
+  .table-toolbar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: var(--space-sm);
+    flex-wrap: wrap;
+  }
+
+  .toolbar-btn {
+    height: 32px;
+    padding: 0 13px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-dark);
+    background: var(--canvas-dark);
+    color: var(--text-main);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color .18s, color .18s, background .18s;
+  }
+
+  .toolbar-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .toolbar-btn.toolbar-danger {
+    color: var(--trading-down);
+    border-color: rgba(246,70,93,.20);
+    background: rgba(246,70,93,.06);
+  }
+
+  .toolbar-btn.toolbar-danger:hover {
+    border-color: var(--trading-down);
+    color: var(--trading-down);
+    background: rgba(246,70,93,.12);
+  }
+
+  /* ─── Empty State ────────────────────────────────────────── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .empty-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-xl);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+
+  .empty-icon svg { opacity: .4; }
+
+  .empty-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .empty-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    max-width: 280px;
+    line-height: 1.5;
+  }
+
+  /* ─── Count cell ─────────────────────────────────────────── */
+  .count-cell {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: var(--text-strong);
+    font-size: 13px;
+  }
+
+  .count-cell .total {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  /* ─── Responsive ────────────────────────────────────────── */
+  @media (max-width: 1200px) {
+    .dashboard-grid { grid-template-columns: 1fr; }
+    .left-panel { order: 1; }
+    .right-panel { order: 2; }
+  }
+
+  @media (max-width: 768px) {
+    .top-nav-inner { padding: 0 var(--space-md); height: 56px; }
+    .brand-subtitle { display: none; }
+    .nav-chip { display: none; }
+
+    .page-header {
+      padding: 16px 16px 16px 18px;
+      border-radius: 12px;
+    }
+
+    .page-header::before {
+      top: 14px;
+      bottom: 14px;
+    }
+
+    .page-title { font-size: 21px; }
+    .page-subtitle { font-size: 12px; }
+
+    .dashboard { padding: 0 0 var(--space-xl); }
+
+    .stats-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      min-height: 88px;
+      padding: 14px 15px;
+      border-radius: 12px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: .06em;
+    }
+
+    .stat-value {
+      font-size: 28px;
+    }
+
+    .stat-icon {
+      top: 12px;
+      right: 12px;
+      width: 22px;
+      height: 22px;
+      font-size: 11px;
+    }
+
+    .card-body { padding: var(--space-md); }
+
+    .row { flex-direction: column; }
+
+    .btn-row { flex-direction: column; }
+    .btn { width: 100%; }
+
+    .table-scroll-wrap { max-height: 360px; }
+  }
+
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+    .stat-value { font-size: 24px; }
+    .dashboard-hero h1 { font-size: 20px; }
+
+    .card-header { padding: 12px 14px; }
+    .card-body { padding: 14px; }
+  }
+
+  @media (max-width: 420px) {
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+
+  .post-id-control {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 10px;
+
+      padding: 12px;
+      border-radius: 14px;
+      white-space: normal;
+    }
+
+    .post-id-meta {
+      width: 100%;
+    }
+
+    .post-id-label {
+      white-space: nowrap;
+    }
+
+    .post-use-range {
+      width: 100%;
+      margin-left: 0;
+      justify-content: space-between;
+      box-sizing: border-box;
+      border-radius: 12px;
+    }
+
+    .range-mini-field {
+      flex: 1 1 0;
+      justify-content: space-between;
+      padding-left: 10px;
+    }
+
+    .post-use-limit-input {
+      width: 64px !important;
+      min-width: 64px !important;
+      max-width: 64px !important;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .post-id-meta {
+      gap: 8px;
+    }
+
+    .post-id-title {
+      font-size: 11px;
+      gap: 3px;
+    }
+
+    .post-id-divider {
+      height: 16px;
+    }
+
+    .post-id-label {
+      font-size: 11px;
+    }
+
+    .range-mini-label {
+      font-size: 10px;
+    }
+
+    .post-use-limit-input {
+      width: 56px !important;
+      min-width: 56px !important;
+      max-width: 56px !important;
+    }
+
+  }
+
+  /* ─── Focus visible ──────────────────────────────────────── */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* ─── Scrollbar global ───────────────────────────────────── */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-dark) transparent;
+  }
+</style>
+</head>
+<body class="app-shell">
+
+<!-- ─── Top Navigation ─────────────────────────────────────── -->
+<header class="top-nav">
+  <div class="top-nav-inner">
+    <div class="brand">
+      <div class="brand-mark">N</div>
+      <div class="brand-copy">
+        <div class="brand-name">NguyenMMO</div>
+        <div class="brand-subtitle">Comment Console</div>
+      </div>
+    </div>
+
+    <nav class="nav-meta">
+      <span class="nav-chip">Dashboard</span>
+      <span class="nav-chip">Realtime</span>
+      <span class="header-badge" id="liveBadge">
+        <span class="live-dot"></span> LIVE
+      </span>
+    </nav>
+  </div>
+</header>
+
+<!-- ─── Page Header ─────────────────────────────────────── -->
+<!-- ─── Main Dashboard ─────────────────────────────────────── -->
+<main class="dashboard">
+  <div class="dashboard-shell">
+
+    <div class="page-header">
+      <div class="page-title">Auto Bình Luận</div>
+      <div class="page-subtitle" id="subtitleIp">Tool tự động bình luận devnguyen_mmo.</div>
+    </div>
+
+    <div class="dashboard-grid">
+
+    <!-- ── Left Panel ── -->
+    <aside class="left-panel">
+
+      <!-- Card: Cấu hình chiến dịch -->
+      <div class="card">
+        <div class="card-header">
+          <span class="dot"></span>
+          <span class="card-title">Cấu hình</span>
+          <span class="card-subtitle">Thiết lập token, nội dung và thời gian chạy</span>
+        </div>
+        <div class="card-body">
+          <form id="formCmt" autocomplete="off">
+
+            <div class="form-group">
+              <div class="field-head-modern">
+                <label for="tokens" class="field-title-main">
+                  <span class="field-title-text">ACCESS_TOKEN:</span>
+                </label>
+                <div class="field-head-actions">
+                  <label class="token-concurrency-control" for="tokenConcurrency">
+                    <span class="token-concurrency-label">Chạy cùng lúc</span>
+                    <input type="number" id="tokenConcurrency" class="token-concurrency-input" min="1" max="9" inputmode="numeric" value="{{ cfg.get('token_concurrency', 3) }}">
+                  </label>
+                  <span id="tokenCountLabel" class="field-count-chip">0 token</span>
+                </div>
+              </div>
+              <textarea id="tokens" class="mono" rows="6"
+                placeholder="EAAAA...">{{ cfg.get('tokens', '') }}</textarea>
+              <div class="field-hint warn">Dữ liệu nhạy cảm — chỉ dùng trên thiết bị tin cậy.</div>
+            </div>
+
+            <div class="form-group">
+              <div class="post-id-head">
+                <div class="post-id-control">
+                  <div class="post-id-meta">
+                    <label for="postIds" class="post-id-title">
+                      <span class="post-id-title-text">POST_ID:</span>
+                    </label>
+                  </div>
+
+                  <input
+                    type="hidden"
+                    id="postUseLimit"
+                    value="{{ cfg.get('post_use_limit', '2') }}"
+                  >
+
+                  <div class="post-use-range">
+                    <span class="post-id-label">Số lần dùng/post</span>
+
+                    <label class="range-mini-field">
+                      <span class="range-mini-label">Từ</span>
+                      <input
+                        type="number"
+                        id="postUseLimitMin"
+                        class="post-use-limit-input"
+                        value="2"
+                        min="1"
+                        inputmode="numeric"
+                      >
+                    </label>
+
+                    <span class="post-use-range-separator">-</span>
+
+                    <label class="range-mini-field">
+                      <span class="range-mini-label">Đến</span>
+                      <input
+                        type="number"
+                        id="postUseLimitMax"
+                        class="post-use-limit-input"
+                        value="2"
+                        min="1"
+                        inputmode="numeric"
+                      >
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <textarea id="postIds" class="mono" rows="4"
+                placeholder="Mỗi post ID một dòng...">{{ cfg.get('post_ids', cfg.get('post_id', '')) }}</textarea>
+              <div class="field-hint">Nhập danh sách post ID, mỗi dòng một ID.</div>
+            </div>
+
+            <div class="form-group">
+              <div class="field-head-modern">
+                <label for="proxyKeys" class="field-title-main">
+                  <span class="field-title-text">KIOTPROXY KEYS:</span>
+                </label>
+
+                <label class="toggle-wrap field-head-toggle" for="useProxy">
+                  <input type="checkbox" class="toggle-input" id="useProxy" {% if cfg.get('use_proxy', True) %}checked{% endif %}>
+                  <span class="toggle-track"></span>
+                  <span class="toggle-label">Dùng proxy</span>
+                </label>
+              </div>
+              <textarea id="proxyKeys" class="mono" rows="4"
+                placeholder="Mỗi key một dòng...">{{ cfg.get('kiotproxy_keys', cfg.get('kiotproxy_key', '')) }}</textarea>
+              <div class="field-hint">Nhập danh sách key KiotProxy, mỗi dòng một key. Region giữ mặc định random.</div>
+            </div>
+
+            <div class="form-group">
+              <div class="field-head-modern">
+                <label for="fixed" class="field-title-main">
+                  <span class="field-title-text">NỘI DUNG CỐ ĐỊNH:</span>
+                </label>
+              </div>
+              <textarea id="fixed" rows="2"
+                placeholder="Nội dung comment chính...">{{ cfg.get('comment_fixed', '') }}</textarea>
+            </div>
+
+            <div class="form-group">
+              <div class="field-head-modern">
+                <label for="random" class="field-title-main">
+                  <span class="field-title-text">NỘI DUNG NGẪU NHIÊN:</span>
+                </label>
+                <label class="toggle-wrap field-head-toggle" for="randomMode">
+                  <input type="checkbox" class="toggle-input" id="randomMode" {% if cfg.get('random_mode', 'line') == 'pipe' %}checked{% endif %}>
+                  <span class="toggle-track"></span>
+                  <span class="toggle-label" id="randomModeLabel">Mỗi dòng</span>
+                </label>
+              </div>
+              <textarea id="random" rows="3"
+                placeholder="Mỗi dòng một lựa chọn kết hợp với nội dung cố định...">{{ cfg.get('comment_random', '') }}</textarea>
+              <div class="field-hint" id="randomModeHint">Mỗi dòng một option. Nội dung = Cố định + Ngẫu nhiên.</div>
+            </div>
+
+            <div class="config-range-row">
+              <div class="form-group">
+                <div class="field-head-modern">
+                  <span class="field-title-main">
+                    <span class="field-title-text">SỐ LƯỢNG / TOKEN:</span>
+                  </span>
+                </div>
+
+                <div class="mini-range-combo">
+                  <label class="range-input-card">
+                    <span class="range-input-label">Từ</span>
+                    <input type="text" id="countMin"
+                      value="{{ cfg.get('count_per_token', '8-12').split('-')[0] if '-' in cfg.get('count_per_token', '8-12') else cfg.get('count_per_token', '8-12') }}"
+                      placeholder="Từ">
+                  </label>
+
+                  <span class="range-combo-divider"></span>
+
+                  <label class="range-input-card">
+                    <span class="range-input-label">Đến</span>
+                    <input type="text" id="countMax"
+                      value="{{ cfg.get('count_per_token', '8-12').split('-')[1] if '-' in cfg.get('count_per_token', '8-12') else cfg.get('count_per_token', '8-12') }}"
+                      placeholder="Đến">
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="field-head-modern">
+                  <span class="field-title-main">
+                    <span class="field-title-text">DELAY (GIÂY):</span>
+                  </span>
+                </div>
+
+                <div class="mini-range-combo">
+                  <label class="range-input-card">
+                    <span class="range-input-label">Từ</span>
+                    <input type="text" id="delayMin"
+                      value="{{ cfg.get('delay_between_cmt', '5-15').split('-')[0] if '-' in cfg.get('delay_between_cmt', '5-15') else cfg.get('delay_between_cmt', '5-15') }}"
+                      placeholder="Từ">
+                  </label>
+
+                  <span class="range-combo-divider"></span>
+
+                  <label class="range-input-card">
+                    <span class="range-input-label">Đến</span>
+                    <input type="text" id="delayMax"
+                      value="{{ cfg.get('delay_between_cmt', '5-15').split('-')[1] if '-' in cfg.get('delay_between_cmt', '5-15') else cfg.get('delay_between_cmt', '5-15') }}"
+                      placeholder="Đến">
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="toggle-wrap">
+                <input type="checkbox" class="toggle-input" id="useImage">
+                <span class="toggle-track"></span>
+                <span class="toggle-label">Gửi kèm ảnh</span>
+              </label>
+              <div class="image-controls" id="imageControls">
+                <div class="image-box">
+                  <input type="file" id="imageFile" accept="image/*">
+                  <input type="text" id="imagePath"
+                    value="{{ cfg.get('image_path', '') }}"
+                    placeholder="Dán URL ảnh từ Google (https://...)">
+                  <div class="image-preview-box" id="imagePreviewBox">
+                    <img id="imagePreview" src="" alt="Preview ảnh">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary-yellow" id="btnStart">
+                &#9654; Bắt đầu
+              </button>
+              <button type="button" class="btn btn-danger-dark" id="btnStop">
+                &#9632; Dừng lại
+              </button>
+              <button type="button" class="btn btn-reset" id="btnReset">
+                &#8635; Reset
+              </button>
+            </div>
+
+          </form>
+        </div>
+      </div>
+
+      <!-- Card: Trạng thái Token -->
+      <div class="card">
+        <div class="card-header">
+          <span class="dot"></span>
+          <span class="card-title">Trạng thái Token</span>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="table-scroll-wrap">
+            <table id="tokenTable">
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>UID</th>
+                  <th>Tên</th>
+                  <th>IP</th>
+                  <th>Đã CMT</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="tokenTableBody">
+                <tr>
+                  <td colspan="6">
+                    <div class="empty-state">
+                      <div class="empty-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#707a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                      </div>
+                      <div class="empty-title">Chưa có token nào được xác minh</div>
+                      <div class="empty-desc">Nhấn Bắt đầu để hệ thống kiểm tra và cập nhật trạng thái.</div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ── Right Panel ── -->
+    <section class="right-panel">
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card stat-total">
+          <span class="stat-icon">&#931;</span>
+          <span class="stat-label">Tổng CMT</span>
+          <strong class="stat-value" id="statTotal">0</strong>
+        </div>
+        <div class="stat-card stat-success">
+          <span class="stat-icon">&#10003;</span>
+          <span class="stat-label">Thành công</span>
+          <strong class="stat-value" id="statSuccess">0</strong>
+        </div>
+        <div class="stat-card stat-failed">
+          <span class="stat-icon">!</span>
+          <span class="stat-label">Thất bại</span>
+          <strong class="stat-value" id="statFailed">0</strong>
+        </div>
+        <div class="stat-card stat-tokens">
+          <span class="stat-icon">&#9679;</span>
+          <span class="stat-label">Token hợp lệ</span>
+          <strong class="stat-value" id="statTokens">0</strong>
+        </div>
+      </div>
+
+      <!-- Card: Danh sách URL Comment -->
+      <div class="card">
+        <div class="card-header">
+          <span class="dot"></span>
+          <span class="card-title">Danh sách URL Comment</span>
+          <span class="card-subtitle">
+            <span id="linkCount">0</span> links
+          </span>
+        </div>
+        <div class="card-body">
+          <div class="table-toolbar">
+            <button type="button" class="toolbar-btn" id="btnOpenSelected">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Mở link
+            </button>
+            <button type="button" class="toolbar-btn" id="btnCopySelected">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy URL
+            </button>
+            <button type="button" class="toolbar-btn" id="btnCopyAll">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy tất cả
+            </button>
+            <button type="button" class="toolbar-btn toolbar-danger" id="btnClearLinks">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              Xóa bảng
+            </button>
+          </div>
+
+          <div class="table-scroll-wrap">
+            <table id="linkTable">
+              <thead>
+                <tr>
+                  <th style="width:40px" class="link-select-cell">
+                    <input type="checkbox" id="selectAllLinks" class="link-select-checkbox" aria-label="Chọn tất cả">
+                  </th>
+                  <th style="width:40px">#</th>
+                  <th style="width:120px">UID</th>
+                  <th>Nội dung</th>
+                  <th>URL Comment</th>
+                  <th style="width:100px">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="linkTableBody">
+                <tr>
+                  <td colspan="5">
+                    <div class="empty-state">
+                      <div class="empty-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#707a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                      </div>
+                      <div class="empty-title">Chưa có comment nào</div>
+                      <div class="empty-desc">URL sẽ xuất hiện tại đây sau khi tiến trình chạy.</div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+</div>
+</main>
+
+<script>
+  // ── State ───────────────────────────────────────────────────────────────
+  let running = false;
+  let pollInterval = null;
+
+  // ── Toggle image controls ───────────────────────────────────────────────
+  const useImageChk = document.getElementById('useImage');
+  const imageControls = document.getElementById('imageControls');
+
+  useImageChk.addEventListener('change', () => {
+    imageControls.classList.toggle('show', useImageChk.checked);
+  });
+
+  if (useImageChk.checked) imageControls.classList.add('show');
+
+  const randomModeChk = document.getElementById('randomMode');
+  const randomModeLabel = document.getElementById('randomModeLabel');
+  const randomModeHint = document.getElementById('randomModeHint');
+  const randomInput = document.getElementById('random');
+
+  function updateRandomModeUI() {
+    const pipeMode = randomModeChk.checked;
+    randomModeLabel.textContent = pipeMode ? 'Dấu |' : 'Mỗi dòng';
+    randomModeHint.textContent = pipeMode
+      ? 'Mỗi dấu | ngăn cách một option; một option có thể gồm nhiều dòng.'
+      : 'Mỗi dòng một option. Nội dung = Cố định + Ngẫu nhiên.';
+    randomInput.placeholder = pipeMode
+      ? 'Nội dung 1| Nội dung 2 nhiều dòng\nvẫn thuộc option 2| Nội dung 3...'
+      : 'Mỗi dòng một lựa chọn kết hợp với nội dung cố định...';
+  }
+
+  randomModeChk.addEventListener('change', updateRandomModeUI);
+  updateRandomModeUI();
+
+  // ── Image file picker & preview ──────────────────────────────────────────
+  const imageFileInput = document.getElementById('imageFile');
+  const imagePathInput = document.getElementById('imagePath');
+  const imagePreview = document.getElementById('imagePreview');
+  const imagePreviewBox = document.getElementById('imagePreviewBox');
+  const tokensInput = document.getElementById('tokens');
+  const tokenCountLabel = document.getElementById('tokenCountLabel');
+
+  function updateTokenCount() {
+    const count = tokensInput.value.split('\n').map(v => v.trim()).filter(Boolean).length;
+    tokenCountLabel.textContent = `${count} token`;
+  }
+
+  const tokenConcurrencyInput = document.getElementById('tokenConcurrency');
+
+  function normalizeTokenConcurrency() {
+    if (!tokenConcurrencyInput) return 5;
+    let value = parseInt(tokenConcurrencyInput.value, 10);
+    if (!Number.isFinite(value)) value = 5;
+    value = Math.max(1, Math.min(9, value));
+    tokenConcurrencyInput.value = String(value);
+    return value;
+  }
+
+  tokensInput.addEventListener('input', updateTokenCount);
+  tokenConcurrencyInput?.addEventListener('input', normalizeTokenConcurrency);
+  tokenConcurrencyInput?.addEventListener('change', normalizeTokenConcurrency);
+  updateTokenCount();
+  normalizeTokenConcurrency();
+
+  imageFileInput.addEventListener('change', async () => {
+    const file = imageFileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      imagePreview.src = ev.target.result;
+      imagePreviewBox.classList.add('show');
+    };
+    reader.readAsDataURL(file);
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const resp = await fetch('/upload_image', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (data.ok) {
+        imagePathInput.value = data.path;
+      }
+    } catch(e) {}
+  });
+
+  if (imagePathInput.value) {
+    const val = imagePathInput.value.trim();
+    if (val.startsWith('http://') || val.startsWith('https://')) {
+      imagePreview.src = val;
+    } else {
+      imagePreview.src = '/preview_image?path=' + encodeURIComponent(val);
+    }
+    imagePreviewBox.classList.add('show');
+    imagePreview.onerror = () => { imagePreviewBox.classList.remove('show'); };
+  }
+
+  // Preview when user types/pastes a URL
+  imagePathInput.addEventListener('input', () => {
+    const val = imagePathInput.value.trim();
+    if (val.startsWith('http://') || val.startsWith('https://')) {
+      imagePreview.src = val;
+      imagePreviewBox.classList.add('show');
+      imagePreview.onerror = () => { imagePreviewBox.classList.remove('show'); };
+    } else if (val) {
+      imagePreview.src = '/preview_image?path=' + encodeURIComponent(val);
+      imagePreviewBox.classList.add('show');
+      imagePreview.onerror = () => { imagePreviewBox.classList.remove('show'); };
+    } else {
+      imagePreviewBox.classList.remove('show');
+    }
+  });
+
+  function showToast(message) {
+    const toast = document.createElement('div');
+    toast.textContent = message;
+    toast.style.position = 'fixed';
+    toast.style.top = '24px';
+    toast.style.right = '24px';
+    toast.style.zIndex = '9999';
+    toast.style.background = '#1e2329';
+    toast.style.color = '#fff';
+    toast.style.border = '1px solid #f6465d';
+    toast.style.borderRadius = '12px';
+    toast.style.padding = '12px 16px';
+    toast.style.boxShadow = '0 12px 32px rgba(0,0,0,.28)';
+    toast.style.maxWidth = '320px';
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transition = 'opacity .2s ease';
+      setTimeout(() => toast.remove(), 220);
+    }, 2200);
+  }
+
+  // ── Form submit ────────────────────────────────────────────────────────
+  document.getElementById('formCmt').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (running) return;
+
+    const useProxyChk = document.getElementById('useProxy');
+    const proxyKeysValue = document.getElementById('proxyKeys').value;
+    if (useProxyChk.checked && !proxyKeysValue.split('\n').map(v => v.trim()).filter(Boolean).length) {
+      showToast('Hãy nhập key proxy hoặc tắt Dùng proxy.');
+      return;
+    }
+
+    normalizeTokenConcurrency();
+
+    const payload = {
+      tokens:     document.getElementById('tokens').value,
+      post_ids:   document.getElementById('postIds').value,
+      post_use_limit: document.getElementById('postUseLimit').value,
+      proxy_keys: proxyKeysValue,
+      use_proxy:  useProxyChk.checked,
+      fixed:      document.getElementById('fixed').value,
+      random:     document.getElementById('random').value,
+      random_mode: randomModeChk.checked ? 'pipe' : 'line',
+      token_concurrency: document.getElementById('tokenConcurrency').value,
+      count_min:  document.getElementById('countMin').value,
+      count_max:  document.getElementById('countMax').value,
+      delay_min:  document.getElementById('delayMin').value,
+      delay_max:  document.getElementById('delayMax').value,
+      use_image:  useImageChk.checked,
+      image_path: document.getElementById('imagePath').value,
+    };
+
+    const btn = document.getElementById('btnStart');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Đang gửi...';
+
+    try {
+      const res = await fetch('/start', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast(data.msg || 'Có lỗi xảy ra');
+        btn.disabled = false;
+        btn.innerHTML = '&#9654; Bắt đầu';
+        return;
+      }
+      setRunning(true);
+      startPoll();
+    } catch(err) {
+      showToast('Lỗi kết nối: ' + err);
+      btn.disabled = false;
+      btn.innerHTML = '&#9654; Bắt đầu';
+    }
+  });
+
+  // ── Stop ───────────────────────────────────────────────────────────────
+  document.getElementById('btnStop').addEventListener('click', async () => {
+    await fetch('/stop', {method: 'POST'});
+    setRunning(false);
+  });
+
+  // ── Reset ──────────────────────────────────────────────────────────────
+  document.getElementById('btnReset').addEventListener('click', async () => {
+    await fetch('/reset', {method: 'POST'});
+    setRunning(false);
+    fetchStatus();
+  });
+
+  // ── Poll status ─────────────────────────────────────────────────────────
+  function startPoll() {
+    if (pollInterval) clearInterval(pollInterval);
+    pollInterval = setInterval(fetchStatus, 1500);
+  }
+
+  async function fetchStatus() {
+    try {
+      const res = await fetch('/status');
+      const data = await res.json();
+      render(data);
+      if (!data.running && !data.stopping) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+        setRunning(false);
+      }
+    } catch(err) {
+      console.error('poll error', err);
+    }
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────
+  function render(data) {
+    const tokens = data.tokens || [];
+    const stats  = data.token_stats || {};
+    const links  = data.comment_links || [];
+
+    // Token table
+    const tokenBody = document.getElementById('tokenTableBody');
+    if (tokens.length === 0) {
+      tokenBody.innerHTML = `<tr><td colspan="6">
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#707a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div class="empty-title">Chưa có token nào được xác minh</div>
+          <div class="empty-desc">Nhấn Bắt đầu để hệ thống kiểm tra và cập nhật trạng thái.</div>
+        </div>
+      </td></tr>`;
+    } else {
+      tokenBody.innerHTML = tokens.map((t, i) => {
+        const s = stats[t.uid] || {};
+        const badge = badgeFor(s.status || 'Chờ');
+        return `<tr>
+          <td>${i+1}</td>
+          <td class="uid-cell">${esc(t.uid)}</td>
+          <td>${esc(t.name || '—')}</td>
+          <td class="uid-cell">${esc(s.ip || '—')}</td>
+          <td class="count-cell"><b>${s.count || 0}</b><span class="total">/${s.target || 0}</span></td>
+          <td>${badge}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // Link table
+    const linkBody = document.getElementById('linkTableBody');
+    document.getElementById('linkCount').textContent = links.length;
+    const selectAll = document.getElementById('selectAllLinks');
+    if (selectAll) {
+      selectAll.checked = false;
+      selectAll.indeterminate = false;
+    }
+    if (links.length === 0) {
+      linkBody.innerHTML = `<tr><td colspan="6">
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#707a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="empty-title">Chưa có comment nào</div>
+          <div class="empty-desc">URL sẽ xuất hiện tại đây sau khi tiến trình chạy.</div>
+        </div>
+      </td></tr>`;
+    } else {
+      linkBody.innerHTML = links.map((r, i) => {
+        const urlCell = r.url
+          ? `<a href="${esc(r.url)}" class="url-link" target="_blank" title="${esc(r.url)}">${esc(r.url)}</a>`
+          : '<span style="color:var(--text-muted)">—</span>';
+        return `<tr data-i="${i}" data-url="${esc(r.url || '')}">
+          <td class="link-select-cell"><input type="checkbox" class="link-select-checkbox row-link-checkbox" data-url="${esc(r.url || '')}" aria-label="Chọn dòng ${i+1}"></td>
+          <td>${i+1}</td>
+          <td class="uid-cell">${esc(r.uid || '')}</td>
+          <td class="text-cell">${esc(r.text || '')}</td>
+          <td>${urlCell}</td>
+          <td>${badgeFor(r.status || '')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // Stats
+    const success = links.filter(l => l.status === 'Thành công').length;
+    const failed  = links.filter(l => l.status && l.status.startsWith('Lỗi')).length;
+    document.getElementById('statTotal').textContent   = data.grand_total || 0;
+    document.getElementById('statSuccess').textContent = success;
+    document.getElementById('statFailed').textContent  = failed;
+    document.getElementById('statTokens').textContent  = tokens.length;
+  }
+
+  function badgeFor(status) {
+    const s = status || '';
+    if (s.startsWith('Đang chạy') || s.startsWith('Đếm ngược')) return '<span class="badge badge-run">&#9679; ' + esc(s) + '</span>';
+    if (s.startsWith('Xong') || s.startsWith('Đổi IP')) return '<span class="badge badge-done">' + esc(s) + '</span>';
+    if (s === 'Thành công')       return '<span class="badge badge-ok">&#10003; ' + esc(s) + '</span>';
+    if (s.startsWith('Lỗi'))       return '<span class="badge badge-err">&#33; ' + esc(s) + '</span>';
+    return '<span class="badge badge-wait">' + esc(s) + '</span>';
+  }
+
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+
+  // ── Running state ───────────────────────────────────────────────────────
+  function setRunning(val) {
+    running = val;
+    const btnStart = document.getElementById('btnStart');
+    const btnStop  = document.getElementById('btnStop');
+    const badge    = document.getElementById('liveBadge');
+    if (val) {
+      btnStart.style.display = 'none';
+      btnStop.style.display  = 'inline-flex';
+      badge.classList.add('live');
+    } else {
+      btnStart.style.display = 'inline-flex';
+      btnStop.style.display  = 'none';
+      badge.classList.remove('live');
+      btnStart.disabled = false;
+      btnStart.innerHTML = '&#9654; Bắt đầu';
+    }
+  }
+
+  // ── Toolbar actions ─────────────────────────────────────────────────────
+  function getSelectedUrls() {
+    return Array.from(document.querySelectorAll('.row-link-checkbox:checked'))
+      .map(el => el.dataset.url)
+      .filter(u => u);
+  }
+
+  function getAllUrls() {
+    return Array.from(document.querySelectorAll('#linkTableBody tr[data-url]'))
+      .map(r => r.dataset.url)
+      .filter(u => u);
+  }
+
+  function openSelected() {
+    const urls = getSelectedUrls();
+    if (!urls.length) { showToast('Chọn ít nhất 1 dòng có URL để mở.'); return; }
+    urls.forEach(u => window.open(u, '_blank'));
+  }
+
+  async function writeTextToClipboard(text) {
+    if (navigator.clipboard?.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+
+    const temp = document.createElement('textarea');
+    temp.value = text;
+    temp.setAttribute('readonly', '');
+    temp.style.position = 'fixed';
+    temp.style.opacity = '0';
+    temp.style.pointerEvents = 'none';
+    document.body.appendChild(temp);
+    temp.focus();
+    temp.select();
+
+    try {
+      const ok = document.execCommand('copy');
+      if (!ok) throw new Error('copy_failed');
+    } finally {
+      temp.remove();
+    }
+  }
+
+  function copySelected() {
+    const urls = getSelectedUrls();
+    if (!urls.length) { showToast('Chưa có URL nào được chọn'); return; }
+    writeTextToClipboard(urls.join('\n')).then(() => showToast('Đã sao chép')).catch(() => showToast('Không thể sao chép'));
+  }
+
+  function copyAll() {
+    const urls = getAllUrls();
+    if (!urls.length) { showToast('Chưa có URL nào để copy'); return; }
+    writeTextToClipboard(urls.join('\n')).then(() => showToast('Đã sao chép')).catch(() => showToast('Không thể sao chép'));
+  }
+
+  async function clearLinks() {
+    await fetch('/clear_links', {method: 'POST'});
+    render({ tokens: [], token_stats: {}, comment_links: [], grand_total: 0 });
+  }
+
+  document.getElementById('btnOpenSelected')?.addEventListener('click', openSelected);
+  document.getElementById('btnCopySelected')?.addEventListener('click', copySelected);
+  document.getElementById('btnCopyAll')?.addEventListener('click', copyAll);
+  document.getElementById('btnClearLinks')?.addEventListener('click', clearLinks);
+
+  // ── Checkbox selection ──────────────────────────────────────────────────
+  document.getElementById('selectAllLinks')?.addEventListener('change', (e) => {
+    document.querySelectorAll('.row-link-checkbox').forEach(cb => {
+      cb.checked = e.target.checked;
+    });
+  });
+
+  document.getElementById('linkTableBody').addEventListener('change', (e) => {
+    if (!e.target.classList.contains('row-link-checkbox')) return;
+    const all = Array.from(document.querySelectorAll('.row-link-checkbox'));
+    const checked = all.filter(cb => cb.checked).length;
+    const selectAll = document.getElementById('selectAllLinks');
+    if (selectAll) {
+      selectAll.checked = all.length > 0 && checked === all.length;
+      selectAll.indeterminate = checked > 0 && checked < all.length;
+    }
+  });
+
+  // ── Double-click row to open link ───────────────────────────────────────
+  document.getElementById('linkTableBody').addEventListener('dblclick', (e) => {
+    const tr = e.target.closest('tr');
+    if (!tr || !tr.dataset.url) return;
+    if (tr.dataset.url) window.open(tr.dataset.url, '_blank');
+  });
+
+  // ── POST_ID use-limit range sync ─────────────────────────────────────────
+  function initPostUseLimitRange() {
+    const hidden = document.getElementById('postUseLimit');
+    const minInput = document.getElementById('postUseLimitMin');
+    const maxInput = document.getElementById('postUseLimitMax');
+
+    if (!hidden || !minInput || !maxInput) return;
+
+    function parseInitialValue(value) {
+      const raw = String(value || '').trim();
+
+      if (!raw) return [1, 1];
+
+      if (raw.includes('-')) {
+        const parts = raw.split('-').map(v => parseInt(v.trim(), 10));
+        const min = Number.isFinite(parts[0]) && parts[0] > 0 ? parts[0] : 1;
+        const max = Number.isFinite(parts[1]) && parts[1] > 0 ? parts[1] : min;
+        return [min, Math.max(min, max)];
+      }
+
+      const single = parseInt(raw, 10);
+      if (Number.isFinite(single) && single > 0) {
+        return [single, single];
+      }
+
+      return [1, 1];
+    }
+
+    function normalizeNumber(value, fallback) {
+      const n = parseInt(value, 10);
+      if (!Number.isFinite(n) || n < 1) return fallback;
+      return n;
+    }
+
+    function syncRange() {
+      let min = normalizeNumber(minInput.value, 1);
+      let max = normalizeNumber(maxInput.value, min);
+
+      if (max < min) {
+        max = min;
+        maxInput.value = String(max);
+      }
+
+      minInput.value = String(min);
+      hidden.value = `${min}-${max}`;
+    }
+
+    const [initialMin, initialMax] = parseInitialValue(hidden.value);
+    minInput.value = String(initialMin);
+    maxInput.value = String(initialMax);
+    hidden.value = `${initialMin}-${initialMax}`;
+
+    minInput.addEventListener('input', syncRange);
+    maxInput.addEventListener('input', syncRange);
+    minInput.addEventListener('change', syncRange);
+    maxInput.addEventListener('change', syncRange);
+
+    const form = minInput.closest('form');
+    if (form) {
+      form.addEventListener('submit', syncRange);
+    }
+  }
+
+  initPostUseLimitRange();
+</script>
+</body>
+</html>
